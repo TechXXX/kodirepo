@@ -290,9 +290,12 @@ class source:
 				title_prefix = clean_title(normalize(file_name[:match.start()]))
 				if not title_prefix or title_prefix in self._cloud_title_queries(): return True
 		if explicit_marker: return False
-		if seas_ep_filter(self.season, self.episode, file_name): return True
+		season_match = re.search(r'(?i)(?:^|[^a-z0-9])s(?:eason)?[._ -]*0*(\d{1,2})(?:[^a-z0-9]|$)', folder_name) if folder_name else None
+		# A bare number such as "UFC.13" is only trusted as the episode when the file names the show or the folder names this season.
+		loose_number_ok = not title_check or not folder_name or self._file_has_title(file_name) or \
+						bool(season_match and int(season_match.group(1)) == int(self.season))
+		if loose_number_ok and seas_ep_filter(self.season, self.episode, file_name): return True
 		if not title_check or not folder_name: return False
-		season_match = re.search(r'(?i)(?:^|[^a-z0-9])s(?:eason)?[._ -]*0*(\d{1,2})(?:[^a-z0-9]|$)', folder_name)
 		if season_match and int(season_match.group(1)) != int(self.season): return False
 		stem = re.sub(r'\.[^.]+$', '', file_name.rsplit('/', 1)[-1].rsplit('\\', 1)[-1])
 		number_match = re.match(r'^\s*0*(\d{1,3})(?:[a-z])?(?=[._ -]|$)[._ -]*', stem, re.I)
@@ -304,9 +307,24 @@ class source:
 		return bool(episode_name and stem == episode_name)
 
 	def _matches_cloud_folder_query(self, name):
-		name = clean_title(normalize(name or ''))
 		if not name: return False
-		return any(query in name for query in self.folder_queries)
+		return any(self._title_phrase_in(query, name) for query in self.folder_queries)
+
+	def _title_phrase_in(self, query, name):
+		# Match the title only on whole words, so "Tracker" matches "Tracker.2024.S01" but not "UFC...OKQTrackers".
+		query = re.sub(r'[^a-z0-9]+', '', (query or '').lower())
+		if not query: return False
+		tokens = [i for i in re.split(r'[^a-z0-9]+', normalize(name or '').lower()) if i]
+		for start in range(len(tokens)):
+			joined = ''
+			for token in tokens[start:]:
+				joined += token
+				if joined == query: return True
+				if not query.startswith(joined): break
+		return False
+
+	def _file_has_title(self, file_name):
+		return any(self._title_phrase_in(query, file_name) for query in self._cloud_title_queries())
 
 	def _cloud_title_queries(self):
 		queries = list(self.folder_queries)
@@ -344,10 +362,10 @@ class source:
 
 	def _cloud_title_matches(self, title, file_name):
 		if check_title(title, file_name, self.aliases, self.year, self.season, self.episode): return True
+		for query in self._cloud_title_queries():
+			if len(query) > 5 and self._title_phrase_in(query, file_name): return True
 		file_name = clean_title(normalize(file_name or ''))
 		if not file_name: return False
-		for query in self._cloud_title_queries():
-			if len(query) > 5 and query in file_name: return True
 		if self.media_type != 'movie': return False
 		for query in self.sports_event_queries:
 			query = clean_title(normalize(query or ''))

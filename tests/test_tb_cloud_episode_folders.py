@@ -56,7 +56,8 @@ class TorBoxEpisodeFolderTests(unittest.TestCase):
 					   'get_file_info': lambda **kwargs: ('SD', ''),
 					   'release_info_format': lambda name: name,
 					   'internal_results': lambda *args: None,
-					   'torbox_usenet_search_enabled': lambda *args: False}
+					   'torbox_usenet_search_enabled': lambda *args: False,
+					   'cloud_item_is_playable': lambda item: bool(item.get('download_finished') or item.get('cached'))}
 		load_function(utils, 'clean_title', cls.globals)
 		load_function(utils, 'seas_ep_filter', cls.globals)
 		load_function(module_utils, 'normalize', cls.globals)
@@ -123,6 +124,31 @@ class TorBoxEpisodeFolderTests(unittest.TestCase):
 			self.results('The Stand', '', [self.video('01.mkv', 1)], folder='The Stand')])
 		self.assertEqual([], self.results('The Stand', 'The Plague',
 										  [self.video('The Plague.mkv', 1)], folder='The Stand S02'))
+
+	def test_title_inside_longer_word_does_not_match(self):
+		# "Tracker" S01E13 once played UFC 13 from a pack folder ending in "OKQTrackers".
+		files = [self.video('UFC.%d.Event.1997.WEBRip.H264-Wiz.mp4' % n, n) for n in (12, 13, 14)]
+		self.assertEqual([], self.results('Tracker', 'The Storm', files, kind='torrent', episode=13,
+										  folder='UFC.1-49.WEBRip.H264-Wiz.OKQTrackers'))
+		for folder in ('Some.Show.Pack.OKQTrackers', 'Untracker.S01'):
+			with self.subTest(folder=folder):
+				self.assertEqual([], self.results('Tracker', '', [self.video('Other.13.mkv', 1)], kind='torrent',
+												  episode=13, folder=folder))
+
+	def test_title_as_whole_words_still_matches(self):
+		cases = [('Tracker', 'Tracker.2024.S01.1080p.AMZN.WEB-DL', 'Tracker.S01E13.The.Storm.1080p.mkv'),
+				 ('Tracker', 'Tracker (2024) Season 1', '13.The.Storm.mkv'),
+				 ('Tracker', 'Tracker.S01.720p', 'Episode.13.mkv'),
+				 ('Tracker', '[TGx] Tracker S01 1080p', 'The.Storm.mkv'),
+				 ('Tracker', 'Random.Pack', 'Tracker.S01E13.1080p.mkv'),
+				 ('Tracker', 'Random.Pack', 'Tracker.13.The.Storm.mkv'),
+				 ("Grey's Anatomy", 'Greys.Anatomy.S01.1080p', '13.mkv'),
+				 ("Grey's Anatomy", "Grey's Anatomy S01", '13.mkv'),
+				 ('Law & Order', 'Law.&.Order.S01', '13.mkv')]
+		for show, folder, name in cases:
+			with self.subTest(folder=folder, name=name):
+				results = self.results(show, 'The Storm', [self.video(name, 1)], kind='torrent', episode=13, folder=folder)
+				self.assertEqual([name], [item['name'] for item in results])
 
 
 if __name__ == '__main__':
