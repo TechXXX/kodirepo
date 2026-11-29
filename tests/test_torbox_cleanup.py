@@ -24,8 +24,11 @@ class TorBoxCleanupTests(unittest.TestCase):
 	def setUpClass(cls):
 		tree = ast.parse(SOURCE.read_text(encoding='utf-8'))
 		node = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == 'TorBoxAPI')
+		cls.logs, cls.sleeps = [], []
 		cls.namespace = {'time': time, 'Thread': ImmediateThread, 'sha256': sha256,
-					 'logger': lambda *args: None,
+					 'logger': lambda name, line: cls.logs.append(line),
+					 'sleep': lambda ms: cls.sleeps.append(ms),
+					 'download': 'torrents/requestdl',
 					 'get_setting': lambda *args: '0',
 					 'supported_video_extensions': lambda: ('.mkv',),
 					 'EXTRAS': (),
@@ -41,6 +44,8 @@ class TorBoxCleanupTests(unittest.TestCase):
 		self.api = self.api_class.__new__(self.api_class)
 		self.api.token = 'test-token'
 		self.api.clear_user_cloud_cache = lambda: True
+		self.logs.clear()
+		self.sleeps.clear()
 
 	def pending(self):
 		with self.namespace['connect_database']('maincache_db') as db:
@@ -94,6 +99,40 @@ class TorBoxCleanupTests(unittest.TestCase):
 		self.assertEqual('https://example.invalid/video', self.api.resolve_magnet('magnet', 'hash', True, 'Show', 1, 1))
 		self.assertEqual([], deleted)
 		self.assertEqual([], self.pending())
+
+	def test_cached_torrent_waits_briefly_for_file_list_and_link(self):
+		# Miss Scarlet S01E01: TorBox answered without files right after createtorrent, then played 80s later.
+		info = [{'success': True, 'data': None},
+				{'success': True, 'data': {'files': [{'id': 1, 'short_name': 'Show.S01E01.mkv', 'size': 10}]}}]
+		links = [{'success': False, 'error': 'DOWNLOAD_NOT_READY'}, {'success': True, 'data': 'https://example.invalid/video'}]
+		self.api.add_magnet = lambda *args: {'success': True, 'data': {'torrent_id': 50}}
+		self.api.torrent_info = lambda *args: info.pop(0)
+		self.api._get = lambda *args, **kwargs: links.pop(0)
+		self.api.delete_torrent = lambda transfer_id: {'success': True}
+		self.assertEqual('https://example.invalid/video', self.api.resolve_magnet('magnet', 'hash', False, 'Show', 1, 1))
+		self.assertEqual([700, 700], self.sleeps)
+		self.assertTrue(any('file list ready after retry' in line for line in self.logs))
+		self.assertTrue(any('download link ready after retry' in line for line in self.logs))
+
+	def test_failed_resolve_logs_step_and_reason_without_token(self):
+		deleted = []
+		self.api.add_magnet = lambda *args: {'success': True, 'data': {'torrent_id': 60}}
+		self.api.torrent_info = lambda *args: {'data': {'files': [{'id': 1, 'short_name': 'Show.S01E01.mkv', 'size': 10}]}}
+		def broken_get(*args, **kwargs): raise ValueError('timeout for token=test-token')
+		self.api._get = broken_get
+		self.api.delete_torrent = lambda transfer_id: deleted.append(transfer_id) or {'success': True}
+		self.assertIsNone(self.api.resolve_magnet('magnet', 'hash', False, 'Show', 1, 1))
+		self.assertEqual([60], deleted)
+		failure = [line for line in self.logs if 'TorBox resolve failed' in line]
+		self.assertEqual(1, len(failure))
+		self.assertIn('step=requestdl', failure[0])
+		self.assertIn('ValueError', failure[0])
+		self.assertNotIn('test-token', failure[0])
+
+	def test_rejected_magnet_logs_torbox_error(self):
+		self.api.add_magnet = lambda *args: {'success': False, 'error': 'ACTIVE_LIMIT', 'detail': 'Too many active torrents'}
+		self.assertIsNone(self.api.resolve_magnet('magnet', 'hash', False, 'Show', 1, 1))
+		self.assertTrue(any('step=add_magnet' in line and 'ACTIVE_LIMIT' in line for line in self.logs))
 
 
 if __name__ == '__main__':
