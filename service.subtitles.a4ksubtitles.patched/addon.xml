@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <addon id="service.subtitles.a4ksubtitles.patched"
        name="a4kSubtitles Patched"
-       version="3.23.69"
+       version="3.23.70"
        provider-name="DutchTech">
     <requires>
       <import addon="script.module.requests"/>
@@ -27,6 +27,9 @@ Supports: OpenSubtitles, BSPlayer, Podnadpisi.NET, SubDL, Addic7ed
             <screenshot>screenshot-03.png</screenshot>
         </assets>
         <news>
+[v3.23.70]:
+  * When no Dutch subtitle fits the video at all, a4k now looks for an English subtitle whose timing does fit and translates it with AI (needs AI translation switched on with a key).
+
 [v3.23.69]:
   * Last resort for subtitles made for a TV broadcast: when no Dutch subtitle fits with a single shift, a4k can now shift a subtitle per section, for example 0 s before the first ad break, 1.4 s after it and 3 s after the next.
 

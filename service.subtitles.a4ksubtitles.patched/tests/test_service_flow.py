@@ -145,6 +145,78 @@ class BackgroundSectionFallbackTest(unittest.TestCase):
         self.assertEqual([], ctx.core.kodi.notifications)
 
 
+class BackgroundAiEnglishFallbackTest(unittest.TestCase):
+    """When no subtitle in the selected language fits, not even per section, a timing-confirmed English one is AI-translated."""
+
+    @staticmethod
+    def king_of_queens():
+        with open(os.path.join(os.path.dirname(__file__), 'fixtures', 'the_king_of_queens_s08e04_timing.json')) as handle:
+            return json.load(handle)
+
+    @staticmethod
+    def by_language(ctx):
+        search = ctx.api.search
+
+        def filtered(params):
+            return [item for item in search(params) if item.get('lang') == params.get('languages')]
+        ctx.api.search = filtered
+        return ctx
+
+    def run_sync(self, ctx, subfile, reference, selected):
+        from a4kSubtitles import background_sync
+
+        class InlineThread(object):
+            def __init__(self, target, name=''):
+                self.target = target
+
+            def start(self):
+                self.target()
+        with mock.patch.object(background_sync.threading, 'Thread', InlineThread), \
+                mock.patch.object(background_sync, 'embedded_cue_candidates', return_value=reference), \
+                mock.patch.object(background_sync, 'translate_and_attach_subfile') as translate:
+            background_sync.start_background_subtitle_sync(ctx, subfile, selected)
+        return translate
+
+    def test_timing_confirmed_english_subtitle_is_translated_when_no_dutch_fits(self):
+        fixture = self.king_of_queens()
+        english = fixture['embedded_start_ms']
+        ctx = self.by_language(make_ctx(
+            files={'nordic': srt(fixture['nordic_webdl_start_ms']), 'english-webrip': srt([start + 1500 for start in english]),
+                   'english-other': srt(fixture['nordic_webdl_start_ms'])},
+            results=[result('selected', 'Dutch'), result('nordic', 'Dutch'),
+                     result('english-other', 'English'), result('english-webrip', 'English')]))
+        subfile = write(ctx, 'selected.nld.srt', [start + 20000 for start in fixture['nordic_webdl_start_ms']])
+        translate = self.run_sync(ctx, subfile, embedded(english), result('selected', 'Dutch'))
+        log = ctx.core.logger.text()
+        self.assertIn('Background subtitle section fallback found no fit', log)
+        self.assertIn('Background subtitle AI fallback: no Dutch subtitle fits the video timing', log)
+        translate.assert_called_once()
+        args = translate.call_args[0]
+        self.assertTrue(args[1].endswith('english-webrip.autosync.minus1500ms.srt'), args[1])
+        self.assertEqual('Dutch', args[2])
+        self.assertEqual(('background_english_full', True), args[7:9])
+
+    def test_no_ai_translation_when_ai_is_off(self):
+        fixture = self.king_of_queens()
+        ctx = self.by_language(make_ctx(settings={'use_ai': False},
+                                        files={'english-webrip': srt(fixture['embedded_start_ms'])},
+                                        results=[result('selected', 'Dutch'), result('english-webrip', 'English')]))
+        subfile = write(ctx, 'selected.nld.srt', fixture['nordic_webdl_start_ms'])
+        translate = self.run_sync(ctx, subfile, embedded(fixture['embedded_start_ms']), result('selected', 'Dutch'))
+        self.assertIn('Background subtitle AI fallback skipped: AI translation is off or has no API key', ctx.core.logger.text())
+        translate.assert_not_called()
+
+    def test_no_ai_translation_when_a_dutch_subtitle_fits_per_section(self):
+        fixture = self.king_of_queens()
+        ctx = self.by_language(make_ctx(files={'english-webrip': srt(fixture['embedded_start_ms'])},
+                                        results=[result('selected', 'Dutch'), result('english-webrip', 'English')]))
+        subfile = write(ctx, 'selected.nld.srt', fixture['fov_hdtv_start_ms'])
+        translate = self.run_sync(ctx, subfile, embedded(fixture['embedded_start_ms']), result('selected', 'Dutch'))
+        self.assertIn('Background subtitle section fallback applied', ctx.core.logger.text())
+        self.assertNotIn('AI fallback', ctx.core.logger.text())
+        translate.assert_not_called()
+
+
 class TranslateTest(unittest.TestCase):
     def test_full_file_translation_attaches_and_marks_the_video_done(self):
         ctx = make_ctx()

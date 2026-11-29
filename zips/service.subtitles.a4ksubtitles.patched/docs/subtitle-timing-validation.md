@@ -91,6 +91,19 @@ must leave Kodi's current subtitle in place.
    `Subtitle timing corrected per section`. Logs: `Background subtitle
    section fallback confirmed candidate`, `rejected candidate`, `applied`,
    or `found no fit`.
+7. **Very last resort, AI translation of a timing-confirmed English
+   subtitle.** Only when step 6 found no fit either, the selected language
+   is not English, and AI translation is on with an API key
+   (`ai_translate.ai_settings`): `ai_source_timing.best_timed_alternative_source`
+   searches English, downloads up to three results and keeps the best that
+   passes the fixed-offset check of step 3 (retimed when needed); then
+   `ai_translate.translate_and_attach_subfile(..., full_file=True)`
+   translates it into the selected language with live partial attach and
+   stops when playback stops. With no English match the original stays.
+   Logs: `Background subtitle AI fallback: no <language> subtitle fits`,
+   `AI source timing: confirmed alternative`, `Background subtitle AI
+   fallback translating`, `found no English subtitle that fits`, or `skipped:
+   AI translation is off or has no API key`.
 
 The original SRT must remain available while alternatives are downloaded.
 Fallback files have distinct names so provider releases cannot overwrite the
@@ -178,6 +191,16 @@ parse errors and only a partial subtitle scan.
   starts in about 0.4 seconds. The earlier playback kept its selected SRT;
   no live timing decision with the corrected parser has yet been observed.
 
+- **Medium S07E08, 2026-11-29:** TrollHD AMZN WEBRip, one English text track
+  (793 starts). Neither Dutch SRT ("Smoke Damage", 600 cues; LOL HDTV, 794)
+  beat chance against it: 25% of their starts within 400 ms of an English
+  start at zero shift, against 24% at random shifts, with no better single
+  shift within +/-5 minutes, no section fit, and no frame-rate factor (all
+  about 29%). Short stretches lined up at zero shift, but the fan
+  translations split and time lines too differently to confirm. Step 7
+  rejected two English DVDRip subtitles and confirmed the FGT WEBRip English
+  SRT with 792 ordered pairs at zero offset; the first translated lines were
+  attached 18 s after playback start.
 - **The King of Queens S08E04, 2026-11-29:** QxR PCOK WEBRip (EDGE2020), one
   English text track with 523 indexed starts. The selector's NORDiC WEB-DL
   Dutch SRT (295 cues) and the only alternative, FoV HDTV (311 cues), both

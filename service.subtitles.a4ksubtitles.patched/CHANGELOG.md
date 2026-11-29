@@ -1,6 +1,11 @@
 > Maintainer note: Read `README.md` first for the current file map and shipped
 > behavior. This file is release history only.
 
+* v3.23.70:
+  * Very last resort of background sync (`background_sync.try_ai_english_fallback`): when the selected subtitle, every downloaded alternative and the per-section step all fail, the selected language is not English and AI translation is on with a key, search English subtitles, keep the best timing-confirmed one (`ai_source_timing.best_timed_alternative_source`, retimed when needed) and translate it with `ai_translate.translate_and_attach_subfile(..., full_file=True)`. With no English match the original stays.
+  * Live: Medium S07E08 (TrollHD AMZN WEBRip). Both Dutch SRTs were no better than chance against the English track, even per section. Two English DVDRip SRTs were rejected and the FGT WEBRip English SRT confirmed (792 pairs, zero offset); the first translated Dutch lines were on screen 18 s after playback start.
+  * Add 3 tests in `tests/test_service_flow.py`: translation of a confirmed English source, nothing when AI is off, nothing when a subtitle fits per section.
+
 * v3.23.69:
   * Per-section timing as the last resort of background sync (`background_sync.try_section_fallback`, `subtitle_sync.find_section_offsets`, `find_best_section_offsets`, `retime_srt_sections`; `timing_rules.section_autosync_path`, `describe_sections`). It runs only after the selected SRT and every downloaded alternative failed the fixed-offset check, on all of them, the selected one first. Sections start after pauses of at least 8 s; at most four offsets within +/-60 s; the sections must match 65% of the cues and 10% more than the best single shift, each section 8 pairs, 55% of its cues and at most 250 ms mean residual. The result is attached as `.autosync.Nsections.srt` with the notification `Subtitle timing corrected per section`.
   * Live: The King of Queens S08E04 (PCOK WEBRip). NORDiC and FoV HDTV Dutch SRTs both failed the fixed-offset check; FoV was fitted at -100 / +1,400 / +3,000 ms from 6 / 115 / 628 s (242 of 311 cues, against 200 for one shift) and kept; NORDiC was rejected.

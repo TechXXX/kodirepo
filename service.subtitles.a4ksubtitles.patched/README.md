@@ -168,7 +168,10 @@ last resort is per-section timing: a subtitle made for a TV broadcast whose ad
 breaks differ from this video can be off by a different amount after each
 break. Sections may only start after a pause of at least 8 seconds, at most
 four are used, and they must explain far more lines than any single shift.
-If nothing fits that way either, the original stays active.
+If nothing fits that way either and AI translation is set up with a key, the
+service searches English subtitles, keeps one whose timing is confirmed
+against the embedded track, and translates it with AI (the same full-file
+translation as the normal AI path). Otherwise the original stays active.
 Playback changes cancel the background worker before it attaches a result.
 
 The detailed thresholds, measured releases, and log interpretation are in

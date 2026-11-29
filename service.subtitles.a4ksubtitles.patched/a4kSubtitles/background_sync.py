@@ -10,7 +10,9 @@ strong match is replaced by the best confirmed of up to three alternatives in
 the same language. Only when the selected subtitle and every alternative fail
 that fixed-offset check, the last resort is per-section timing: a subtitle made
 for a broadcast whose ad breaks differ from this video is shifted per section
-(`subtitle_sync.find_section_offsets`). The timing reads wait until
+(`subtitle_sync.find_section_offsets`). When nothing in the selected language
+fits even per section and AI translation is set up, a timing-confirmed English
+subtitle is translated with AI instead. The timing reads wait until
 `TIMING_READ_START_DELAY_SECONDS` after playback start, so they do not compete
 with Kodi buffering the start of the video. Log lines start with `Background subtitle`.
 """
@@ -18,6 +20,8 @@ with Kodi buffering the start of the video. Log lines start with `Background sub
 import threading
 
 from a4kSubtitles import selector_handoff as selector
+from a4kSubtitles.ai_source_timing import best_timed_alternative_source
+from a4kSubtitles.ai_translate import ai_settings, translate_and_attach_subfile
 from a4kSubtitles.subtitle_sync import (
     embedded_cue_candidates,
     find_best_section_offsets,
@@ -320,6 +324,47 @@ def start_background_subtitle_sync(ctx, subfile, selected_result=None):
         )
         return True
 
+    def try_ai_english_fallback(reference_candidates):
+        """Very last resort: no subtitle in the selected language fits, not even per section.
+
+        Translate a timing-confirmed English subtitle with AI instead of leaving a
+        subtitle on screen that does not follow the video (Medium S07E08: both
+        Dutch subtitles were no better than chance against the English track).
+        """
+        target_language = ((selected_result or {}).get('lang') or
+                           ((selected_result or {}).get('action_args') or {}).get('lang') or '')
+        if not target_language or target_language.lower().startswith('english'):
+            return False
+        try:
+            use_ai = core.kodi.get_bool_setting('general', 'use_ai')
+        except Exception:
+            use_ai = False
+        use_ai, ai_provider, ai_api_key, ai_model = ai_settings(core, use_ai)
+        if not use_ai:
+            core.logger.debug('Background subtitle AI fallback skipped: AI translation is off or has no API key')
+            return False
+        if not playback_is_current():
+            return False
+        core.logger.debug(
+            'Background subtitle AI fallback: no %s subtitle fits the video timing; looking for a timing-confirmed English subtitle' % target_language
+        )
+        english_file = best_timed_alternative_source(ctx, reference_candidates, None, 'English')
+        if not english_file:
+            core.logger.debug('Background subtitle AI fallback found no English subtitle that fits; keeping the original')
+            return False
+        if not playback_is_current():
+            core.logger.debug('Background subtitle AI fallback cancelled: playback changed before translating')
+            return False
+        core.logger.debug(
+            'Background subtitle AI fallback translating | source=%s | target=%s' % (english_file, target_language)
+        )
+        translate_and_attach_subfile(
+            ctx, english_file, target_language, ai_provider, ai_api_key, ai_model,
+            'timing-confirmed English subtitle (no %s subtitle fits)' % target_language,
+            'background_english_full', True,
+        )
+        return True
+
     def worker():
         try:
             if not playback_is_current():
@@ -377,8 +422,9 @@ def start_background_subtitle_sync(ctx, subfile, selected_result=None):
                     )
                 )
                 rejected = [(subfile, original_text, original_starts, core.os.path.basename(subfile))]
-                if not try_timing_validated_fallback(eligible_candidates, original_starts, rejected):
-                    try_section_fallback(eligible_candidates, rejected)
+                if (not try_timing_validated_fallback(eligible_candidates, original_starts, rejected)
+                        and not try_section_fallback(eligible_candidates, rejected)):
+                    try_ai_english_fallback(eligible_candidates)
                 return
 
             detected_offset_ms = result['offset_ms']
