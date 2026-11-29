@@ -670,10 +670,12 @@ def _extract_release_group(value: str) -> str | None:
 
 
 def _strip_known_extension(value: str) -> str:
-    lowered = value.lower()
+    # Some scrapers end names with a stray dot: "...REMUX-FraMeSToR.mkv.".
+    trimmed = value.rstrip(". ")
+    lowered = trimmed.lower()
     for extension in KNOWN_EXTENSIONS:
         if lowered.endswith(extension):
-            return value[: -len(extension)]
+            return trimmed[: -len(extension)]
     return value
 
 
