@@ -21,6 +21,7 @@ from a4kSubtitles.timing_rules import (
     FALLBACK_MIN_EXTERNAL_CUES,
     autosync_path,
     best_embedded_match,
+    describe_reference,
     eligible_reference_candidates,
     fallback_match_is_confirmed,
     fallback_match_rank,
@@ -275,6 +276,8 @@ def start_background_subtitle_sync(ctx, subfile, selected_result=None):
                     len(reference_candidates), embedded_cues, len(original_starts),
                 )
             )
+            if reference_candidates:
+                core.logger.debug('Background subtitle sync reference | %s' % describe_reference(reference_candidates))
             for candidate in reference_candidates:
                 if candidate.get('sample_stats'):
                     core.logger.debug(

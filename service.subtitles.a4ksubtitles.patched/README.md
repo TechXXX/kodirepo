@@ -139,8 +139,13 @@ available preferred-language Kodi subtitle stream first.
 ### Background subtitle timing alignment
 
 After the service has attached a selector-downloaded external UTF-8 SRT, it
-starts a background probe. `subtitle_sync.py` reads cue starts from every
-English text track in a Matroska source. The service prefers a normal English
+starts a background probe. The subtitle tracks embedded in the video are the
+timing reference. `subtitle_sync.py` reads cue starts from every English text
+track in a Matroska source; when there is no English text track with enough
+starts, it uses English image tracks (Blu-ray PGS, DVD VobSub, DVB), and as
+a last resort up to three other-language tracks. The image and other-language
+tiers skip commentary and forced tracks. Only timestamps are read, never the
+subtitle text or images. The service prefers a normal English
 track when its timing evidence is comparably strong; SDH remains usable when
 normal English is inconclusive. It honors Matroska's default English language
 when a track omits the language element, and can use an explicit "English"

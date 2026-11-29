@@ -13,7 +13,18 @@ must leave Kodi's current subtitle in place.
    worker; the thresholds are in `a4kSubtitles/timing_rules.py`. Every attachment is guarded
    against a changed playback URL and selector source.
 2. `a4kSubtitles/subtitle_sync.py` reads Matroska `LanguageIETF` when present
-   and considers every English text track. The service prefers a normal
+   and picks the timing reference by tier (`REFERENCE_TIERS`): every English
+   text track; else English image tracks (`S_HDMV/PGS`, `S_VOBSUB`,
+   `S_DVBSUB`); else up to three other-language text tracks; else up to three
+   other-language image tracks. The first tier with a track of at least 16
+   starts wins; if none has that many, the first tier's short samples are
+   returned and the caller retains the subtitle as before. The image and
+   other-language tiers skip commentary and forced tracks; the English text
+   tier is unchanged. A PGS track also indexes the moment each caption is
+   cleared; the ordered one-to-one matcher skips those extra starts like any
+   other unmatched embedded cue. The log line `Background subtitle sync
+   reference` (and `AI source timing reference`) names the tier and tracks as
+   `number:language:codec:starts`. The service prefers a normal
    English track when it independently confirms a match with at least 90% of
    the strongest track's ordered pairs and no more than 25 ms extra mean
    residual. SDH can still serve as the reference when normal English is
@@ -143,6 +154,21 @@ parse errors and only a partial subtitle scan.
   that track. The narrow track-name fallback above now exposes those 602
   starts in about 0.4 seconds. The earlier playback kept its selected SRT;
   no live timing decision with the corrected parser has yet been observed.
+
+- **The Mist (2007), 2026-11-29:** The CE Blu-ray x264-Grym release has only
+  two PGS subtitle tracks (English, Spanish), so the text-only probe reported
+  `embedded_tracks=0` and kept a Dutch SRT made for the UHD FraMeSToR remux.
+  Its English PGS index held 3,794 starts (show and clear events). Against
+  the 1,037 Dutch starts the matcher found -10,500 ms with 866 ordered pairs,
+  143 ms mean residual and 346 pairs at zero offset. The FraMeSToR 1080p
+  remux carries 22 subtitle tracks: its ten text tracks (Danish, Russian,
+  Arabic and others) gave -10,300 to -10,900 ms, nearly all -10,600 ms with
+  about 105 ms residual; its English PGS gave -10,500 ms and English SDH PGS
+  -10,600 ms, all confirmed. Its Italian PGS tracks gave -9,300 and -9,500 ms
+  and its two commentary tracks no unambiguous offset, which is why other
+  languages are a last resort and commentary is skipped. Probing either file
+  took under 2 seconds from the Cue index. The timing pair is stored as
+  numbers only in `tests/fixtures/the_mist_2007_pgs_timing.json`.
 
 The local diagnostic video files are under Fen Light's Kodi userdata
 `TV Show Downloads` directory, despite several Matroska files having `.mp4`

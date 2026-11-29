@@ -1,7 +1,10 @@
 # -*- coding: utf-8 -*-
 """Bounded, cue-only timing alignment for external text subtitles.
 
-The worker deliberately never extracts an embedded subtitle track.  For
+The embedded subtitle tracks that came with the video are the timing
+reference: English text first, then English image (PGS/VobSub) tracks, then
+other languages. The worker deliberately never extracts an embedded subtitle
+track, text or image.  For
 Matroska sources it reads the header, track table and Cue index through small
 local or HTTP range reads, then compares start times only.  That makes it safe
 to run after playback begins without making subtitle selection wait.
@@ -33,6 +36,16 @@ TEXT_CODECS = set((
     'S_TEXT/UTF8', 'S_TEXT/ASS', 'S_TEXT/SSA', 'S_TEXT/WEBVTT',
     'S_TEXT/USF', 'S_KATE',
 ))
+# Image subtitles (Blu-ray PGS, DVD VobSub, DVB) carry the same start times in
+# the Cue index and block headers. Only their timestamps are read, never the
+# images. A PGS track also records when each caption is cleared; the ordered
+# one-to-one matcher skips those extra starts like any unmatched embedded cue.
+IMAGE_CODECS = set(('S_HDMV/PGS', 'S_VOBSUB', 'S_DVBSUB'))
+# Timing references in order of preference. The first tier with a track that
+# has enough starts is used; English text keeps its earlier behaviour exactly.
+REFERENCE_TIERS = ('english_text', 'english_image', 'other_text', 'other_image')
+MIN_REFERENCE_STARTS = 16
+MAX_OTHER_LANGUAGE_REFERENCES = 3
 TIMING_LINE = re.compile(
     r'(?P<start>\d{2}:\d{2}:\d{2}[,.]\d{3})(?P<join>\s*-->\s*)(?P<end>\d{2}:\d{2}:\d{2}[,.]\d{3})'
 )
@@ -208,6 +221,7 @@ def _tracks(data, start=0):
             'language': 'eng',
             'name': '',
             'hearing_impaired': False,
+            'forced': False,
         }
         ietf_language = None
         for child_id, value_start, value_end, _ in _elements(data, entry_start, entry_end):
@@ -228,10 +242,19 @@ def _tracks(data, start=0):
                 track['name'] = _text(value)
             elif child_id == 0x55AB:
                 track['hearing_impaired'] = bool(_integer(value))
+            elif child_id == 0x55AA:
+                track['forced'] = bool(_integer(value))
         if ietf_language is not None:
             track['language'] = ietf_language
-        if track['number'] is not None and track['type'] == 17 and track['codec'] in TEXT_CODECS:
-            tracks.append(track)
+        if track['number'] is None or track['type'] != 17:
+            continue
+        if track['codec'] in TEXT_CODECS:
+            track['kind'] = 'text'
+        elif track['codec'] in IMAGE_CODECS:
+            track['kind'] = 'image'
+        else:
+            continue
+        tracks.append(track)
     return tracks
 
 
@@ -409,8 +432,48 @@ def _is_sdh(track):
     )
 
 
+def _is_commentary_or_forced(track):
+    name = (track.get('name') or '').lower()
+    return bool(track.get('forced')) or 'commentary' in name or 'forced' in name
+
+
+def _reference_tier(track):
+    """Return the REFERENCE_TIERS name for a track, or None when it is no timing reference.
+
+    English text tracks are accepted exactly as before. The new image and
+    other-language tiers skip commentary and forced tracks: their starts do not
+    follow the film's dialogue.
+    """
+    english = _is_english(track)
+    if english and track.get('kind') == 'text':
+        return 'english_text'
+    if _is_commentary_or_forced(track):
+        return None
+    if english:
+        return 'english_image'
+    return 'other_text' if track.get('kind') == 'text' else 'other_image'
+
+
+def _reference_track_tiers(tracks):
+    """Group timing-reference tracks by tier in preference order."""
+    grouped = []
+    for tier in REFERENCE_TIERS:
+        members = [track for track in tracks if _reference_tier(track) == tier]
+        if tier.startswith('other_'):
+            members = members[:MAX_OTHER_LANGUAGE_REFERENCES]
+        if members:
+            grouped.append((tier, members))
+    return grouped
+
+
 def embedded_cue_candidates(source, max_seconds=MAX_READ_SECONDS):
-    """Return bounded timing samples for every embedded English text track.
+    """Return bounded timing samples for the video's best embedded subtitle tracks.
+
+    English text tracks come first, then English image tracks (PGS/VobSub),
+    then up to three other-language text and image tracks. The first tier
+    with a track of at least MIN_REFERENCE_STARTS starts is returned; when no
+    tier has that many, the first tier's (short) samples are returned so the
+    caller logs insufficient evidence as before.
 
     Unsupported containers and incomplete/non-subtitle Cue indexes deliberately
     return no result. The caller can then leave the active subtitle alone
@@ -443,34 +506,41 @@ def embedded_cue_candidates(source, max_seconds=MAX_READ_SECONDS):
         cues_data = _read_element(reader, cues_position)
         cues_start = 0
     scale = _timecode_scale(header, segment_data)
-    candidates = []
-    for track in tracks:
-        if not _is_english(track):
-            continue
-        starts = _cue_times(cues_data, track['number'], scale, cues_start)
-        sample_stats = {}
-        if len(starts) < 16:
-            # Most release files index video/audio in Cues but omit subtitles,
-            # or record too few subtitle points to validate a replacement.
-            # Add bounded samples from Cue-indexed clusters across the timeline;
-            # only block headers are read, never subtitle text or media streams.
-            starts = sorted(set(starts + _sample_cluster_times(
-                reader,
-                segment_data,
-                _cue_cluster_positions(cues_data, cues_start),
-                track['number'],
-                scale,
-            )))
-            sample_stats = getattr(reader, 'sample_stats', {})
-        if starts:
-            candidates.append({
-                'starts': starts,
-                'track_number': track['number'],
-                'track_name': track.get('name') or '',
-                'is_sdh': _is_sdh(track),
-                'sample_stats': sample_stats,
-            })
-    return candidates
+    first_tier_candidates = None
+    for tier, tier_tracks in _reference_track_tiers(tracks):
+        candidates = []
+        for track in tier_tracks:
+            starts = _cue_times(cues_data, track['number'], scale, cues_start)
+            sample_stats = {}
+            if len(starts) < MIN_REFERENCE_STARTS:
+                # Most release files index video/audio in Cues but omit subtitles,
+                # or record too few subtitle points to validate a replacement.
+                # Add bounded samples from Cue-indexed clusters across the timeline;
+                # only block headers are read, never subtitle text or media streams.
+                starts = sorted(set(starts + _sample_cluster_times(
+                    reader,
+                    segment_data,
+                    _cue_cluster_positions(cues_data, cues_start),
+                    track['number'],
+                    scale,
+                )))
+                sample_stats = getattr(reader, 'sample_stats', {})
+            if starts:
+                candidates.append({
+                    'starts': starts,
+                    'track_number': track['number'],
+                    'track_name': track.get('name') or '',
+                    'is_sdh': _is_sdh(track),
+                    'sample_stats': sample_stats,
+                    'reference_tier': tier,
+                    'codec': track.get('codec') or '',
+                    'language': track.get('language') or '',
+                })
+        if any(len(candidate['starts']) >= MIN_REFERENCE_STARTS for candidate in candidates):
+            return candidates
+        if first_tier_candidates is None:
+            first_tier_candidates = candidates
+    return first_tier_candidates or []
 
 
 def embedded_cue_starts(source):

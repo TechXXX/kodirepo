@@ -54,6 +54,16 @@ class AiSourceTimingTest(unittest.TestCase):
         self.assertTrue(chosen.endswith('.autosync.plus2000ms.srt'), chosen)
         self.assertTrue(os.path.exists(chosen))
 
+    def test_pgs_reference_retimes_the_source_and_is_named_in_the_log(self):
+        ctx = make_ctx()
+        subfile = write(ctx, 'selected.eng.srt', [start + 10500 for start in PLAYING])
+        reference = embedded(PLAYING, track_number=5)
+        reference[0].update({'reference_tier': 'english_image', 'codec': 'S_HDMV/PGS', 'language': 'eng'})
+        chosen = self.check(ctx, subfile, reference)
+        self.assertTrue(chosen.endswith('.autosync.minus10500ms.srt'), chosen)
+        self.assertIn('AI source timing reference | tier=english_image | tracks=5:eng:S_HDMV/PGS:60',
+                      ctx.core.logger.text())
+
     def test_mismatched_source_is_replaced_by_a_matching_alternative(self):
         ctx = make_ctx(files={'other-episode': srt(timeline(seed=7)), 'right-release': srt(PLAYING)},
                        results=[result('selected'), result('other-episode'), result('right-release')])

@@ -125,5 +125,20 @@ def eligible_reference_candidates(reference_candidates):
     ]
 
 
+def describe_reference(reference_candidates):
+    """Which embedded tracks serve as the timing reference, for the log."""
+    if not reference_candidates:
+        return 'tier=none'
+    tier = reference_candidates[0].get('reference_tier') or 'english_text'
+    tracks = ','.join(
+        '%s:%s:%s:%s' % (
+            candidate.get('track_number'), candidate.get('language') or '?',
+            candidate.get('codec') or '?', len(candidate.get('starts') or []),
+        )
+        for candidate in reference_candidates
+    )
+    return 'tier=%s | tracks=%s' % (tier, tracks)
+
+
 def max_embedded_cues(reference_candidates):
     return max([len(candidate.get('starts') or []) for candidate in reference_candidates] or [0])

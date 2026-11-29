@@ -21,9 +21,9 @@ move, add or remove a function.
 | `ai_translate.py` | AI settings, the `gpt-6-luna` pin, full-file translation with live partial attach and stop on playback end, and the older chunked mode. | `ai_settings`, `pinned_ai_model`, `disable_ai_without_api_key`, `translate_and_attach_subfile`, `translate_next_chunk` |
 | `ai_source_timing.py` | 3.23.63 check of the English source against the embedded timing before a full-file translation; can retime it or swap in a better-timed alternative. Logs start with `AI source timing`. | `timing_checked_ai_source` |
 | `background_sync.py` | Daemon thread that checks a directly attached subtitle against the embedded timing, retimes it or replaces it. Logs start with `Background subtitle`. | `start_background_subtitle_sync` |
-| `timing_rules.py` | Thresholds and decisions shared by both timing checks. | `best_embedded_match`, `fallback_match_is_confirmed`, `fallback_match_rank`, `offset_to_apply`, `autosync_path` |
+| `timing_rules.py` | Thresholds and decisions shared by both timing checks. | `best_embedded_match`, `fallback_match_is_confirmed`, `fallback_match_rank`, `offset_to_apply`, `autosync_path`, `describe_reference` |
 | `runtime_languages.py` | Language-code helpers. | `language_code`, `normalize_language_list`, `subtitle_result_matches_languages`, `remove_english_search_languages_for_ai` |
-| `subtitle_sync.py` (unchanged) | Reads embedded cue start times from the Matroska Cue index over bounded HTTP range reads, and matches cue timelines. | `embedded_cue_candidates`, `find_best_offset`, `subtitle_starts`, `retime_srt` |
+| `subtitle_sync.py` | Reads embedded cue start times from the Matroska Cue index over bounded HTTP range reads, picks the reference tracks by tier (English text, English image, other languages), and matches cue timelines. | `embedded_cue_candidates`, `find_best_offset`, `subtitle_starts`, `retime_srt` |
 
 Imports only go down this table: `service` → `subtitle_attach` → (`ai_translate`,
 `ai_source_timing`, `background_sync`) → (`selector_handoff`, `timing_rules`,
@@ -98,6 +98,11 @@ more than `core` take `ctx` as their first argument. `PlaybackState` fields
 - The OpenAI model stays pinned to `gpt-6-luna` (see README for all three pins).
 - Timing replacement stays conservative: a weak or ambiguous probe leaves the
   subtitle as it is (`timing_rules.py`, `docs/subtitle-timing-validation.md`).
+- The embedded subtitle tracks are the timing reference for a downloaded
+  subtitle. English text tracks come first and behave as before; English image
+  tracks (PGS/VobSub) are next, then up to three other-language tracks.
+  Commentary and forced tracks are never used in the image and other-language
+  tiers. Image tracks contribute timestamps only, never their pictures.
 - Never accept a sidecar or download while an embedded Dutch track could still
   appear. Ending the embedded-track wait early is only safe once Kodi has
   listed the video's own tracks, and never for TS/M2TS files.

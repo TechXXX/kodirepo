@@ -88,6 +88,105 @@ class SubtitleSyncTest(unittest.TestCase):
         data = b'\x16\x54\xae\x6b' + bytes((0x80 | len(entry),)) + entry
         self.assertEqual('eng', _tracks(data)[0]['language'])
 
+    @staticmethod
+    def _track_table(*payloads):
+        entries = b''
+        for payload in payloads:
+            entries += b'\xae' + bytes((0x80 | len(payload),)) + payload
+        return b'\x16\x54\xae\x6b' + bytes((0x80 | len(entries),)) + entries
+
+    def test_tracks_keeps_image_subtitles_and_marks_forced_tracks(self):
+        data = self._track_table(
+            b'\xd7\x81\x03\x83\x81\x11\x86\x8bS_TEXT/UTF8',
+            b'\xd7\x81\x05\x83\x81\x11\x86\x8aS_HDMV/PGS',
+            b'\xd7\x81\x06\x83\x81\x11\x86\x88S_VOBSUB\x55\xaa\x81\x01',
+            b'\xd7\x81\x07\x83\x81\x11\x86\x8bS_HDMV/TEXTST',
+            b'\xd7\x81\x01\x83\x81\x01\x86\x8fV_MPEG4/ISO/AVC',
+        )
+        tracks = _tracks(data)
+        self.assertEqual([(3, 'text', False), (5, 'image', False), (6, 'image', True)],
+                         [(track['number'], track['kind'], track['forced']) for track in tracks])
+
+    def test_reference_tiers_prefer_english_text_then_english_image_then_other_languages(self):
+        def track(number, kind, language, name='', forced=False):
+            return {'number': number, 'kind': kind, 'language': language, 'name': name, 'forced': forced}
+        english_text = track(3, 'text', 'eng')
+        english_pgs = track(5, 'image', 'en')
+        english_sdh_pgs = track(6, 'image', 'en', 'English (SDH)')
+        commentary = track(7, 'image', 'en', 'Commentary')
+        forced = track(8, 'image', 'eng', forced=True)
+        others = [track(number, 'text', language) for number, language in
+                  ((10, 'da'), (11, 'nl'), (12, 'fi'), (13, 'sv'))]
+        spanish_pgs = track(20, 'image', 'spa')
+        tiers = subtitle_sync._reference_track_tiers
+        everything = [english_text, english_pgs, english_sdh_pgs, commentary, forced, spanish_pgs] + others
+        self.assertEqual(
+            [('english_text', [3]), ('english_image', [5, 6]), ('other_text', [10, 11, 12]), ('other_image', [20])],
+            [(tier, [item['number'] for item in members]) for tier, members in tiers(everything)])
+        # English text keeps its earlier behaviour: a forced or commentary text track still counts there.
+        self.assertEqual('english_text', subtitle_sync._reference_tier(track(9, 'text', 'eng', 'Commentary')))
+
+    def _candidates_with_index(self, tracks, index):
+        class Reader(object):
+            def __init__(self, source, **_budget):
+                pass
+
+            def read(self, offset, length):
+                return b'\x1aE\xdf\xa3'
+
+        with patch.object(subtitle_sync, 'RangeReader', Reader), \
+             patch.object(subtitle_sync, '_first', return_value=(0, 0, 0)), \
+             patch.object(subtitle_sync, '_seek_positions', return_value={}), \
+             patch.object(subtitle_sync, '_tracks', return_value=tracks), \
+             patch.object(subtitle_sync, '_cue_times', side_effect=lambda _data, number, _scale, _start: list(index.get(number, []))), \
+             patch.object(subtitle_sync, '_cue_cluster_positions', return_value=[]), \
+             patch.object(subtitle_sync, '_sample_cluster_times', return_value=[]):
+            return subtitle_sync.embedded_cue_candidates('example.mkv')
+
+    def test_pgs_track_is_the_reference_when_there_is_no_english_text_track(self):
+        tracks = [{'number': 5, 'kind': 'image', 'language': 'eng', 'name': '', 'codec': 'S_HDMV/PGS'},
+                  {'number': 6, 'kind': 'image', 'language': 'spa', 'name': '', 'codec': 'S_HDMV/PGS'}]
+        candidates = self._candidates_with_index(tracks, {5: range(0, 40000, 1000), 6: range(0, 40000, 1000)})
+        self.assertEqual([5], [candidate['track_number'] for candidate in candidates])
+        self.assertEqual('english_image', candidates[0]['reference_tier'])
+        self.assertEqual('S_HDMV/PGS', candidates[0]['codec'])
+
+    def test_english_text_track_still_wins_over_richer_pgs(self):
+        tracks = [{'number': 3, 'kind': 'text', 'language': 'eng', 'name': '', 'codec': 'S_TEXT/UTF8'},
+                  {'number': 5, 'kind': 'image', 'language': 'eng', 'name': '', 'codec': 'S_HDMV/PGS'}]
+        candidates = self._candidates_with_index(tracks, {3: range(0, 20000, 1000), 5: range(0, 80000, 1000)})
+        self.assertEqual([(3, 'english_text')], [(c['track_number'], c['reference_tier']) for c in candidates])
+
+    def test_too_short_english_text_track_falls_through_to_pgs(self):
+        # For example an English "signs" text track next to the full Blu-ray PGS track.
+        tracks = [{'number': 3, 'kind': 'text', 'language': 'eng', 'name': 'Signs', 'codec': 'S_TEXT/ASS'},
+                  {'number': 5, 'kind': 'image', 'language': 'eng', 'name': '', 'codec': 'S_HDMV/PGS'}]
+        candidates = self._candidates_with_index(tracks, {3: range(5), 5: range(0, 40000, 1000)})
+        self.assertEqual([(5, 'english_image')], [(c['track_number'], c['reference_tier']) for c in candidates])
+        # With nothing better, the short English text samples come back so the caller logs too little evidence.
+        candidates = self._candidates_with_index(tracks, {3: range(5), 5: range(4)})
+        self.assertEqual([(3, 'english_text')], [(c['track_number'], c['reference_tier']) for c in candidates])
+
+    def test_other_language_track_is_the_last_resort_and_commentary_is_never_used(self):
+        tracks = [{'number': 5, 'kind': 'image', 'language': 'eng', 'name': 'Commentary', 'codec': 'S_HDMV/PGS'},
+                  {'number': 6, 'kind': 'image', 'language': 'spa', 'name': '', 'codec': 'S_HDMV/PGS'}]
+        candidates = self._candidates_with_index(tracks, {5: range(0, 40000, 1000), 6: range(0, 40000, 1000)})
+        self.assertEqual([(6, 'other_image')], [(c['track_number'], c['reference_tier']) for c in candidates])
+
+    def test_the_mist_pgs_timing_confirms_the_ten_second_delay(self):
+        # The Mist (2007) Grym Blu-ray: English PGS starts from the Cue index,
+        # including the extra clear events, against the Dutch SRT that played
+        # 10.5 s late. Numbers only; no video or subtitle text is stored.
+        fixture_path = os.path.join(HERE, 'fixtures', 'the_mist_2007_pgs_timing.json')
+        with open(fixture_path, 'r') as handle:
+            fixture = json.load(handle)
+        reference = [{'starts': fixture['embedded_start_ms'], 'track_number': 5, 'track_name': '', 'is_sdh': False}]
+        result = _best_embedded_match(reference, fixture['external_start_ms'])
+        self.assertEqual(fixture['expected_offset_ms'], result['offset_ms'])
+        self.assertTrue(_fallback_match_is_confirmed(result))
+        self.assertEqual(fixture['expected_offset_ms'], _offset_to_apply(result))
+        self.assertGreater(result['matched_cues'], result['zero_offset_matches'] * 2)
+
     def test_languageietf_wins_even_when_legacy_language_follows_it(self):
         payload = (
             b'\xd7\x81\x03\x83\x81\x11\x86\x8bS_TEXT/UTF8'

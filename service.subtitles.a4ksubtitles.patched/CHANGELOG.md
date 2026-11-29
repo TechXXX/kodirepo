@@ -1,6 +1,12 @@
 > Maintainer note: Read `README.md` first for the current file map and shipped
 > behavior. This file is release history only.
 
+* v3.23.66:
+  * The video's embedded subtitle tracks are the timing reference for every downloaded subtitle, now also when they are images. `subtitle_sync.embedded_cue_candidates` picks the reference by tier (`REFERENCE_TIERS`): English text tracks exactly as before; else English image tracks (`S_HDMV/PGS`, `S_VOBSUB`, `S_DVBSUB`); else up to three other-language text tracks; else up to three other-language image tracks. The first tier with a track of at least 16 starts wins. The image and other-language tiers skip commentary and forced tracks. Only Cue-index or block timestamps are read, never subtitle text or images; a PGS track's extra caption-clear events are skipped by the ordered one-to-one matcher.
+  * New log lines `Background subtitle sync reference | tier=… | tracks=number:language:codec:starts` and `AI source timing reference | …` (`timing_rules.describe_reference`). Existing log lines are unchanged.
+  * Live: The Mist (2007) CE Blu-ray x264-Grym has only PGS subtitles, so 3.23.65 logged `embedded_tracks=0` and kept a Dutch SRT made for the UHD remux; 3.23.66 used the English PGS track (3,794 starts, probe 1.7 s) and applied -10,500 ms with 866 of 1,037 cues matched. MobLand S01E04 (English text tracks) still took the English text tier and kept its aligned FLUX subtitle.
+  * Add `tests/fixtures/the_mist_2007_pgs_timing.json` (numbers only) and 8 tests in `tests/test_subtitle_sync.py` and `tests/test_service_flow.py`.
+
 * v3.23.65:
   * End the embedded-track wait (at most 5 seconds after the video starts) as soon as Kodi lists the video's own tracks: an embedded subtitle, or audio for a video without subtitles (`subtitle_attach.embedded_track_wait_active`). Kodi reads an MKV or MP4 track list from the header at once, so no Dutch track can appear later. A sidecar listed alone does not end the wait, and `.ts`/`.m2ts`/`.mts`/`.m2t` videos keep the full 5 seconds because they can list tracks late. Logged as `Embedded-track wait ended early … waited=…` or `Embedded-track wait kept`.
   * Both timing checks (background sync and the AI source check) read the video's timing no earlier than 5 seconds after playback start (`timing_rules.TIMING_READ_START_DELAY_SECONDS`, `wait_before_timing_reads`), so the reads do not compete with Kodi buffering the start of the video. If playback stops or changes during that delay before an AI translation, nothing is translated.

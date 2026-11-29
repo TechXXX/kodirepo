@@ -19,6 +19,7 @@ from a4kSubtitles.timing_rules import (
     FALLBACK_MIN_EXTERNAL_CUES,
     autosync_path,
     best_embedded_match,
+    describe_reference,
     eligible_reference_candidates,
     fallback_match_is_confirmed,
     fallback_match_rank,
@@ -154,6 +155,8 @@ def timing_checked_ai_source(ctx, subfile, selected_result, language):
             len(reference_candidates), embedded_cues, len(starts),
         )
     )
+    if reference_candidates:
+        core.logger.debug('AI source timing reference | %s' % describe_reference(reference_candidates))
     if not eligible or len(starts) < FALLBACK_MIN_EXTERNAL_CUES:
         core.logger.debug('AI source timing: not enough embedded timing evidence, translating the subtitle as downloaded')
         return subfile
