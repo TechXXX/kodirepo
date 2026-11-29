@@ -550,10 +550,10 @@
                     <label>$INFO[Window.Property(text)]</label>
                 </control>
                 <control type="textbox" id="2002">
-                    <top>970</top>
+                    <top>935</top>
                     <left>360</left>
                     <width>1200</width>
-                    <height>100</height>
+                    <height>135</height>
                     <font>font12</font> <!-- FENLIGHT_26 -->
                     <align>center</align>
                     <aligny>bottom</aligny>
