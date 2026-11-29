@@ -235,7 +235,8 @@ def start_background_subtitle_sync(ctx, subfile, selected_result=None):
             core.kodi.xbmc.Player().showSubtitles(True)
         except:
             pass
-        core.kodi.notification('Subtitle fallback matched timing: %s' % candidate_name, time=5000)
+        # The release name made the toast too long to read; the log line below still names it.
+        core.kodi.notification('Subtitle fallback matched timing', time=5000)
         core.logger.debug(
             'Background subtitle fallback applied | detected_offset_ms=%s | applied_offset_ms=%s | method=%s | matched_cues=%s | from=%s | to=%s' % (
                 detected_offset_ms, offset_ms,

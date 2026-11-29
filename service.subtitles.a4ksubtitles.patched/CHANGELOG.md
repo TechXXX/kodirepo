@@ -1,6 +1,9 @@
 > Maintainer note: Read `README.md` first for the current file map and shipped
 > behavior. This file is release history only.
 
+* v3.23.68:
+  * The background timing fallback notification reads just `Subtitle fallback matched timing`; the release name ran off the screen. The log lines `Background subtitle fallback confirmed candidate` and `Background subtitle fallback applied` still name the subtitle.
+
 * v3.23.67:
   * Background timing fallback downloads (`download(..., preserve_existing=True)`) no longer write or delete the suspend-service marker. With AI translation on, the marker made the poll loop `state.reset()` the video while the worker downloaded candidates; the next pass then ran `update_sub_stream`, reselected the first Dutch stream (the rejected original) and cleared the temp folder, deleting the confirmed replacement. Downloads from Kodi's subtitle search still suspend the service.
   * A file whose only subtitle track has an undefined language (`und`, empty, `unk`; Kodi shows UNK) uses it as an English reference (`subtitle_sync._is_lone_undefined_track`), unless it is forced or commentary. Several undefined tracks stay in the other-language tier.
