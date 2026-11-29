@@ -57,6 +57,42 @@ class SubtitleSyncTest(unittest.TestCase):
         sample.assert_called_once()
         self.assertEqual(16, len(candidates[0]['starts']))
 
+    def _sample(self, starts_per_read, positions=120):
+        import time as _time
+
+        class Reader(object):
+            max_requests, requests, max_bytes, bytes_read = 500, 0, 10 ** 12, 0
+            started_at = _time.time()
+            deadline = started_at + 60
+
+            def read(self, offset, length):
+                self.requests += 1
+                return offset
+
+        reader = Reader()
+        cue_positions = list(range(0, positions * 1000, 1000))
+        with patch.object(subtitle_sync, '_cluster_times',
+                          side_effect=lambda offset, _track, _scale: [offset * 10 + i for i in range(starts_per_read)]):
+            starts = subtitle_sync._sample_cluster_times(reader, 0, cue_positions, 3, 1000000)
+        return starts, reader.sample_stats
+
+    def test_sampling_stops_once_the_timeline_is_covered_and_there_are_enough_starts(self):
+        # Two starts per read: 30 starts after 15 reads, but all 24 windows are read first.
+        starts, stats = self._sample(2)
+        self.assertEqual('enough', stats['limit'])
+        self.assertEqual(24, stats['attempted_clusters'])
+        self.assertEqual(48, len(starts))
+        self.assertGreater(stats['coverage_percent'], 90)
+        # One start per read: stops at the 30th start, after the first pass.
+        starts, stats = self._sample(1)
+        self.assertEqual(('enough', 30, 30), (stats['limit'], stats['attempted_clusters'], len(starts)))
+
+    def test_sampling_keeps_reading_while_starts_are_scarce(self):
+        starts, stats = self._sample(0)
+        self.assertEqual('positions', stats['limit'])
+        self.assertEqual(72, stats['attempted_clusters'])
+        self.assertEqual([], starts)
+
     def test_range_window_reads_subtitle_cues_from_multiple_clusters(self):
         def cluster(timecode):
             payload = (

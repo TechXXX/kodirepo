@@ -1530,7 +1530,7 @@ v0.1.0
 - Initial log uploader with manual uploads, startup uploads, error-triggered uploads, redaction, and a stdlib VPS receiver.</news>
         </extension>
     </addon>
-    <addon id="service.subtitles.a4ksubtitles.patched" name="a4kSubtitles Patched" version="3.23.70" provider-name="DutchTech">
+    <addon id="service.subtitles.a4ksubtitles.patched" name="a4kSubtitles Patched" version="3.23.71" provider-name="DutchTech">
         <requires>
             <import addon="script.module.requests" />
             <import addon="vfs.libarchive" optional="true" />
@@ -1555,6 +1555,9 @@ Supports: OpenSubtitles, BSPlayer, Podnadpisi.NET, SubDL, Addic7ed
                 <screenshot>screenshot-03.png</screenshot>
             </assets>
             <news>
+[v3.23.71]:
+  * Older video files whose index lacks subtitle times now get their subtitle timing checked more often: the check may read for up to 60 seconds instead of 30, and stops as soon as it has enough.
+
 [v3.23.70]:
   * When no Dutch subtitle fits the video at all, a4k now looks for an English subtitle whose timing does fit and translates it with AI (needs AI translation switched on with a key).
 

@@ -152,8 +152,9 @@ when a track omits the language element, and can use an explicit "English"
 track name when the language is marked unknown; a file's only subtitle track
 with an unknown language (Kodi shows UNK) counts as English. It first checks the Cue index; if
 that index contains fewer than 16 subtitle starts, it samples Cluster block
-headers across the timeline. Remote reads are bounded to 150 MiB, 80
-requests, and a roughly 30-second deadline. The probe uses start times only:
+headers across the timeline. Remote reads are bounded to 300 MiB, 80
+requests, and a roughly 60-second deadline; sampling stops earlier once all 24
+timeline windows were read and 30 subtitle starts were found. The probe uses start times only:
 it never examines embedded subtitle text, audio, or cue end times.
 
 The service requires at least 16 starts from one embedded track and 30 from

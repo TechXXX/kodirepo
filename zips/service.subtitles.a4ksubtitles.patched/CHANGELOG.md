@@ -1,6 +1,11 @@
 > Maintainer note: Read `README.md` first for the current file map and shipped
 > behavior. This file is release history only.
 
+* v3.23.71:
+  * Cluster sampling (files whose Cue index lists too few subtitle starts) may run for 60 seconds instead of 30 (`subtitle_sync.MAX_READ_SECONDS`); the byte cap is 300 MiB instead of 150 (`MAX_READ_BYTES`), just above the 72-read plan. It stops early once all 24 timeline windows were read and 30 distinct starts were found (`SAMPLE_WINDOWS`, `SAMPLE_ENOUGH_STARTS`; stats `limit: enough`). The AI source check keeps its 12-second budget, and files with indexed subtitle starts never sample.
+  * Live: Ray Donovan S01E01 (4.7 GB 1080p, 12 indexed English starts). Under the old budget two plays found 12 starts and kept the Dutch SRT unchecked; with 60 seconds the play found 26 starts (153 MB) and applied -300 ms from 13 pairs.
+  * Add 2 tests in `tests/test_subtitle_sync.py` for the early stop and for reading on while starts are scarce.
+
 * v3.23.70:
   * Very last resort of background sync (`background_sync.try_ai_english_fallback`): when the selected subtitle, every downloaded alternative and the per-section step all fail, the selected language is not English and AI translation is on with a key, search English subtitles, keep the best timing-confirmed one (`ai_source_timing.best_timed_alternative_source`, retimed when needed) and translate it with `ai_translate.translate_and_attach_subfile(..., full_file=True)`. With no English match the original stays.
   * Live: Medium S07E08 (TrollHD AMZN WEBRip). Both Dutch SRTs were no better than chance against the English track, even per section. Two English DVDRip SRTs were rejected and the FGT WEBRip English SRT confirmed (792 pairs, zero offset); the first translated Dutch lines were on screen 18 s after playback start.

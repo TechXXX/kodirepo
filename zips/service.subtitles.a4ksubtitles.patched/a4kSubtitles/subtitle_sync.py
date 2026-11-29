@@ -25,13 +25,23 @@ except ImportError:  # Kodi 19 Python 2 compatibility.
 
 # The fallback mirrors Subtitle Cycler's broad, bounded sampling strategy:
 # inspect small cluster windows across the entire timeline, but never extract
-# the subtitle stream or fetch the full media file.
-MAX_READ_BYTES = 150 * 1024 * 1024
+# the subtitle stream or fetch the full media file. Sampling plans at most 72
+# reads of CLUSTER_READ_BYTES (about 290 MiB), so the byte cap sits just above
+# that plan as a safety net; the time limit and the early stop (enough starts
+# after the first pass) end sampling first. Ray Donovan S01E01 (4.7 GB 1080p)
+# gave about one start per read at 1.8 MB/s while Kodi was buffering.
+MAX_READ_BYTES = 300 * 1024 * 1024
 MAX_REQUESTS = 80
-MAX_READ_SECONDS = 30
+MAX_READ_SECONDS = 60
 INITIAL_READ_BYTES = 768 * 1024
 INDEX_READ_BYTES = 2 * 1024 * 1024
 CLUSTER_READ_BYTES = 4 * 1024 * 1024
+# Cluster sampling (files whose Cue index lists too few subtitle starts) stops
+# once every timeline window was read and this many starts were found. Ray
+# Donovan S01E01 confirmed its Dutch SRT from 22 sampled starts; each 4 MiB
+# read of 1080p video yields about one start.
+SAMPLE_WINDOWS = 24
+SAMPLE_ENOUGH_STARTS = 30
 TEXT_CODECS = set((
     'S_TEXT/UTF8', 'S_TEXT/ASS', 'S_TEXT/SSA', 'S_TEXT/WEBVTT',
     'S_TEXT/USF', 'S_KATE',
@@ -388,10 +398,14 @@ def _sample_cluster_times(reader, segment_data, cue_positions, track_number, sca
     # windows. A range may contain several Clusters, including unindexed ones;
     # read all of their block headers before moving to the next window.
     remaining_requests = max(0, reader.max_requests - reader.requests)
-    positions = _spread_cluster_positions(cue_positions)[:remaining_requests]
+    positions = _spread_cluster_positions(cue_positions, windows=SAMPLE_WINDOWS)[:remaining_requests]
+    # Every timeline window is visited once before any is revisited; after that
+    # first pass, stop as soon as there are enough starts to judge the timing.
+    first_pass = min(SAMPLE_WINDOWS, len(cue_positions))
     result = []
     attempted = nonempty = 0
     sampled_fractions = []
+    enough = False
     for position in positions:
         if time.time() >= reader.deadline:
             break
@@ -401,6 +415,9 @@ def _sample_cluster_times(reader, segment_data, cue_positions, track_number, sca
         attempted += 1
         nonempty += bool(starts)
         sampled_fractions.append(position / float(cue_positions[-1]) if cue_positions[-1] else 0.0)
+        if attempted >= first_pass and len(set(result)) >= SAMPLE_ENOUGH_STARTS:
+            enough = True
+            break
     reader.sample_stats = {
         'indexed_clusters': len(cue_positions),
         'planned_clusters': len(positions),
@@ -410,7 +427,7 @@ def _sample_cluster_times(reader, segment_data, cue_positions, track_number, sca
         'requests': reader.requests,
         'bytes_mb': round(reader.bytes_read / 1048576.0, 1),
         'elapsed_seconds': round(time.time() - reader.started_at, 1),
-        'limit': 'time' if time.time() >= reader.deadline else 'requests' if reader.requests >= reader.max_requests else 'bytes' if reader.bytes_read >= reader.max_bytes else 'positions',
+        'limit': 'enough' if enough else 'time' if time.time() >= reader.deadline else 'requests' if reader.requests >= reader.max_requests else 'bytes' if reader.bytes_read >= reader.max_bytes else 'positions',
     }
     return sorted(set(result))
 

@@ -33,8 +33,14 @@ must leave Kodi's current subtitle in place.
    It reads the Cue index first. When that index has fewer than 16 subtitle
    starts, it samples 4 MiB ranges at Cue-indexed Cluster positions across
    24 timeline windows. Each range is parsed for **all** Clusters it contains,
-   including unindexed Clusters. The remote budget is 150 MiB, 80 requests,
-   and a 30-second deadline. An in-flight request can finish just after the
+   including unindexed Clusters. The remote budget is 300 MiB (just above the
+   72-read plan of about 290 MiB), 80 requests, and a 60-second deadline
+   (3.23.71; it was 150 MiB and 30 seconds). Sampling stops early once every
+   one of the 24 windows was read and at least 30 distinct starts were found
+   (`SAMPLE_ENOUGH_STARTS`; logged as `limit: enough`). Sampling starts with
+   the timing read, 5 seconds after playback start, so it shares the
+   bandwidth with Kodi's initial buffering. The AI source check keeps its own
+   12-second budget. An in-flight request can finish just after the
    deadline. The parser reads timestamps and block headers, never embedded
    subtitle text, audio, or cue end times.
 
@@ -191,6 +197,17 @@ parse errors and only a partial subtitle scan.
   starts in about 0.4 seconds. The earlier playback kept its selected SRT;
   no live timing decision with the corrected parser has yet been observed.
 
+- **Ray Donovan S01E01, 2026-11-29:** SHORTBREHD 1080p BluRay season pack
+  (4.7 GB). Its Cue index lists 799 video Clusters but only 12 English
+  subtitle starts, so the probe samples. Each 4 MiB read of this 1080p video
+  holds about 2.5 s and yields about one start. TorBox delivered about
+  4-5.6 MB/s to this Mac with 1 to 8 parallel reads, but only 1.8-2.5 MB/s
+  while Kodi was buffering the same file. Two live plays under the old
+  30-second budget read 14 Clusters (57 MB) and found 12 starts, so the
+  REWARD Dutch SRT stayed unchecked. With the 60-second budget the live play
+  read 38 Clusters (153 MB, 98% coverage), found 26 starts and applied
+  -300 ms from 13 ordered pairs; an offline run without playback stopped
+  early at 52 s with 31 starts (17 pairs, same offset).
 - **Medium S07E08, 2026-11-29:** TrollHD AMZN WEBRip, one English text track
   (793 starts). Neither Dutch SRT ("Smoke Damage", 600 cues; LOL HDTV, 794)
   beat chance against it: 25% of their starts within 400 ms of an English
@@ -256,7 +273,7 @@ above. For a live run, inspect `Background subtitle sync probe complete`,
 `Background subtitle sync sampling`, `Background subtitle fallback comparing
 candidate`, each confirmed or rejected result, and the final `applied` or
 `already aligned` line. Logs distinguish `detected_offset_ms` from
-`applied_offset_ms` for fallback replacements. A 30-second probe that finds
+`applied_offset_ms` for fallback replacements. A time-limited probe that finds
 few cues or covers only part of the timeline is a limited sample, not proof
 that an external subtitle is wrong.
 
