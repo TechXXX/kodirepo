@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 import sys
 from modules import kodi_utils, settings
-from modules.metadata import tvshow_meta
+from modules.metadata import tvshow_meta, content_descriptors
 from modules.utils import get_datetime, adjust_premiered_date, make_thread_list
 from modules.watched_status import get_database, watched_info_season, get_watched_status_season, get_progress_status_season, get_bookmarks_all_episode
 # logger = kodi_utils.logger
@@ -90,7 +90,8 @@ def build_season_list(params):
 														'title': show_title, 'tmdb_id': tmdb_id, 'tvdb_id': tvdb_id, 'season': season_number})))
 				set_properties({'watchedepisodes': string(watched), 'unwatchedepisodes': string(unwatched)})
 				set_properties({'totalepisodes': string(aired_eps), 'watchedprogress': string(visible_progress),
-								'fenlight.extras_params': extras_params, 'fenlight.options_params': options_params})
+								'fenlight.extras_params': extras_params, 'fenlight.options_params': options_params,
+								'content_descriptors': content_descriptors(meta)})
 				if is_external:
 					cm_append(('[B]Refresh Widgets[/B]', run_plugin % build_url({'mode': 'refresh_widgets'})))
 					cm_append(('[B]Reload Widgets[/B]', run_plugin % build_url({'mode': 'kodi_refresh'})))

@@ -321,9 +321,10 @@
     <include name="Info_Line_Label">
         <param name="haspath">false</param>
         <param name="dbtype_count">1</param>
+        <param name="divider">true</param>
         <definition>
             <include content="Info_Line_Divider">
-                <param name="visible">$PARAM[visible]</param>
+                <param name="visible">$PARAM[visible] + $PARAM[divider]</param>
             </include>
             <control type="label">
                 <label fallback="$PARAM[label_fallback]">$PARAM[label]</label>
@@ -332,6 +333,77 @@
                 <width>auto</width>
                 <font>font_main</font>
                 <visible>$PARAM[visible]</visible>
+            </control>
+        </definition>
+    </include>
+
+    <!-- Kijkwijzer badge (media/flags/kijkwijzer/<age>.png, white ring) for a Dutch age rating:
+         Fen Light and TMDb Helper deliver the Dutch certification as AL, 6, 9, 12, 14, 16 or 18. -->
+    <include name="Info_Line_Kijkwijzer">
+        <param name="visible">true</param>
+        <param name="divider">true</param>
+        <param name="descriptors">ListItem.Property(content_descriptors)</param>
+        <definition>
+            <include content="Info_Line_Divider">
+                <param name="visible">$PARAM[visible] + $PARAM[divider]</param>
+            </include>
+            <control type="image">
+                <width>36</width>
+                <height>36</height>
+                <centertop>50%</centertop>
+                <aspectratio>keep</aspectratio>
+                <texture>flags/kijkwijzer/$PARAM[mpaa].png</texture>
+                <visible>$PARAM[visible]</visible>
+            </control>
+            <!-- Content pictograms after the age badge: Fen Light sets ListItem.Property(content_descriptors)
+                 from TMDB, e.g. "violence,fear" (TMDb Helper items have none). -->
+            <control type="image">
+                <width>36</width>
+                <height>36</height>
+                <centertop>50%</centertop>
+                <aspectratio>keep</aspectratio>
+                <texture>flags/kijkwijzer/violence.png</texture>
+                <visible>$PARAM[visible] + String.Contains($PARAM[descriptors],violence)</visible>
+            </control>
+            <control type="image">
+                <width>36</width>
+                <height>36</height>
+                <centertop>50%</centertop>
+                <aspectratio>keep</aspectratio>
+                <texture>flags/kijkwijzer/fear.png</texture>
+                <visible>$PARAM[visible] + String.Contains($PARAM[descriptors],fear)</visible>
+            </control>
+            <control type="image">
+                <width>36</width>
+                <height>36</height>
+                <centertop>50%</centertop>
+                <aspectratio>keep</aspectratio>
+                <texture>flags/kijkwijzer/sex.png</texture>
+                <visible>$PARAM[visible] + String.Contains($PARAM[descriptors],sex)</visible>
+            </control>
+            <control type="image">
+                <width>36</width>
+                <height>36</height>
+                <centertop>50%</centertop>
+                <aspectratio>keep</aspectratio>
+                <texture>flags/kijkwijzer/discrimination.png</texture>
+                <visible>$PARAM[visible] + String.Contains($PARAM[descriptors],discrimination)</visible>
+            </control>
+            <control type="image">
+                <width>36</width>
+                <height>36</height>
+                <centertop>50%</centertop>
+                <aspectratio>keep</aspectratio>
+                <texture>flags/kijkwijzer/drugs.png</texture>
+                <visible>$PARAM[visible] + String.Contains($PARAM[descriptors],drugs)</visible>
+            </control>
+            <control type="image">
+                <width>36</width>
+                <height>36</height>
+                <centertop>50%</centertop>
+                <aspectratio>keep</aspectratio>
+                <texture>flags/kijkwijzer/language.png</texture>
+                <visible>$PARAM[visible] + String.Contains($PARAM[descriptors],language)</visible>
             </control>
         </definition>
     </include>
@@ -526,6 +598,8 @@
                         <param name="is_fd">[Integer.IsGreater($PARAM[container]$PARAM[listitem].VideoResolution,720)]</param>
                         <param name="is_hd">[Integer.IsEqual($PARAM[container]$PARAM[listitem].VideoResolution,720)]</param>
                         <param name="is_sd">[!String.IsEmpty($PARAM[container]$PARAM[listitem].VideoResolution)]</param>
+                        <!-- Films and series: the resolution is never known before playback, so no "i" pill. -->
+                        <param name="show_unknown">![String.IsEqual($PARAM[container]$PARAM[listitem].DBType,movie) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,tvshow) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,episode) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,season) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,video)]</param>
                     </include>
                     <include content="Info_Line_VideoQuality_HDRType" condition="Skin.HasSetting(InfoTags.EnableHDR)">
                         <param name="colordiffuse">$PARAM[colordiffuse]</param>
@@ -542,11 +616,13 @@
                     <include content="Info_Line_StarRating" condition="!Skin.HasSetting(InfoTags.DisableStarRating)">
                         <param name="colordiffuse">$PARAM[colordiffuse]</param>
                         <param name="rating">$PARAM[container]$PARAM[listitem].Rating</param>
+                        <param name="divider">[!String.IsEmpty($PARAM[container]$PARAM[listitem].VideoResolution) | ![String.IsEqual($PARAM[container]$PARAM[listitem].DBType,movie) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,tvshow) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,episode) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,season) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,video)]]</param>
                         <param name="visible">!String.IsEmpty($PARAM[container]$PARAM[listitem].Rating) + String.IsEmpty($PARAM[container]$PARAM[listitem].UserRating)</param>
                     </include>
                     <include content="Info_Line_StarRating" condition="!Skin.HasSetting(InfoTags.DisableStarRating)">
                         <param name="colordiffuse">$PARAM[colordiffuse]</param>
                         <param name="rating">$PARAM[container]$PARAM[listitem].UserRating</param>
+                        <param name="divider">[!String.IsEmpty($PARAM[container]$PARAM[listitem].VideoResolution) | ![String.IsEqual($PARAM[container]$PARAM[listitem].DBType,movie) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,tvshow) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,episode) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,season) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,video)]]</param>
                         <param name="visible">!String.IsEmpty($PARAM[container]$PARAM[listitem].UserRating)</param>
                     </include>
 
@@ -579,6 +655,7 @@
                     <include content="Info_Line_Label">
                         <param name="colordiffuse">$PARAM[colordiffuse]</param>
                         <param name="label">$INFO[$PARAM[container]$PARAM[listitem].Premiered]</param>
+                        <param name="divider">[!String.IsEmpty($PARAM[container]$PARAM[listitem].VideoResolution) | ![String.IsEqual($PARAM[container]$PARAM[listitem].DBType,movie) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,tvshow) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,episode) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,season) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,video)] | [!Skin.HasSetting(InfoTags.DisableStarRating) + [!String.IsEmpty($PARAM[container]$PARAM[listitem].Rating) | !String.IsEmpty($PARAM[container]$PARAM[listitem].UserRating)]]]</param>
                         <param name="visible">!String.IsEmpty($PARAM[container]$PARAM[listitem].Premiered) + [String.IsEqual($PARAM[container]$PARAM[listitem].DBType,movie) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,tvshow) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,episode) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,season) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,video) | !String.IsEmpty($PARAM[container]$PARAM[listitem].ChannelNumberLabel) | $PARAM[override]]</param>
                     </include>
 
@@ -596,11 +673,18 @@
                         <param name="visible">!String.IsEmpty($PARAM[container]$PARAM[listitem].ChannelNumberLabel)</param>
                     </include>
 
-                    <!-- MPAA -->
+                    <!-- MPAA: Kijkwijzer badge for a Dutch age rating, the rating as text otherwise -->
+                    <include content="Info_Line_Kijkwijzer">
+                        <param name="mpaa">$INFO[$PARAM[container]$PARAM[listitem].MPAA]</param>
+                        <param name="descriptors">$PARAM[container]$PARAM[listitem].Property(content_descriptors)</param>
+                        <param name="divider">[!String.IsEmpty($PARAM[container]$PARAM[listitem].VideoResolution) | ![String.IsEqual($PARAM[container]$PARAM[listitem].DBType,movie) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,tvshow) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,episode) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,season) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,video)] | [!Skin.HasSetting(InfoTags.DisableStarRating) + [!String.IsEmpty($PARAM[container]$PARAM[listitem].Rating) | !String.IsEmpty($PARAM[container]$PARAM[listitem].UserRating)]] | !String.IsEmpty($PARAM[container]$PARAM[listitem].Premiered) | [!String.IsEmpty($PARAM[container]$PARAM[listitem].ChannelName) | !String.IsEmpty($PARAM[container]$PARAM[listitem].ChannelNumberLabel)]]</param>
+                        <param name="visible">[String.IsEqual($PARAM[container]$PARAM[listitem].MPAA,AL) | String.IsEqual($PARAM[container]$PARAM[listitem].MPAA,6) | String.IsEqual($PARAM[container]$PARAM[listitem].MPAA,9) | String.IsEqual($PARAM[container]$PARAM[listitem].MPAA,12) | String.IsEqual($PARAM[container]$PARAM[listitem].MPAA,14) | String.IsEqual($PARAM[container]$PARAM[listitem].MPAA,16) | String.IsEqual($PARAM[container]$PARAM[listitem].MPAA,18)] + [String.IsEqual($PARAM[container]$PARAM[listitem].DBType,movie) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,tvshow) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,episode) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,season) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,video) | $PARAM[override]]</param>
+                    </include>
                     <include content="Info_Line_Label">
                         <param name="colordiffuse">$PARAM[colordiffuse]</param>
                         <param name="label">$INFO[$PARAM[container]$PARAM[listitem].MPAA]</param>
-                        <param name="visible">!String.IsEmpty($PARAM[container]$PARAM[listitem].MPAA) + [String.IsEqual($PARAM[container]$PARAM[listitem].DBType,movie) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,tvshow) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,episode) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,season) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,video) | $PARAM[override]]</param>
+                        <param name="divider">[!String.IsEmpty($PARAM[container]$PARAM[listitem].VideoResolution) | ![String.IsEqual($PARAM[container]$PARAM[listitem].DBType,movie) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,tvshow) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,episode) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,season) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,video)] | [!Skin.HasSetting(InfoTags.DisableStarRating) + [!String.IsEmpty($PARAM[container]$PARAM[listitem].Rating) | !String.IsEmpty($PARAM[container]$PARAM[listitem].UserRating)]] | !String.IsEmpty($PARAM[container]$PARAM[listitem].Premiered) | [!String.IsEmpty($PARAM[container]$PARAM[listitem].ChannelName) | !String.IsEmpty($PARAM[container]$PARAM[listitem].ChannelNumberLabel)]]</param>
+                        <param name="visible">!String.IsEmpty($PARAM[container]$PARAM[listitem].MPAA) + ![[String.IsEqual($PARAM[container]$PARAM[listitem].MPAA,AL) | String.IsEqual($PARAM[container]$PARAM[listitem].MPAA,6) | String.IsEqual($PARAM[container]$PARAM[listitem].MPAA,9) | String.IsEqual($PARAM[container]$PARAM[listitem].MPAA,12) | String.IsEqual($PARAM[container]$PARAM[listitem].MPAA,14) | String.IsEqual($PARAM[container]$PARAM[listitem].MPAA,16) | String.IsEqual($PARAM[container]$PARAM[listitem].MPAA,18)]] + [String.IsEqual($PARAM[container]$PARAM[listitem].DBType,movie) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,tvshow) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,episode) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,season) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,video) | $PARAM[override]]</param>
                     </include>
 
                     <!-- Year -->
@@ -626,11 +710,13 @@
                     <include content="Info_Line_Label">
                         <param name="colordiffuse">$PARAM[colordiffuse]</param>
                         <param name="label">$INFO[$PARAM[container]$PARAM[listitem].Duration(h),, $LOCALIZE[31074] ]$INFO[$PARAM[container]$PARAM[listitem].Duration(m),, $LOCALIZE[31073]]</param>
+                        <param name="divider">[!String.IsEmpty($PARAM[container]$PARAM[listitem].VideoResolution) | ![String.IsEqual($PARAM[container]$PARAM[listitem].DBType,movie) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,tvshow) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,episode) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,season) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,video)] | [!Skin.HasSetting(InfoTags.DisableStarRating) + [!String.IsEmpty($PARAM[container]$PARAM[listitem].Rating) | !String.IsEmpty($PARAM[container]$PARAM[listitem].UserRating)]] | !String.IsEmpty($PARAM[container]$PARAM[listitem].Premiered) | [!String.IsEmpty($PARAM[container]$PARAM[listitem].ChannelName) | !String.IsEmpty($PARAM[container]$PARAM[listitem].ChannelNumberLabel)] | !String.IsEmpty($PARAM[container]$PARAM[listitem].MPAA)]</param>
                         <param name="visible">!String.IsEmpty($PARAM[container]$PARAM[listitem].Duration) + !Integer.IsEqual($PARAM[container]$PARAM[listitem].Duration(h),0) + [String.IsEqual($PARAM[container]$PARAM[listitem].DBType,movie) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,tvshow) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,episode) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,season) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,video) | $PARAM[override]]</param>
                     </include>
                     <include content="Info_Line_Label">
                         <param name="colordiffuse">$PARAM[colordiffuse]</param>
                         <param name="label">$INFO[$PARAM[container]$PARAM[listitem].Duration(m),, $LOCALIZE[31073]]</param>
+                        <param name="divider">[!String.IsEmpty($PARAM[container]$PARAM[listitem].VideoResolution) | ![String.IsEqual($PARAM[container]$PARAM[listitem].DBType,movie) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,tvshow) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,episode) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,season) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,video)] | [!Skin.HasSetting(InfoTags.DisableStarRating) + [!String.IsEmpty($PARAM[container]$PARAM[listitem].Rating) | !String.IsEmpty($PARAM[container]$PARAM[listitem].UserRating)]] | !String.IsEmpty($PARAM[container]$PARAM[listitem].Premiered) | [!String.IsEmpty($PARAM[container]$PARAM[listitem].ChannelName) | !String.IsEmpty($PARAM[container]$PARAM[listitem].ChannelNumberLabel)] | !String.IsEmpty($PARAM[container]$PARAM[listitem].MPAA)]</param>
                         <param name="visible">!String.IsEmpty($PARAM[container]$PARAM[listitem].Duration) + Integer.IsEqual($PARAM[container]$PARAM[listitem].Duration(h),0) + [String.IsEqual($PARAM[container]$PARAM[listitem].DBType,movie) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,tvshow) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,episode) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,season) | String.IsEqual($PARAM[container]$PARAM[listitem].DBType,video) | $PARAM[override]]</param>
                     </include>
 
@@ -712,9 +798,10 @@
 
     <include name="Info_Line_StarRating">
         <param name="visible">true</param>
+        <param name="divider">true</param>
         <definition>
             <include content="Info_Line_Divider">
-                <param name="visible">$PARAM[visible]</param>
+                <param name="visible">$PARAM[visible] + $PARAM[divider]</param>
             </include>
             <include content="Info_StarRating">
                 <param name="colordiffuse">$PARAM[colordiffuse]</param>
@@ -731,6 +818,7 @@
 
     <include name="Info_Line_VideoQuality_Resolution">
         <param name="visible">true</param>
+        <param name="show_unknown">true</param>
         <definition>
             <include content="Info_Line_Pill_Text">
                 <param name="colordiffuse">$PARAM[colordiffuse]</param>
@@ -766,7 +854,7 @@
             <include content="Info_Line_Pill_Icon">
                 <param name="colordiffuse">$PARAM[colordiffuse]</param>
                 <param name="icon">flags/info-inverted.png</param>
-                <param name="visible">$PARAM[visible] + !$PARAM[is_8k] + !$PARAM[is_4k] + !$PARAM[is_fd] + !$PARAM[is_hd] + !$PARAM[is_sd]</param>
+                <param name="visible">$PARAM[visible] + !$PARAM[is_8k] + !$PARAM[is_4k] + !$PARAM[is_fd] + !$PARAM[is_hd] + !$PARAM[is_sd] + $PARAM[show_unknown]</param>
                 <param name="width">60</param>
             </include>
         </definition>

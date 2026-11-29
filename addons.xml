@@ -235,7 +235,7 @@ v0.1.0
 INFO: For latest changes see Changelog within Tools of add-on.</news>
         </extension>
     </addon>
-    <addon id="plugin.video.fenlight.patched" name="Fen Light Patched" provider-name="DutchTech" version="2.0.153">
+    <addon id="plugin.video.fenlight.patched" name="Fen Light Patched" provider-name="DutchTech" version="2.0.154">
         <requires>
             <import addon="xbmc.python" version="3.0.0" />
             <import addon="script.module.requests" version="2.19.1" />
@@ -259,7 +259,10 @@ INFO: For latest changes see Changelog within Tools of add-on.</news>
                 <icon>resources/media/baslite_icon_blue.png</icon>
                 <fanart>resources/media/fenlight_fanart2.jpg</fanart>
             </assets>
-            <news>[v2.0.153]:
+            <news>[v2.0.154]:
+  * Pass the Dutch Kijkwijzer content descriptors from TMDB (violence, fear, sex, discrimination, drugs, coarse language) to the skin, so DutchTech Fuse 3 can show their icons next to the age rating. Titles cached earlier are fetched from TMDB once more.
+
+[v2.0.153]:
   * Play the right episode from a season pack: an audio tag such as "DDP5.1" no longer counts as season 5 episode 1, so a pack no longer plays its largest episode instead.
   * A file holding several episodes (S01E01E02) only counts for its first one and is played last, unless TMDB lists those episodes as one (Abbott Elementary "Career Day").
 
@@ -1828,7 +1831,7 @@ Full release history is now tracked in CHANGELOG.md.
             </assets>
         </extension>
     </addon>
-    <addon id="skin.dutchtech.fuse.3" name="DutchTech Fuse 3" provider-name="DutchTech" version="3.2.9.40">
+    <addon id="skin.dutchtech.fuse.3" name="DutchTech Fuse 3" provider-name="DutchTech" version="3.2.9.42">
         <requires>
             <import addon="xbmc.gui" version="5.17.0" />
             <import addon="script.skinvariables" version="2.2.1" />

@@ -13,6 +13,17 @@ alt_titles_check, finished_show_check, empty_value_check = ('US', 'GB', 'UK', ''
 tmdb_image_url, youtube_url, date_format = 'https://image.tmdb.org/t/p/%s%s', 'plugin://plugin.video.youtube/play/?video_id=%s', '%Y-%m-%d'
 EXPIRES_1_DAYS, EXPIRES_4_DAYS, EXPIRES_7_DAYS, EXPIRES_14_DAYS, EXPIRES_30_DAYS, EXPIRES_182_DAYS = 24, 96, 168, 336, 720, 4368
 invalid_error_codes = (6, 34, 37)
+# TMDB content descriptors of an age rating (the Dutch Kijkwijzer pictograms), as short keys for the skin.
+content_descriptor_keys = {'violence': 'violence', 'fear': 'fear', 'sex': 'sex', 'coarse language': 'language',
+						   'discrimination': 'discrimination', 'drugs and/or alcohol abuse': 'drugs'}
+
+def content_descriptors(meta):
+	"""The age rating's content descriptors as 'violence,fear,...' for the ListItem property, or ''."""
+	keys = []
+	for descriptor in meta.get('mpaa_descriptors') or []:
+		key = content_descriptor_keys.get(str(descriptor).lower())
+		if key and key not in keys: keys.append(key)
+	return ','.join(keys)
 
 def digital_release_info(release_dates, current_date):
 	"""Return the worldwide TMDb digital/physical release state and earliest date."""
@@ -61,7 +72,8 @@ def movie_meta(id_type, media_id, api_key, mpaa_region, current_date, current_ti
 		else: id_type, media_id = None, None
 	if media_id == None: return None
 	meta = metacache_get('movie', id_type, media_id, current_time)
-	if meta and (not include_release_dates or 'release_dates' in meta): return meta
+	# Entries cached before content descriptors were kept are fetched once more (the old entry stays on failure).
+	if meta and (not include_release_dates or 'release_dates' in meta) and ('mpaa_descriptors' in meta or meta.get('blank_entry')): return meta
 	try:
 		if id_type in ('tmdb_id', 'imdb_id'): data = movie_details(media_id, api_key)
 		else:
@@ -76,7 +88,7 @@ def movie_meta(id_type, media_id, api_key, mpaa_region, current_date, current_ti
 			return meta
 		data_get = data.get
 		cast, writer, director, all_trailers, country, country_codes, studio = [], [], [], [], [], [], []
-		mpaa, trailer, spoken_language = '', '', ''
+		mpaa, trailer, spoken_language, mpaa_descriptors = '', '', '', []
 		tmdb_id, imdb_id = data_get('id', ''), data_get('imdb_id', '')
 		rating, votes = data_get('vote_average', ''), data_get('vote_count', '')
 		plot, tagline, premiered = data_get('overview', ''), data_get('tagline', ''), data_get('release_date', '')
@@ -121,6 +133,9 @@ def movie_meta(id_type, media_id, api_key, mpaa_region, current_date, current_ti
 		release_dates = data_get('release_dates')
 		if release_dates:
 			try: mpaa = next(x['certification'] for i in release_dates['results'] for x in i['release_dates'] if i['iso_3166_1'] == mpaa_region and x['certification'] != '')
+			except: pass
+			try: mpaa_descriptors = list(dict.fromkeys(d for i in release_dates['results'] if i['iso_3166_1'] == mpaa_region
+														for x in i['release_dates'] if x['certification'] != '' for d in x.get('descriptors') or []))
 			except: pass
 		credits = data_get('credits')
 		if credits:
@@ -171,7 +186,7 @@ def movie_meta(id_type, media_id, api_key, mpaa_region, current_date, current_ti
 				'duration': duration, 'rootname': rootname, 'country': country, 'country_codes': country_codes, 'mpaa': mpaa,'writer': writer, 'all_trailers': all_trailers,
 				'director': director, 'alternative_titles': alternative_titles, 'plot': plot, 'studio': studio, 'extra_info': extra_info, 'mediatype': 'movie', 'tvdb_id': 'None',
 				'clearlogo': clearlogo, 'landscape': landscape, 'spoken_language': spoken_language, 'keywords': keywords,
-				'release_dates': data_get('release_dates')}
+				'release_dates': data_get('release_dates'), 'mpaa_descriptors': mpaa_descriptors}
 		metacache_set('movie', id_type, meta, movie_expiry(current_date, meta), current_time)
 	except: pass
 	return meta
@@ -184,7 +199,8 @@ def tvshow_meta(id_type, media_id, api_key, mpaa_region, current_date, current_t
 		else: id_type, media_id = None, None
 	if media_id == None: return None
 	meta = metacache_get('tvshow', id_type, media_id, current_time)
-	if meta: return meta
+	# Entries cached before content descriptors were kept are fetched once more (the old entry stays on failure).
+	if meta and ('mpaa_descriptors' in meta or meta.get('blank_entry')): return meta
 	try:
 		if id_type == 'tmdb_id': data = tvshow_details(media_id, api_key)
 		else:
@@ -199,7 +215,7 @@ def tvshow_meta(id_type, media_id, api_key, mpaa_region, current_date, current_t
 			return meta
 		data_get = data.get
 		cast, writer, director, studio, all_trailers, country, country_codes = [], [], [], [], [], [], []
-		mpaa, trailer, spoken_language = '', '', ''
+		mpaa, trailer, spoken_language, mpaa_descriptors = '', '', '', []
 		external_ids = data_get('external_ids')
 		tmdb_id, imdb_id, tvdb_id = data_get('id', ''), external_ids.get('imdb_id', ''), external_ids.get('tvdb_id', 'None')
 		rating, votes = data_get('vote_average', ''), data_get('vote_count', '')
@@ -246,6 +262,8 @@ def tvshow_meta(id_type, media_id, api_key, mpaa_region, current_date, current_t
 		content_ratings = data_get('content_ratings', None)
 		if content_ratings:
 			try: mpaa = next(i['rating'] for i in content_ratings['results'] if i['iso_3166_1'] == mpaa_region)
+			except: pass
+			try: mpaa_descriptors = next(i.get('descriptors') or [] for i in content_ratings['results'] if i['iso_3166_1'] == mpaa_region)
 			except: pass
 		spoken_languages = data_get('spoken_languages', [])
 		if spoken_languages:
@@ -298,7 +316,7 @@ def tvshow_meta(id_type, media_id, api_key, mpaa_region, current_date, current_t
 				'alternative_titles': alternative_titles, 'duration': duration, 'rootname': rootname, 'imdbnumber': imdb_id, 'country': country, 'mpaa': mpaa, 'trailer': trailer,
 				'country_codes': country_codes, 'writer': writer, 'director': director, 'all_trailers': all_trailers, 'cast': cast, 'studio': studio, 'extra_info': extra_info,
 				'total_aired_eps': total_aired_eps, 'mediatype': 'tvshow', 'total_seasons': total_seasons, 'tvshowtitle': title, 'status': status, 'clearlogo': clearlogo,
-				'landscape': landscape, 'spoken_language': spoken_language, 'keywords': keywords}
+				'landscape': landscape, 'spoken_language': spoken_language, 'keywords': keywords, 'mpaa_descriptors': mpaa_descriptors}
 		metacache_set('tvshow', id_type, meta, tvshow_expiry(current_date, meta), current_time)
 	except: pass
 	return meta

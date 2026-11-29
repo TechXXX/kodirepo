@@ -2,7 +2,7 @@
 import sys
 from modules import meta_lists
 from modules import kodi_utils, settings
-from modules.metadata import movie_meta, movieset_meta, digital_release_info
+from modules.metadata import movie_meta, movieset_meta, digital_release_info, content_descriptors
 from modules.utils import manual_function_import, get_datetime, make_thread_list_enumerate, make_thread_list_multi_arg, get_current_timestamp, paginate_list, jsondate_to_datetime
 from modules.watched_status import get_database, watched_info_movie, get_watched_status_movie, get_bookmarks_movie, get_progress_status_movie
 logger = kodi_utils.logger
@@ -218,7 +218,8 @@ class Movies:
 			add_context_menu_items(listitem, cm, True)
 			listitem.setArt({'poster': poster, 'fanart': fanart, 'icon': poster, 'clearlogo': clearlogo, 'landscape': landscape, 'thumb': thumb})
 			properties = {'fenlight.extras_params': extras_params, 'fenlight.options_params': options_params,
-							'belongs_to_collection': belongs_to_movieset, 'fenlight.more_like_this_params': more_like_this_params}
+							'belongs_to_collection': belongs_to_movieset, 'fenlight.more_like_this_params': more_like_this_params,
+							'content_descriptors': content_descriptors(meta)}
 			if self.digital_release_indicators:
 				digital_status, digital_label, digital_date = digital_release_info(meta_get('release_dates'), self.current_date)
 				properties.update({'DigitalReleaseStatus': digital_status, 'DigitalReleaseLabel': digital_label})

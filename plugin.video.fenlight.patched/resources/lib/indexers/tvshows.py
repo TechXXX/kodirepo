@@ -2,7 +2,7 @@
 import sys
 from modules import meta_lists
 from modules import kodi_utils, settings
-from modules.metadata import tvshow_meta
+from modules.metadata import tvshow_meta, content_descriptors
 from modules.utils import manual_function_import, get_datetime, make_thread_list_enumerate, make_thread_list_multi_arg, get_current_timestamp, paginate_list
 from modules.watched_status import get_database, watched_info_tvshow, watched_info_episode, get_watched_status_tvshow, get_progress_status_tvshow, get_next
 # logger = kodi_utils.logger
@@ -216,7 +216,8 @@ class TVShows:
 			info_tag.setTrailer(meta_get('trailer')), info_tag.setPremiered(premiered)
 			info_tag.setTvShowStatus(meta_get('status')), info_tag.setRating(meta_get('rating'))
 			info_tag.setCast([xbmc_actor(name=item['name'], role=item['role'], thumbnail=item['thumbnail']) for item in meta_get('cast', [])])
-			set_properties({'fenlight.extras_params': extras_params, 'fenlight.options_params': options_params, 'fenlight.more_like_this_params': more_like_this_params})
+			set_properties({'fenlight.extras_params': extras_params, 'fenlight.options_params': options_params, 'fenlight.more_like_this_params': more_like_this_params,
+							'content_descriptors': content_descriptors(meta)})
 			self.append(((url_params, listitem, self.is_folder), _position))
 		except: pass
 
