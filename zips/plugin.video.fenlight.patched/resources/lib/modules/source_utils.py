@@ -122,11 +122,59 @@ def supported_video_extensions():
 	supported_video_extensions = supported_media().split('|')
 	return [i for i in supported_video_extensions if not i in ('','.zip','.rar','.iso')]
 
+# An explicit SxxEyy marker, with any extra episodes of a multi-episode file after it:
+# s05e01, s05e01e02, s01.e01.e02.e03, s05e01-e02, s05e01-02 (not -1080p or -1920x1080).
+# seas_ep_filter repeats the pattern inline because some tests and callers lift that
+# function out on its own.
+EPISODE_MARKER_PATTERN = r'(?<![a-z0-9])s(\d{1,3})[.-]?e(\d{1,4})((?:[.-]?e\d{1,4}(?![\da-z])|-\d{1,3}(?![\da-z]))*)'
+
+def multi_episode_span(release_title, release=False):
+	"""(season, first, last) episode covered by a name that is one multi-episode file, else None.
+
+	For a file name any multi-episode marker counts (S01E01E02, S01.e01.e02.e03,
+	S01E01-E03). For a torrent (release) name a range such as S01E01-E08 is nearly
+	always a pack of separate episode files, from which the right file is picked, so
+	with `release=True` only consecutive episodes (S05E01E02, S01.e01.e02.e03) or a
+	name ending in a video extension count.
+	"""
+	raw = unquote(release_title or '').strip()
+	name = re.sub(r'[^A-Za-z0-9-]+', '.', raw.replace('\'', '')).lower()
+	for season, first, tail in re.findall(EPISODE_MARKER_PATTERN, name):
+		numbers = [int(i) for i in re.findall(r'\d+', tail)]
+		if not numbers: continue
+		if release and '-' in tail and not re.search(r'\.(mkv|mp4|avi|m4v|ts|m2ts|wmv)$', raw.lower()): continue
+		return int(season), int(first), max([int(first)] + numbers)
+	return None
+
+def is_multi_episode(release_title, release=False):
+	"""True for a name that covers several episodes in one file (see multi_episode_span).
+
+	Such a file starts at its first episode and matching subtitles are rare, so it is
+	only played as a last resort.
+	"""
+	return multi_episode_span(release_title, release) is not None
+
 def seas_ep_filter(season, episode, release_title, split=False, return_match=False):
 	str_season, str_episode = string(season), string(episode)
 	season_fill, episode_fill = str_season.zfill(2), str_episode.zfill(2)
 	str_ep_plus_1, str_ep_minus_1 = string(episode+1), string(episode-1)
+	file_name = re.split(r'[\\/]', unquote(release_title).rstrip('\\/'))[-1]
 	release_title = re.sub(r'[^A-Za-z0-9-]+', '.', unquote(release_title).replace('\'', '')).lower()
+	# A file name with an explicit SxxEyy marker says which episode it starts with: the looser
+	# patterns below must not match it as another one. "...S05E12...DDP5.1..." contains
+	# "5.1." and used to match S05E01, so a season pack played the wrong (largest) episode.
+	# A multi-episode file (s05e01e02, s01.e01.e02.e03, s05e01-e03) only counts for its
+	# first episode: playback starts there, not at the later ones. Only the last path part
+	# is read: a folder such as "Show.S01E01-E08" must not hide the file's own number.
+	file_name = re.sub(r'[^A-Za-z0-9-]+', '.', file_name.replace('\'', '')).lower()
+	markers = re.findall(r'(?<![a-z0-9])s(\d{1,3})[.-]?e(\d{1,4})((?:[.-]?e\d{1,4}(?![\da-z])|-\d{1,3}(?![\da-z]))*)', file_name)
+	if markers:
+		try: wanted_season, wanted_episode = int(season), int(episode)
+		except: wanted_season = None
+		if wanted_season is not None and not any(
+				int(marker_season) == wanted_season and int(first) == wanted_episode for marker_season, first, _ in markers):
+			if split or return_match: raise ValueError('explicit episode marker names another episode')
+			return False
 	string1 = r'(s<<S>>[.-]?e[p]?[.-]?<<E>>[.-])'
 	string2 = r'(season[.-]?<<S>>[.-]?episode[.-]?<<E>>[.-])|([s]?<<S>>[x.]<<E>>[.-])'
 	string3 = r'(s<<S>>e<<E1>>[.-]?e?<<E2>>[.-])'

@@ -235,7 +235,7 @@ v0.1.0
 INFO: For latest changes see Changelog within Tools of add-on.</news>
         </extension>
     </addon>
-    <addon id="plugin.video.fenlight.patched" name="Fen Light Patched" provider-name="DutchTech" version="2.0.152">
+    <addon id="plugin.video.fenlight.patched" name="Fen Light Patched" provider-name="DutchTech" version="2.0.153">
         <requires>
             <import addon="xbmc.python" version="3.0.0" />
             <import addon="script.module.requests" version="2.19.1" />
@@ -259,7 +259,11 @@ INFO: For latest changes see Changelog within Tools of add-on.</news>
                 <icon>resources/media/baslite_icon_blue.png</icon>
                 <fanart>resources/media/fenlight_fanart2.jpg</fanart>
             </assets>
-            <news>[v2.0.152]:
+            <news>[v2.0.153]:
+  * Play the right episode from a season pack: an audio tag such as "DDP5.1" no longer counts as season 5 episode 1, so a pack no longer plays its largest episode instead.
+  * A file holding several episodes (S01E01E02) only counts for its first one and is played last, unless TMDB lists those episodes as one (Abbott Elementary "Career Day").
+
+[v2.0.152]:
   * Give the source details on the playback screen one more line, so a long release name that wraps to a fourth line is no longer cut off.
 
 [v2.0.151]:

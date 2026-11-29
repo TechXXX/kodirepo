@@ -3,6 +3,7 @@ import ast
 import sqlite3
 import tempfile
 import unittest
+import unittest.mock
 from hashlib import sha256
 from pathlib import Path
 from time import time
@@ -32,7 +33,8 @@ class TorBoxCleanupTests(unittest.TestCase):
 					 'get_setting': lambda *args: '0',
 					 'supported_video_extensions': lambda: ('.mkv',),
 					 'EXTRAS': (),
-					 'seas_ep_filter': lambda *args: True}
+					 'seas_ep_filter': lambda *args: True,
+					 'is_multi_episode': lambda *args, **kwargs: False}
 		exec(compile(ast.Module(body=[node], type_ignores=[]), str(SOURCE), 'exec'), cls.namespace)
 		cls.api_class = cls.namespace['TorBoxAPI']
 
@@ -133,6 +135,29 @@ class TorBoxCleanupTests(unittest.TestCase):
 		self.api.add_magnet = lambda *args: {'success': False, 'error': 'ACTIVE_LIMIT', 'detail': 'Too many active torrents'}
 		self.assertIsNone(self.api.resolve_magnet('magnet', 'hash', False, 'Show', 1, 1))
 		self.assertTrue(any('step=add_magnet' in line and 'ACTIVE_LIMIT' in line for line in self.logs))
+
+	def test_pack_prefers_the_single_episode_file_over_a_bigger_combined_one(self):
+		import re
+		from urllib.parse import unquote
+		utils = SOURCE.parents[1] / 'modules/source_utils.py'
+		tree = ast.parse(utils.read_text(encoding='utf-8'))
+		real = {'re': re, 'unquote': unquote, 'string': str}
+		nodes = [node for node in tree.body
+				 if (isinstance(node, ast.FunctionDef) and node.name in ('seas_ep_filter', 'multi_episode_span', 'is_multi_episode'))
+				 or (isinstance(node, ast.Assign) and any(getattr(t, 'id', '') == 'EPISODE_MARKER_PATTERN' for t in node.targets))]
+		exec(compile(ast.Module(body=nodes, type_ignores=[]), str(utils), 'exec'), real)
+		files = [{'id': 1, 'short_name': 'Show.S05E01E02.1080p.DDP5.1.mkv', 'size': 9000},
+				 {'id': 2, 'short_name': 'Show.S05E01.1080p.DDP5.1.mkv', 'size': 4000},
+				 {'id': 3, 'short_name': 'Show.S05E12.1080p.DDP5.1.mkv', 'size': 9999}]
+		requested = []
+		self.api.add_magnet = lambda *args: {'success': True, 'data': {'torrent_id': 70}}
+		self.api.torrent_info = lambda *args: {'data': {'files': files}}
+		self.api.unrestrict_link = lambda key: requested.append(key) or 'https://example.invalid/video'
+		self.api.delete_torrent = lambda transfer_id: {'success': True}
+		with unittest.mock.patch.dict(self.namespace, {'seas_ep_filter': real['seas_ep_filter'], 'is_multi_episode': real['is_multi_episode']}):
+			self.assertEqual('https://example.invalid/video', self.api.resolve_magnet('magnet', 'hash', False, 'Show', 5, 1))
+		# Not the bigger combined E01E02 file, and not E12 through its "DDP5.1" audio tag.
+		self.assertEqual(['70,2'], requested)
 
 
 if __name__ == '__main__':

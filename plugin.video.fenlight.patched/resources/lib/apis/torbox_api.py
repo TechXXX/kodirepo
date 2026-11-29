@@ -6,7 +6,7 @@ from urllib.parse import urlencode
 from caches.base_cache import connect_database
 from caches.settings_cache import get_setting, set_setting
 from caches.main_cache import cache_object
-from modules.source_utils import supported_video_extensions, seas_ep_filter, EXTRAS
+from modules.source_utils import supported_video_extensions, seas_ep_filter, is_multi_episode, EXTRAS
 from modules.kodi_utils import make_session, kodi_dialog, ok_dialog, notification, confirm_dialog, sleep, logger
 
 base_url = 'https://api.torbox.app/v1/api/'
@@ -250,7 +250,8 @@ class TorBoxAPI:
 				pre_filter_count = len(selected_files)
 				selected_files = [i for i in selected_files if seas_ep_filter(season, episode, i['filename'])]
 				selected_files = [i for i in selected_files if not any(x in i['filename'].lower() for x in extras_filtering_list)]
-				selected_files.sort(key=lambda k: k['size'], reverse=True)
+				# A single-episode file beats a bigger multi-episode one (it starts at an earlier episode).
+				selected_files.sort(key=lambda k: (is_multi_episode(k['filename']), -k['size']))
 				if not selected_files:
 					logger('Fen Light Patched', 'TorBox Usenet Search resolve failed | reason=episode_filter | usenet_id=%s | before=%s | target=S%02dE%02d' % (
 						usenet_id, pre_filter_count, int(season), int(episode)))
@@ -370,7 +371,8 @@ class TorBoxAPI:
 			if season:
 				selected_files = [i for i in selected_files if seas_ep_filter(season, episode, i['filename'])]
 				selected_files = [i for i in selected_files if not any(x in i['filename'].lower() for x in extras_filtering_list)]
-				selected_files.sort(key=lambda k: k['size'], reverse=True)
+				# A single-episode file beats a bigger multi-episode one (it starts at an earlier episode).
+				selected_files.sort(key=lambda k: (is_multi_episode(k['filename']), -k['size']))
 			else:
 				if self._m2ts_check(selected_files):
 					logger('Fen Light Patched', 'TorBox resolve rejected transfer | reason=m2ts_folder | torrent_id=%s | title=%s' % (torrent_id, title))
