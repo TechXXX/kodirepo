@@ -163,7 +163,12 @@ offset is applied only when it materially improves the fit over zero offset.
 If the selected SRT does not match, the service downloads up to three other
 ranked candidates without deleting the active SRT, compares all of them,
 and applies the strongest confirmed match. Equal timing fits favor the SRT
-that needs less correction. If none is confirmed, the original stays active.
+that needs less correction. Only when none of them fits with one shift, the
+last resort is per-section timing: a subtitle made for a TV broadcast whose ad
+breaks differ from this video can be off by a different amount after each
+break. Sections may only start after a pause of at least 8 seconds, at most
+four are used, and they must explain far more lines than any single shift.
+If nothing fits that way either, the original stays active.
 Playback changes cancel the background worker before it attaches a result.
 
 The detailed thresholds, measured releases, and log interpretation are in

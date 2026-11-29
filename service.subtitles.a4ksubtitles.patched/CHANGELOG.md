@@ -1,6 +1,11 @@
 > Maintainer note: Read `README.md` first for the current file map and shipped
 > behavior. This file is release history only.
 
+* v3.23.69:
+  * Per-section timing as the last resort of background sync (`background_sync.try_section_fallback`, `subtitle_sync.find_section_offsets`, `find_best_section_offsets`, `retime_srt_sections`; `timing_rules.section_autosync_path`, `describe_sections`). It runs only after the selected SRT and every downloaded alternative failed the fixed-offset check, on all of them, the selected one first. Sections start after pauses of at least 8 s; at most four offsets within +/-60 s; the sections must match 65% of the cues and 10% more than the best single shift, each section 8 pairs, 55% of its cues and at most 250 ms mean residual. The result is attached as `.autosync.Nsections.srt` with the notification `Subtitle timing corrected per section`.
+  * Live: The King of Queens S08E04 (PCOK WEBRip). NORDiC and FoV HDTV Dutch SRTs both failed the fixed-offset check; FoV was fitted at -100 / +1,400 / +3,000 ms from 6 / 115 / 628 s (242 of 311 cues, against 200 for one shift) and kept; NORDiC was rejected.
+  * Add `tests/fixtures/the_king_of_queens_s08e04_timing.json` (numbers only) and 6 tests in `tests/test_subtitle_sync.py` and `tests/test_service_flow.py`, including one that sections are not tried when an alternative fits with one shift.
+
 * v3.23.68:
   * The background timing fallback notification reads just `Subtitle fallback matched timing`; the release name ran off the screen. The log lines `Background subtitle fallback confirmed candidate` and `Background subtitle fallback applied` still name the subtitle.
 

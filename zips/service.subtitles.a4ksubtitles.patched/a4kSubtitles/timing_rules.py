@@ -103,6 +103,22 @@ def autosync_path(path, offset_ms):
     return '%s.autosync.%s%dms%s' % (root, direction, abs(offset_ms), extension or '.srt')
 
 
+def section_autosync_path(path, sections):
+    """Name a per-section retimed copy, e.g. `.autosync.3sections.srt`."""
+    root, extension = os.path.splitext(path)
+    return '%s.autosync.%dsections%s' % (root, len(sections), extension or '.srt')
+
+
+def describe_sections(sections):
+    """`from 6s -100ms (21/23), from 116s +1400ms (99/124)` for the log."""
+    return ', '.join(
+        'from %ds %+dms (%d/%d)' % (
+            section['start_ms'] // 1000, section['offset_ms'], section['matched_cues'], section['cues'],
+        )
+        for section in sections
+    )
+
+
 def wait_before_timing_reads(core, monitor, playback_started_at, log_prefix):
     """Hold the embedded timing reads until TIMING_READ_START_DELAY_SECONDS after playback start.
 

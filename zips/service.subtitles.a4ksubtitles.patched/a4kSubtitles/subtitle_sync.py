@@ -786,3 +786,190 @@ def retime_srt(text, offset_ms):
             _format_timestamp(_parse_timestamp(match.group('end')) + offset_ms),
         )
     return TIMING_LINE.sub(replace, text)
+
+
+def retime_srt_sections(text, sections):
+    """Shift each SRT cue by the offset of the section its original start falls in.
+
+    `sections` are dicts with `start_ms` (original timeline) and `offset_ms`, in time order.
+    """
+    starts = [section['start_ms'] for section in sections]
+
+    def replace(match):
+        start = _parse_timestamp(match.group('start'))
+        index = max(0, bisect.bisect_right(starts, start) - 1)
+        offset_ms = sections[index]['offset_ms']
+        return '%s%s%s' % (
+            _format_timestamp(start + offset_ms),
+            match.group('join'),
+            _format_timestamp(_parse_timestamp(match.group('end')) + offset_ms),
+        )
+    return TIMING_LINE.sub(replace, text)
+
+
+# Last-resort, per-section timing (subtitles made for a broadcast whose ad breaks
+# differ from this video). Only used after the selected subtitle and every
+# downloaded alternative failed the fixed-offset check. Measured on King of
+# Queens S08E04 (FoV HDTV subtitle on a PCOK WEBRip): 0 / +1.4 / +3.0 s.
+SECTION_TOLERANCE_MS = 400
+SECTION_BREAK_GAP_MS = 8000         # a pause this long can be an ad break or scene cut
+SECTION_MIN_BLOCK_CUES = 6
+SECTION_MAX_BLOCK_MS = 150000
+SECTION_MIN_BLOCK_SPLIT_CUES = 12
+SECTION_MAX_OFFSET_MS = 60000
+SECTION_STEP_MS = 100
+SECTION_SAME_STEPS = 2              # wobble of up to 200 ms inside one section
+SECTION_MAX_SECTIONS = 4
+SECTION_MIN_TOTAL_RATIO = 0.65      # the sections must explain this share of the subtitle's cues
+SECTION_MIN_GAIN_OVER_ONE_SHIFT = 0.10
+SECTION_MIN_RATIO = 0.55            # and each section this share of its own cues
+SECTION_MIN_MATCHES = 8
+SECTION_MAX_RESIDUAL_MS = 250
+_SECTION_OFFSETS = list(range(-SECTION_MAX_OFFSET_MS, SECTION_MAX_OFFSET_MS + 1, SECTION_STEP_MS))
+
+
+def _section_blocks(target):
+    """Blocks of dialogue separated by pauses; a section can only change at a pause."""
+    blocks, current = [], [target[0]]
+    for previous, value in zip(target, target[1:]):
+        if value - previous >= SECTION_BREAK_GAP_MS:
+            blocks.append(current)
+            current = []
+        current.append(value)
+    blocks.append(current)
+    pieces = []
+    for block in blocks:
+        start, piece = block[0], []
+        for value in block:
+            if value - start >= SECTION_MAX_BLOCK_MS and len(piece) >= SECTION_MIN_BLOCK_SPLIT_CUES:
+                pieces.append(piece)
+                piece, start = [], value
+            piece.append(value)
+        pieces.append(piece)
+    merged = []
+    for piece in pieces:
+        if merged and len(piece) < SECTION_MIN_BLOCK_CUES:
+            merged[-1].extend(piece)
+        else:
+            merged.append(piece)
+    if len(merged) > 1 and len(merged[0]) < SECTION_MIN_BLOCK_CUES:
+        merged[1] = merged[0] + merged[1]
+        merged.pop(0)
+    return merged
+
+
+def _section_emissions(reference, blocks):
+    rows = []
+    for block in blocks:
+        lo = bisect.bisect_left(reference, block[0] - SECTION_MAX_OFFSET_MS - SECTION_TOLERANCE_MS)
+        hi = bisect.bisect_right(reference, block[-1] + SECTION_MAX_OFFSET_MS + SECTION_TOLERANCE_MS)
+        nearby = reference[lo:hi]
+        raw = [len(_ordered_match_errors(nearby, block, offset, SECTION_TOLERANCE_MS)) for offset in _SECTION_OFFSETS]
+        rows.append([max(raw[max(0, i - SECTION_SAME_STEPS):i + SECTION_SAME_STEPS + 1]) for i in range(len(raw))])
+    return rows
+
+
+def _best_section_path(emissions, sections):
+    """Most matched cues with at most `sections` fixed offsets in time order: (total, offset per block)."""
+    count = len(_SECTION_OFFSETS)
+    negative = -10 ** 9
+    score = [[negative] * count for _ in range(sections + 1)]
+    score[1] = list(emissions[0])
+    back = [None]
+    for row in emissions[1:]:
+        new = [[negative] * count for _ in range(sections + 1)]
+        pointers = [[None] * count for _ in range(sections + 1)]
+        for k in range(1, sections + 1):
+            previous_best = None
+            if k > 1:
+                previous_row = score[k - 1]
+                previous_best = max(range(count), key=lambda i: previous_row[i])
+            for o in range(count):
+                stay = score[k][o]
+                change = score[k - 1][previous_best] if previous_best is not None else negative
+                if stay >= change:
+                    new[k][o], pointers[k][o] = stay + row[o], (k, o)
+                else:
+                    new[k][o], pointers[k][o] = change + row[o], (k - 1, previous_best)
+        score = new
+        back.append(pointers)
+    k, o = max(((k, o) for k in range(1, sections + 1) for o in range(count)), key=lambda ko: score[ko[0]][ko[1]])
+    total = score[k][o]
+    path = [o]
+    for index in range(len(emissions) - 1, 0, -1):
+        k, o = back[index][k][o]
+        path.append(o)
+    path.reverse()
+    return total, [_SECTION_OFFSETS[i] for i in path]
+
+
+def _sections_from_path(reference, blocks, path, cue_count):
+    groups = []
+    for block, offset in zip(blocks, path):
+        if groups and groups[-1]['offset_ms'] == offset:
+            groups[-1]['cues'].extend(block)
+        else:
+            groups.append({'offset_ms': offset, 'cues': list(block)})
+    sections, total = [], 0
+    for group in groups:
+        errors = _ordered_match_errors(reference, group['cues'], group['offset_ms'], SECTION_TOLERANCE_MS)
+        if errors:
+            group['offset_ms'] += int(round(_median(errors) / float(SECTION_STEP_MS))) * SECTION_STEP_MS
+            errors = _ordered_match_errors(reference, group['cues'], group['offset_ms'], SECTION_TOLERANCE_MS)
+        if not errors:
+            return None
+        residual = int(round(sum(abs(error) for error in errors) / float(len(errors))))
+        if (len(errors) < SECTION_MIN_MATCHES or residual > SECTION_MAX_RESIDUAL_MS
+                or len(errors) < SECTION_MIN_RATIO * len(group['cues'])):
+            return None
+        total += len(errors)
+        sections.append({'start_ms': group['cues'][0], 'offset_ms': group['offset_ms'], 'cues': len(group['cues']),
+                         'matched_cues': len(errors), 'mean_abs_residual_ms': residual})
+    if total < SECTION_MIN_TOTAL_RATIO * cue_count or len(set(section['offset_ms'] for section in sections)) < 2:
+        return None
+    return sections, total
+
+
+def find_section_offsets(reference_starts, target_starts):
+    """Per-section offsets for a subtitle that fits this video in a few clean steps, else None.
+
+    A section can only start after a pause in the subtitle (ad break or scene cut).
+    The sections must explain far more cues than any single shift does, and every
+    section must stand on its own; a subtitle for another edit or another video fails.
+    """
+    reference, target = sorted(set(reference_starts)), sorted(set(target_starts))
+    if len(target) < SECTION_MIN_MATCHES * 2 or len(reference) < SECTION_MIN_MATCHES * 2:
+        return None
+    blocks = _section_blocks(target)
+    if len(blocks) < 2:
+        return None
+    emissions = _section_emissions(reference, blocks)
+    cue_count = float(len(target))
+    paths = dict((sections, _best_section_path(emissions, sections)) for sections in range(1, SECTION_MAX_SECTIONS + 1))
+    one_shift = paths[1][0]
+    valid = [sections for sections in range(2, SECTION_MAX_SECTIONS + 1)
+             if paths[sections][0] >= SECTION_MIN_TOTAL_RATIO * cue_count
+             and paths[sections][0] - one_shift >= SECTION_MIN_GAIN_OVER_ONE_SHIFT * cue_count]
+    if not valid:
+        return None
+    # Fewest sections that explain the subtitle; one more only when it explains clearly more cues.
+    sections = valid[0]
+    while sections + 1 in paths and paths[sections + 1][0] - paths[sections][0] >= SECTION_MIN_MATCHES:
+        sections += 1
+    for tried in range(sections, valid[0] - 1, -1):
+        found = _sections_from_path(reference, blocks, paths[tried][1], cue_count)
+        if found:
+            section_list, total = found
+            return {'sections': section_list, 'matched_cues': total, 'target_cues': len(target),
+                    'one_shift_matches': one_shift, 'method': 'sections'}
+    return None
+
+
+def find_best_section_offsets(reference_candidates, target_starts):
+    """The embedded track whose sections explain the subtitle best."""
+    best = None
+    for candidate in reference_candidates or []:
+        result = find_section_offsets(candidate.get('starts') or [], target_starts)
+        if result and (best is None or result['matched_cues'] > best['matched_cues']):
+            best = dict(result, track_number=candidate.get('track_number'), track_name=candidate.get('track_name') or '')
+    return best

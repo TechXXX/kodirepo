@@ -74,6 +74,23 @@ must leave Kodi's current subtitle in place.
    marker: in 3.23.66 the marker made the poll loop reset the video, and its
    next pass reselected the first Dutch stream (the rejected original) and
    cleared the temp folder, undoing the replacement.
+6. **Last resort, per-section timing.** Only when the selected SRT and every
+   compared alternative failed step 5, `subtitle_sync.find_section_offsets`
+   tries each of them (the selected one first) against each eligible track.
+   The subtitle is cut into blocks at pauses of at least 8 s (an ad break or
+   scene cut; blocks longer than 150 s are split, blocks under 6 cues join
+   their neighbour). A dynamic programme finds the most ordered 400 ms
+   matches with at most 1-4 fixed offsets in time order, offsets within
+   +/-60 s in 100 ms steps, tolerating 200 ms of wobble inside a section.
+   The fewest sections that match at least 65% of the cues and at least 10%
+   more cues than the best single shift are taken; one more section is added
+   only when it matches at least 8 more cues. Every section must then have at
+   least 8 ordered pairs, 55% of its own cues and at most 250 ms mean
+   absolute residual. The best candidate by matched share is retimed per
+   section into `.autosync.Nsections.srt` and attached, with the notification
+   `Subtitle timing corrected per section`. Logs: `Background subtitle
+   section fallback confirmed candidate`, `rejected candidate`, `applied`,
+   or `found no fit`.
 
 The original SRT must remain available while alternatives are downloaded.
 Fallback files have distinct names so provider releases cannot overwrite the
@@ -161,6 +178,18 @@ parse errors and only a partial subtitle scan.
   starts in about 0.4 seconds. The earlier playback kept its selected SRT;
   no live timing decision with the corrected parser has yet been observed.
 
+- **The King of Queens S08E04, 2026-11-29:** QxR PCOK WEBRip (EDGE2020), one
+  English text track with 523 indexed starts. The selector's NORDiC WEB-DL
+  Dutch SRT (295 cues) and the only alternative, FoV HDTV (311 cues), both
+  failed the fixed-offset check. Per 3-minute window FoV was off by 0 s in
+  the cold open, about +1.5 s after the first break and +3.0 s after the
+  second; NORDiC jumped between -29 and +25 s with weak matches. The section
+  fallback fitted FoV with -100 ms from 6 s (21/23), +1,400 ms from 115 s
+  (99/124) and +3,000 ms from 628 s (122/164): 242 of 311 cues against 200
+  for the best single shift, in about 0.1 s. It rejected NORDiC, The Mist's
+  Dutch SRT laid on this episode, and a random timeline (best paths 50-57%).
+  Live, the fitted FoV copy was attached 6.3 s after playback start and kept.
+  The numbers are in `tests/fixtures/the_king_of_queens_s08e04_timing.json`.
 - **Person of Interest S04E02, 2026-11-29:** The KiNGS 720p WEB-DL has one
   text subtitle track with language `und` (832 starts). The selector's NORDiC
   Dutch SRT had no strong match; of three alternatives "NL Subs SAM TBS"

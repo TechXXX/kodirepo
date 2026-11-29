@@ -1,6 +1,7 @@
 """End-to-end paths through the split service modules, with a fake Kodi and fake translator."""
 from __future__ import absolute_import
 
+import json
 import os
 import types
 import unittest
@@ -85,6 +86,63 @@ class AiSourceTimingTest(unittest.TestCase):
         self.assertEqual(subfile, self.check(ctx, subfile, embedded(PLAYING[:5])))
         ctx.core.kodi.settings['auto_sync_subtitles'] = False
         self.assertEqual(subfile, self.check(ctx, subfile, embedded(PLAYING)))
+
+
+class BackgroundSectionFallbackTest(unittest.TestCase):
+    """Per-section timing is the last resort, after every fixed-offset check failed."""
+
+    @staticmethod
+    def king_of_queens():
+        with open(os.path.join(os.path.dirname(__file__), 'fixtures', 'the_king_of_queens_s08e04_timing.json')) as handle:
+            return json.load(handle)
+
+    def run_sync(self, ctx, subfile, reference, selected):
+        from a4kSubtitles import background_sync
+
+        class InlineThread(object):
+            def __init__(self, target, name=''):
+                self.target = target
+
+            def start(self):
+                self.target()
+        with mock.patch.object(background_sync.threading, 'Thread', InlineThread), \
+                mock.patch.object(background_sync, 'embedded_cue_candidates', return_value=reference):
+            background_sync.start_background_subtitle_sync(ctx, subfile, selected)
+
+    def test_stepped_broadcast_subtitle_is_fitted_per_section_when_nothing_else_fits(self):
+        fixture = self.king_of_queens()
+        ctx = make_ctx(files={'nordic': srt(fixture['nordic_webdl_start_ms'])},
+                       results=[result('selected', 'Dutch'), result('nordic', 'Dutch')])
+        subfile = write(ctx, 'selected.nld.srt', fixture['fov_hdtv_start_ms'])
+        self.run_sync(ctx, subfile, embedded(fixture['embedded_start_ms']), result('selected', 'Dutch'))
+        log = ctx.core.logger.text()
+        self.assertIn('Background subtitle fallback completed: all compared candidates rejected', log)
+        self.assertIn('Background subtitle section fallback rejected candidate: no clean per-section fit | subtitle=nordic', log)
+        self.assertIn('Background subtitle section fallback applied | subtitle=selected.nld.srt', log)
+        self.assertIn('from 6s -100ms (21/23), from 115s +1400ms (99/124), from 628s +3000ms (122/164)', log)
+        self.assertTrue(ctx.core.kodi.attached[-1].endswith('selected.nld.autosync.3sections.srt'), ctx.core.kodi.attached)
+        self.assertEqual(['Subtitle timing corrected per section'], ctx.core.kodi.notifications)
+
+    def test_sections_are_not_tried_when_an_alternative_fits_with_one_shift(self):
+        fixture = self.king_of_queens()
+        english = fixture['embedded_start_ms']
+        ctx = make_ctx(files={'webdl': srt([start - 2000 for start in english])},
+                       results=[result('selected', 'Dutch'), result('webdl', 'Dutch')])
+        subfile = write(ctx, 'selected.nld.srt', fixture['fov_hdtv_start_ms'])
+        self.run_sync(ctx, subfile, embedded(english), result('selected', 'Dutch'))
+        log = ctx.core.logger.text()
+        self.assertIn('Background subtitle fallback applied', log)
+        self.assertNotIn('section fallback', log)
+        self.assertEqual(['Subtitle fallback matched timing'], ctx.core.kodi.notifications)
+
+    def test_nothing_is_changed_when_no_subtitle_fits_per_section_either(self):
+        fixture = self.king_of_queens()
+        ctx = make_ctx(results=[result('selected', 'Dutch')])
+        subfile = write(ctx, 'selected.nld.srt', fixture['nordic_webdl_start_ms'])
+        self.run_sync(ctx, subfile, embedded(fixture['embedded_start_ms']), result('selected', 'Dutch'))
+        self.assertIn('Background subtitle section fallback found no fit | candidates=1', ctx.core.logger.text())
+        self.assertEqual([], ctx.core.kodi.attached)
+        self.assertEqual([], ctx.core.kodi.notifications)
 
 
 class TranslateTest(unittest.TestCase):

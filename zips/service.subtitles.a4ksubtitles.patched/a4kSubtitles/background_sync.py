@@ -7,7 +7,10 @@ Matroska Cue index (`subtitle_sync.embedded_cue_candidates`, bounded HTTP
 range reads) and compares them with the subtitle's cue starts. A confirmed
 fixed offset is applied to a retimed `.autosync.` copy; a subtitle with no
 strong match is replaced by the best confirmed of up to three alternatives in
-the same language. The timing reads wait until
+the same language. Only when the selected subtitle and every alternative fail
+that fixed-offset check, the last resort is per-section timing: a subtitle made
+for a broadcast whose ad breaks differ from this video is shifted per section
+(`subtitle_sync.find_section_offsets`). The timing reads wait until
 `TIMING_READ_START_DELAY_SECONDS` after playback start, so they do not compete
 with Kodi buffering the start of the video. Log lines start with `Background subtitle`.
 """
@@ -15,13 +18,21 @@ with Kodi buffering the start of the video. Log lines start with `Background sub
 import threading
 
 from a4kSubtitles import selector_handoff as selector
-from a4kSubtitles.subtitle_sync import embedded_cue_candidates, retime_srt, subtitle_starts
+from a4kSubtitles.subtitle_sync import (
+    embedded_cue_candidates,
+    find_best_section_offsets,
+    retime_srt,
+    retime_srt_sections,
+    subtitle_starts,
+)
 from a4kSubtitles.timing_rules import (
     FALLBACK_MIN_EMBEDDED_CUES,
     FALLBACK_MIN_EXTERNAL_CUES,
     autosync_path,
     best_embedded_match,
     describe_reference,
+    describe_sections,
+    section_autosync_path,
     eligible_reference_candidates,
     fallback_match_is_confirmed,
     fallback_match_rank,
@@ -107,8 +118,12 @@ def start_background_subtitle_sync(ctx, subfile, selected_result=None):
             return False
         return True
 
-    def try_timing_validated_fallback(reference_candidates, external_starts):
-        """Only replace a rejected subtitle with a proven timing match."""
+    def try_timing_validated_fallback(reference_candidates, external_starts, rejected=None):
+        """Only replace a rejected subtitle with a proven timing match.
+
+        Alternatives that fail the fixed-offset check are added to `rejected`
+        for the per-section last resort.
+        """
         embedded_cues = max_embedded_cues(reference_candidates)
         # A missing Cue index is not evidence that the selected subtitle is
         # bad.  Require a useful amount of broad embedded evidence before
@@ -189,6 +204,8 @@ def start_background_subtitle_sync(ctx, subfile, selected_result=None):
                             candidate_name, len(alternative_starts), alternative_result,
                         )
                     )
+                    if rejected is not None:
+                        rejected.append((alternative_file, alternative_text, alternative_starts, candidate_name))
                     continue
                 core.logger.debug(
                     'Background subtitle fallback confirmed candidate | subtitle=%s | result=%s' % (
@@ -241,6 +258,64 @@ def start_background_subtitle_sync(ctx, subfile, selected_result=None):
             'Background subtitle fallback applied | detected_offset_ms=%s | applied_offset_ms=%s | method=%s | matched_cues=%s | from=%s | to=%s' % (
                 detected_offset_ms, offset_ms,
                 alternative_result.get('method', 'unknown'), alternative_result['matched_cues'], subfile, output_file,
+            )
+        )
+        return True
+
+    def try_section_fallback(reference_candidates, candidates):
+        """Last resort after every fixed-offset check failed: fit a subtitle per section.
+
+        A subtitle made for a TV broadcast can be off by a different amount after
+        each ad break (King of Queens S08E04: 0 / +1.4 / +3.0 s). Only a subtitle
+        whose sections explain far more of its lines than any single shift is used.
+        """
+        if not candidates or not playback_is_current():
+            return False
+        best = None
+        for candidate_file, candidate_text, candidate_starts, candidate_name in candidates:
+            if len(candidate_starts) < FALLBACK_MIN_EXTERNAL_CUES:
+                continue
+            try:
+                result = find_best_section_offsets(reference_candidates, candidate_starts)
+            except Exception as exc:
+                core.logger.debug('Background subtitle section fallback failed | subtitle=%s | error=%s' % (candidate_name, exc))
+                continue
+            if not result:
+                core.logger.debug(
+                    'Background subtitle section fallback rejected candidate: no clean per-section fit | subtitle=%s | subtitle_cues=%s' % (
+                        candidate_name, len(candidate_starts),
+                    )
+                )
+                continue
+            core.logger.debug(
+                'Background subtitle section fallback confirmed candidate | subtitle=%s | matched_cues=%s/%s | one_shift_matches=%s | track=%s | sections=%s' % (
+                    candidate_name, result['matched_cues'], result['target_cues'], result['one_shift_matches'],
+                    result.get('track_number'), describe_sections(result['sections']),
+                )
+            )
+            ratio = result['matched_cues'] / float(result['target_cues'])
+            if best is None or ratio > best[0]:
+                best = (ratio, candidate_file, candidate_text, result, candidate_name)
+        if not best:
+            core.logger.debug('Background subtitle section fallback found no fit | candidates=%s' % len(candidates))
+            return False
+        _, candidate_file, candidate_text, result, candidate_name = best
+        output_file = section_autosync_path(candidate_file, result['sections'])
+        with open(output_file, 'w', encoding='utf-8') as handle:
+            handle.write(retime_srt_sections(candidate_text, result['sections']))
+        if not playback_is_current():
+            core.logger.debug('Background subtitle section fallback cancelled: playback changed before attach')
+            return False
+        core.kodi.xbmc.Player().setSubtitles(output_file)
+        try:
+            core.kodi.xbmc.Player().showSubtitles(True)
+        except:
+            pass
+        core.kodi.notification('Subtitle timing corrected per section', time=5000)
+        core.logger.debug(
+            'Background subtitle section fallback applied | subtitle=%s | matched_cues=%s/%s | track=%s | sections=%s | to=%s' % (
+                candidate_name, result['matched_cues'], result['target_cues'], result.get('track_number'),
+                describe_sections(result['sections']), output_file,
             )
         )
         return True
@@ -301,7 +376,9 @@ def start_background_subtitle_sync(ctx, subfile, selected_result=None):
                         len(eligible_candidates), embedded_cues, result, subfile,
                     )
                 )
-                try_timing_validated_fallback(eligible_candidates, original_starts)
+                rejected = [(subfile, original_text, original_starts, core.os.path.basename(subfile))]
+                if not try_timing_validated_fallback(eligible_candidates, original_starts, rejected):
+                    try_section_fallback(eligible_candidates, rejected)
                 return
 
             detected_offset_ms = result['offset_ms']

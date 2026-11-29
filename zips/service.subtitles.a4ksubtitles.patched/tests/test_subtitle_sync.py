@@ -200,6 +200,51 @@ class SubtitleSyncTest(unittest.TestCase):
         self.assertEqual(fixture['expected_offset_ms'], _offset_to_apply(result))
         self.assertGreater(result['matched_cues'], result['zero_offset_matches'] * 2)
 
+    @staticmethod
+    def _king_of_queens():
+        with open(os.path.join(HERE, 'fixtures', 'the_king_of_queens_s08e04_timing.json'), 'r') as handle:
+            return json.load(handle)
+
+    def test_broadcast_subtitle_fits_in_sections_around_the_ad_breaks(self):
+        # King of Queens S08E04: the FoV HDTV subtitle is 0 s off in the cold open,
+        # 1.4 s after the first break and 3.0 s after the second. No single shift fits.
+        fixture = self._king_of_queens()
+        self.assertIsNone(find_offset(fixture['embedded_start_ms'], fixture['fov_hdtv_start_ms']))
+        result = subtitle_sync.find_section_offsets(fixture['embedded_start_ms'], fixture['fov_hdtv_start_ms'])
+        self.assertEqual(fixture['expected_section_offsets_ms'], [section['offset_ms'] for section in result['sections']])
+        self.assertEqual([6, 115, 628], [section['start_ms'] // 1000 for section in result['sections']])
+        self.assertGreaterEqual(result['matched_cues'], 0.75 * result['target_cues'])
+        self.assertGreater(result['matched_cues'], result['one_shift_matches'] + 30)
+
+    def test_section_fit_rejects_subtitles_for_another_edit_or_video(self):
+        import random
+        fixture = self._king_of_queens()
+        with open(os.path.join(HERE, 'fixtures', 'the_mist_2007_pgs_timing.json'), 'r') as handle:
+            mist = json.load(handle)
+        english = fixture['embedded_start_ms']
+        rng = random.Random(1)
+        cases = {
+            'NORDiC WEB-DL made for another edit': (english, fixture['nordic_webdl_start_ms']),
+            'Dutch subtitle of another video': (english, [start for start in mist['external_start_ms'] if start < 1290000]),
+            'random timeline': (english, sorted(rng.sample(range(0, 1290000), 300))),
+            # One shift already fits The Mist; sections are only for subtitles that need several.
+            'single offset': (mist['embedded_start_ms'], mist['external_start_ms']),
+        }
+        for label, (reference, target) in cases.items():
+            with self.subTest(label):
+                self.assertIsNone(subtitle_sync.find_section_offsets(reference, target))
+
+    def test_srt_section_retime_shifts_each_cue_by_its_section(self):
+        text = ('1\n00:00:10,000 --> 00:00:12,000\nA\n\n'
+                '2\n00:02:00,000 --> 00:02:02,000\nB\n\n'
+                '3\n00:11:00,000 --> 00:11:02,500\nC\n')
+        sections = [{'start_ms': 10000, 'offset_ms': -100}, {'start_ms': 116000, 'offset_ms': 1400},
+                    {'start_ms': 628000, 'offset_ms': 3000}]
+        retimed = subtitle_sync.retime_srt_sections(text, sections)
+        self.assertIn('00:00:09,900 --> 00:00:11,900\nA', retimed)
+        self.assertIn('00:02:01,400 --> 00:02:03,400\nB', retimed)
+        self.assertIn('00:11:03,000 --> 00:11:05,500\nC', retimed)
+
     def test_languageietf_wins_even_when_legacy_language_follows_it(self):
         payload = (
             b'\xd7\x81\x03\x83\x81\x11\x86\x8bS_TEXT/UTF8'
