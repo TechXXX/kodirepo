@@ -174,7 +174,12 @@ def __copy_sub_local(core, subfile):
 def download(core, params, preserve_existing=False):
     core.logger.debug(lambda: core.json.dumps(params, indent=2))
 
-    core.kodi.xbmcvfs.File(core.utils.suspend_service_file, 'w').close()
+    # The suspend marker pauses the service while a subtitle is downloaded from
+    # Kodi's subtitle search. Timing fallback candidates (preserve_existing) are
+    # downloaded by the service itself: the marker made its loop reset the video
+    # and reselect the first Dutch stream, undoing the confirmed replacement.
+    if not preserve_existing:
+        core.kodi.xbmcvfs.File(core.utils.suspend_service_file, 'w').close()
     # Timing-validated fallback candidates are downloaded beside the current
     # subtitle.  Do not delete the subtitle Kodi is actively rendering until a
     # replacement has passed the timing check.
@@ -241,4 +246,5 @@ def download(core, params, preserve_existing=False):
         core.kodi.xbmc.executebuiltin('Dialog.Close(SubtitleSearch)')
         return manual_subtitle
     finally:
-        core.kodi.xbmcvfs.delete(core.utils.suspend_service_file)
+        if not preserve_existing:
+            core.kodi.xbmcvfs.delete(core.utils.suspend_service_file)

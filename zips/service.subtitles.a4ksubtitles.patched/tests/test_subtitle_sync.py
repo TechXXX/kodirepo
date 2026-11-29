@@ -173,6 +173,19 @@ class SubtitleSyncTest(unittest.TestCase):
         candidates = self._candidates_with_index(tracks, {5: range(0, 40000, 1000), 6: range(0, 40000, 1000)})
         self.assertEqual([(6, 'other_image')], [(c['track_number'], c['reference_tier']) for c in candidates])
 
+    def test_lone_undefined_track_counts_as_english(self):
+        # Person of Interest S04E02 (KiNGS WEB-DL) has one subtitle track with no language; Kodi shows it as UNK.
+        lone = [{'number': 3, 'kind': 'text', 'language': 'und', 'name': '', 'codec': 'S_TEXT/UTF8'}]
+        candidates = self._candidates_with_index(lone, {3: range(0, 40000, 1000)})
+        self.assertEqual([(3, 'english_text')], [(c['track_number'], c['reference_tier']) for c in candidates])
+        # Several undefined tracks stay in the other-language tier: one of them may not be English.
+        several = lone + [{'number': 4, 'kind': 'text', 'language': 'und', 'name': '', 'codec': 'S_TEXT/UTF8'}]
+        candidates = self._candidates_with_index(several, {3: range(0, 40000, 1000), 4: range(0, 40000, 1000)})
+        self.assertEqual({'other_text'}, {c['reference_tier'] for c in candidates})
+        # A lone undefined forced track is not assumed to be the full English track.
+        forced = [dict(lone[0], forced=True)]
+        self.assertEqual([], self._candidates_with_index(forced, {3: range(0, 40000, 1000)}))
+
     def test_the_mist_pgs_timing_confirms_the_ten_second_delay(self):
         # The Mist (2007) Grym Blu-ray: English PGS starts from the Cue index,
         # including the extra clear events, against the Dutch SRT that played

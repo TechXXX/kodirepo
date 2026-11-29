@@ -106,6 +106,10 @@ more than `core` take `ctx` as their first argument. `PlaybackState` fields
 - Never accept a sidecar or download while an embedded Dutch track could still
   appear. Ending the embedded-track wait early is only safe once Kodi has
   listed the video's own tracks, and never for TS/M2TS files.
+- The timing fallback's own downloads (`preserve_existing=True`) never write
+  the suspend marker. The marker makes the poll loop reset the video, and a
+  reset in the middle of the fallback reselected the rejected first Dutch
+  stream and cleared the temp folder.
 - Every log line keeps its wording; the owner and earlier reports search the
   Kodi log for them.
 

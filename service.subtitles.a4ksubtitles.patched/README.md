@@ -149,7 +149,8 @@ subtitle text or images. The service prefers a normal English
 track when its timing evidence is comparably strong; SDH remains usable when
 normal English is inconclusive. It honors Matroska's default English language
 when a track omits the language element, and can use an explicit "English"
-track name when the language is marked unknown. It first checks the Cue index; if
+track name when the language is marked unknown; a file's only subtitle track
+with an unknown language (Kodi shows UNK) counts as English. It first checks the Cue index; if
 that index contains fewer than 16 subtitle starts, it samples Cluster block
 headers across the timeline. Remote reads are bounded to 150 MiB, 80
 requests, and a roughly 30-second deadline. The probe uses start times only:

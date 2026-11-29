@@ -134,5 +134,70 @@ class AiSettingsTest(unittest.TestCase):
         self.assertEqual('/t/Show.translated.live.nld.srt', ai_translated_subfile_path(core, '/t/Show.eng.srt', 'nld', True))
 
 
+
+class DownloadSuspendMarkerTest(unittest.TestCase):
+    """Person of Interest S04E02, 2026-11-29: the background timing fallback downloaded three
+    candidates, each download wrote the suspend marker, the poll loop reset the video, and the
+    next pass reselected the first Dutch stream, undoing the confirmed replacement."""
+
+    def run_download(self, preserve_existing):
+        import os
+        import tempfile
+        import types
+        from a4kSubtitles import download as download_module
+
+        temp = tempfile.mkdtemp()
+        marker = os.path.join(temp, 'suspend_service')
+        created = []
+
+        class Vfs(object):
+            @staticmethod
+            def File(path, mode):
+                created.append(path)
+                return open(path, mode)
+
+            @staticmethod
+            def delete(path):
+                if os.path.exists(path):
+                    os.remove(path)
+
+            @staticmethod
+            def mkdirs(path):
+                os.makedirs(path, exist_ok=True)
+
+        class FailingService(object):
+            @staticmethod
+            def build_download_request(*_args):
+                raise RuntimeError('stop before any network access')
+
+        core = types.SimpleNamespace(
+            json=json,
+            logger=types.SimpleNamespace(debug=lambda *_args: None),
+            kodi=types.SimpleNamespace(xbmcvfs=Vfs, xbmc=types.SimpleNamespace(ISO_639_2=0)),
+            utils=types.SimpleNamespace(
+                suspend_service_file=marker, temp_dir=os.path.join(temp, 'temp'),
+                get_lang_id=lambda *_args: 'nld', slugify_filename=lambda name: name,
+                strip_non_ascii_and_unprintable=lambda name: name),
+            shutil=types.SimpleNamespace(rmtree=lambda *_args, **_kwargs: None),
+            os=os,
+            hashlib=__import__('hashlib'),
+            services={'opensubtitles': FailingService},
+        )
+        params = {'service_name': 'opensubtitles', 'action_args': {'lang': 'Dutch', 'filename': 'Show.S01E01.srt'}}
+        with self.assertRaises(RuntimeError):
+            download_module.download(core, params, preserve_existing=preserve_existing)
+        return created, os.path.exists(marker)
+
+    def test_timing_fallback_download_does_not_suspend_the_service(self):
+        created, left_behind = self.run_download(preserve_existing=True)
+        self.assertEqual([], created)
+        self.assertFalse(left_behind)
+
+    def test_subtitle_search_download_still_suspends_and_cleans_up(self):
+        created, left_behind = self.run_download(preserve_existing=False)
+        self.assertEqual(1, len(created))
+        self.assertFalse(left_behind)
+
+
 if __name__ == '__main__':
     unittest.main()

@@ -1,6 +1,12 @@
 > Maintainer note: Read `README.md` first for the current file map and shipped
 > behavior. This file is release history only.
 
+* v3.23.67:
+  * Background timing fallback downloads (`download(..., preserve_existing=True)`) no longer write or delete the suspend-service marker. With AI translation on, the marker made the poll loop `state.reset()` the video while the worker downloaded candidates; the next pass then ran `update_sub_stream`, reselected the first Dutch stream (the rejected original) and cleared the temp folder, deleting the confirmed replacement. Downloads from Kodi's subtitle search still suspend the service.
+  * A file whose only subtitle track has an undefined language (`und`, empty, `unk`; Kodi shows UNK) uses it as an English reference (`subtitle_sync._is_lone_undefined_track`), unless it is forced or commentary. Several undefined tracks stay in the other-language tier.
+  * Live: Person of Interest S04E02 (KiNGS WEB-DL, one `und` text track). 3.23.66 confirmed "NL Subs SAM TBS" (283 pairs) over the NORDiC selector pick and switched back to NORDiC 0.4 s later; 3.23.67 logged `tier=english_text` and kept SAM TBS.
+  * Add 3 tests in `tests/test_service_modules.py` and `tests/test_subtitle_sync.py`.
+
 * v3.23.66:
   * The video's embedded subtitle tracks are the timing reference for every downloaded subtitle, now also when they are images. `subtitle_sync.embedded_cue_candidates` picks the reference by tier (`REFERENCE_TIERS`): English text tracks exactly as before; else English image tracks (`S_HDMV/PGS`, `S_VOBSUB`, `S_DVBSUB`); else up to three other-language text tracks; else up to three other-language image tracks. The first tier with a track of at least 16 starts wins. The image and other-language tiers skip commentary and forced tracks. Only Cue-index or block timestamps are read, never subtitle text or images; a PGS track's extra caption-clear events are skipped by the ordered one-to-one matcher.
   * New log lines `Background subtitle sync reference | tier=… | tracks=number:language:codec:starts` and `AI source timing reference | …` (`timing_rules.describe_reference`). Existing log lines are unchanged.

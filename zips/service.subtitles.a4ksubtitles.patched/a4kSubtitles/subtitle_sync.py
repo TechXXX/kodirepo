@@ -45,6 +45,8 @@ IMAGE_CODECS = set(('S_HDMV/PGS', 'S_VOBSUB', 'S_DVBSUB'))
 # has enough starts is used; English text keeps its earlier behaviour exactly.
 REFERENCE_TIERS = ('english_text', 'english_image', 'other_text', 'other_image')
 MIN_REFERENCE_STARTS = 16
+# Matroska language values that say nothing about the language; Kodi shows them as UNK.
+UNDEFINED_LANGUAGES = ('und', '', 'unk', 'unknown')
 MAX_OTHER_LANGUAGE_REFERENCES = 3
 TIMING_LINE = re.compile(
     r'(?P<start>\d{2}:\d{2}:\d{2}[,.]\d{3})(?P<join>\s*-->\s*)(?P<end>\d{2}:\d{2}:\d{2}[,.]\d{3})'
@@ -437,14 +439,14 @@ def _is_commentary_or_forced(track):
     return bool(track.get('forced')) or 'commentary' in name or 'forced' in name
 
 
-def _reference_tier(track):
+def _reference_tier(track, assume_english=False):
     """Return the REFERENCE_TIERS name for a track, or None when it is no timing reference.
 
     English text tracks are accepted exactly as before. The new image and
     other-language tiers skip commentary and forced tracks: their starts do not
     follow the film's dialogue.
     """
-    english = _is_english(track)
+    english = assume_english or _is_english(track)
     if english and track.get('kind') == 'text':
         return 'english_text'
     if _is_commentary_or_forced(track):
@@ -454,11 +456,20 @@ def _reference_tier(track):
     return 'other_text' if track.get('kind') == 'text' else 'other_image'
 
 
+def _is_lone_undefined_track(tracks):
+    """One subtitle track with no language (Kodi shows UNK) is almost always the English one."""
+    if len(tracks) != 1:
+        return False
+    language = (tracks[0].get('language') or '').lower()
+    return language in UNDEFINED_LANGUAGES and not _is_commentary_or_forced(tracks[0])
+
+
 def _reference_track_tiers(tracks):
     """Group timing-reference tracks by tier in preference order."""
     grouped = []
+    assume_english = _is_lone_undefined_track(tracks)
     for tier in REFERENCE_TIERS:
-        members = [track for track in tracks if _reference_tier(track) == tier]
+        members = [track for track in tracks if _reference_tier(track, assume_english) == tier]
         if tier.startswith('other_'):
             members = members[:MAX_OTHER_LANGUAGE_REFERENCES]
         if members:

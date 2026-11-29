@@ -44,7 +44,9 @@ must leave Kodi's current subtitle in place.
    and gives `LanguageIETF` priority regardless of element order. When the
    language is explicitly `und`, a track name beginning `English` or `ENG`
    supplies narrow fallback evidence; a specified non-English language still
-   wins over the free-form name.
+   wins over the free-form name. A file whose **only** subtitle track has an
+   undefined language (`und`, empty or `unk`; Kodi shows UNK) counts that
+   track as English, unless it is forced or commentary.
 3. Validation needs at least 16 starts from **one** embedded track and 30
    starts from the external SRT. The ordered matcher pairs starts one to one
    within 400 ms, searches fixed offsets within 30 seconds in 100 ms steps,
@@ -68,6 +70,10 @@ must leave Kodi's current subtitle in place.
    residual, then absolute correction. An equal fit needing less correction
    wins. Unconfirmed alternatives are logged as rejected. If none confirms,
    the original remains active. Only the winner is attached and notified.
+   These `preserve_existing` downloads do not write the service's suspend
+   marker: in 3.23.66 the marker made the poll loop reset the video, and its
+   next pass reselected the first Dutch stream (the rejected original) and
+   cleared the temp folder, undoing the replacement.
 
 The original SRT must remain available while alternatives are downloaded.
 Fallback files have distinct names so provider releases cannot overwrite the
@@ -155,6 +161,13 @@ parse errors and only a partial subtitle scan.
   starts in about 0.4 seconds. The earlier playback kept its selected SRT;
   no live timing decision with the corrected parser has yet been observed.
 
+- **Person of Interest S04E02, 2026-11-29:** The KiNGS 720p WEB-DL has one
+  text subtitle track with language `und` (832 starts). The selector's NORDiC
+  Dutch SRT had no strong match; of three alternatives "NL Subs SAM TBS"
+  confirmed with 283 ordered pairs at -200 ms (below the retime threshold,
+  attached as is) and Pahe confirmed more weakly at +2,500 ms. 3.23.66 attached
+  SAM TBS and switched back to NORDiC 0.4 s later (see step 5); 3.23.67 kept
+  SAM TBS and logged the lone track as `tier=english_text`.
 - **The Mist (2007), 2026-11-29:** The CE Blu-ray x264-Grym release has only
   two PGS subtitle tracks (English, Spanish), so the text-only probe reported
   `embedded_tracks=0` and kept a Dutch SRT made for the UHD FraMeSToR remux.

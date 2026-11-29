@@ -1530,7 +1530,7 @@ v0.1.0
 - Initial log uploader with manual uploads, startup uploads, error-triggered uploads, redaction, and a stdlib VPS receiver.</news>
         </extension>
     </addon>
-    <addon id="service.subtitles.a4ksubtitles.patched" name="a4kSubtitles Patched" version="3.23.66" provider-name="DutchTech">
+    <addon id="service.subtitles.a4ksubtitles.patched" name="a4kSubtitles Patched" version="3.23.67" provider-name="DutchTech">
         <requires>
             <import addon="script.module.requests" />
             <import addon="vfs.libarchive" optional="true" />
@@ -1555,6 +1555,10 @@ Supports: OpenSubtitles, BSPlayer, Podnadpisi.NET, SubDL, Addic7ed
                 <screenshot>screenshot-03.png</screenshot>
             </assets>
             <news>
+[v3.23.67]:
+  * Keep the better-timed Dutch subtitle: when the timing check swapped in another subtitle, a4k could switch straight back to the one it had just rejected.
+  * A video whose only subtitle track has no language (UNK) is now checked against that track as English.
+
 [v3.23.66]:
   * Check subtitle timing against Blu-ray and DVD rips too: when a video has no English text subtitles, the timing check uses its own English image subtitles (PGS, VobSub), and as a last resort its subtitles in other languages. On The Mist this corrected a Dutch subtitle that was 10.5 seconds late.
 
