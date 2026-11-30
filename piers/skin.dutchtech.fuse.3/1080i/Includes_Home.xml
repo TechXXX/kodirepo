@@ -566,50 +566,6 @@
                         <include content="Object_Top" condition="Skin.HasSetting(HomeSwitcher.Vertical)">
                             <param name="top">40</param>
                         </include>
-                        <control type="group">
-                            <include>Part_Background_Panel</include>
-                            <visible>Integer.IsGreater(Container(80$PARAM[id]).NumItems,8)</visible>
-                        </control>
-                        <control type="group">
-                            <include>Part_Background_Panel</include>
-                            <visible>Integer.IsEqual(Container(80$PARAM[id]).NumItems,8)</visible>
-                            <bottom>80</bottom>
-                        </control>
-                        <control type="group">
-                            <include>Part_Background_Panel</include>
-                            <visible>Integer.IsEqual(Container(80$PARAM[id]).NumItems,7)</visible>
-                            <bottom>160</bottom>
-                        </control>
-                        <control type="group">
-                            <include>Part_Background_Panel</include>
-                            <visible>Integer.IsEqual(Container(80$PARAM[id]).NumItems,6)</visible>
-                            <bottom>240</bottom>
-                        </control>
-                        <control type="group">
-                            <include>Part_Background_Panel</include>
-                            <visible>Integer.IsEqual(Container(80$PARAM[id]).NumItems,5)</visible>
-                            <bottom>320</bottom>
-                        </control>
-                        <control type="group">
-                            <include>Part_Background_Panel</include>
-                            <visible>Integer.IsEqual(Container(80$PARAM[id]).NumItems,4)</visible>
-                            <bottom>400</bottom>
-                        </control>
-                        <control type="group">
-                            <include>Part_Background_Panel</include>
-                            <visible>Integer.IsEqual(Container(80$PARAM[id]).NumItems,3)</visible>
-                            <bottom>480</bottom>
-                        </control>
-                        <control type="group">
-                            <include>Part_Background_Panel</include>
-                            <visible>Integer.IsEqual(Container(80$PARAM[id]).NumItems,2)</visible>
-                            <bottom>560</bottom>
-                        </control>
-                        <control type="group">
-                            <include>Part_Background_Panel</include>
-                            <visible>Integer.IsEqual(Container(80$PARAM[id]).NumItems,1)</visible>
-                            <bottom>640</bottom>
-                        </control>
                         <include content="Part_Scrollbar">
                             <param name="id">61$PARAM[id]</param>
                             <centerright>40</centerright>
