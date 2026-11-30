@@ -143,7 +143,7 @@ Current source-tree versions when this document was updated:
 - `plugin.program.autocompletion` `2.1.4`
   Bundled virtual keyboard autocomplete helper so Arctic Fuse 3 can install it
   from this repo instead of the broken upstream `2.1.3` package URL.
-- `resource.images.studios.coloured` `0.0.26`
+- `resource.images.studios.coloured` `0.0.27`
   Coloured studio-logo resource used by the DutchTech Fuse skin. This build is
   based on the official `0.0.24` texture bundle and adds a plain Apple TV
   studio icon entry (`Apple TV.png`) generated from Fen Light's provider
@@ -151,8 +151,16 @@ Current source-tree versions when this document was updated:
   also adds Amazon MGM Studios, To Be Formed, Topic Studios, Paper Kite
   Productions, and Rabbits Black logos taken from TMDb company artwork
   (161x109; the black To Be Formed, Topic Studios, and Rabbits Black logos are
-  recoloured white to stay visible on dark skins). The new entries are stored
-  uncompressed in `Textures.xbt`.
+  recoloured white to stay visible on dark skins). Version `0.0.27` adds 55
+  more TMDb company and network logos for studios Fen Light names that the
+  pack lacked, among them Prime Video, MGM+, Paramount+ with Showtime,
+  20th Century Studios, Searchlight Pictures, Hallmark Media, BBC Film and
+  DC Studios. All-black logos are recoloured white and dark text in mixed
+  logos is lightened. It also adds 12 alias entries that reuse an existing
+  logo for a renamed studio (for example Lucasfilm Ltd., Illumination,
+  Amazon Freevee, Nippon TV and ABC TV); aliases point at the same texture
+  data and add no image bytes. The new entries are stored uncompressed in
+  `Textures.xbt`.
 - `script.module.beautifulsoup4` `4.9.3+matrix.1`
   HTML parsing dependency required by MicroJen Scrapers.
 - `script.module.autocompletion` `2.1.1`
@@ -248,7 +256,8 @@ Current source-tree versions when this document was updated:
 - `resource.images.studios.coloured/`
   Coloured studio-logo image resource, including the source PNGs for the
   added studio icons (Apple TV, Amazon MGM Studios, To Be Formed, Topic
-  Studios, Paper Kite Productions, Rabbits Black) and the patched texture bundle.
+  Studios, Paper Kite Productions, Rabbits Black, and the 55 logos added in
+  `0.0.27`) and the patched texture bundle.
 - `script.module.autocompletion/`
   Bundled virtual keyboard autocomplete library source.
 - `script.module.beautifulsoup4/`
