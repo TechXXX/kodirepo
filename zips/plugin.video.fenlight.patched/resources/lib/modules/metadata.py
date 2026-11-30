@@ -202,16 +202,18 @@ def tvshow_meta(id_type, media_id, api_key, mpaa_region, current_date, current_t
 	# Entries cached before content descriptors were kept are fetched once more (the old entry stays on failure).
 	if meta and ('mpaa_descriptors' in meta or meta.get('blank_entry')): return meta
 	try:
-		if id_type == 'tmdb_id': data = tvshow_details(media_id, api_key)
+		if id_type == 'tmdb_id': data = tvshow_details(media_id, api_key, keep_not_found=True)
 		else:
 			external_result = tvshow_external_id(id_type, media_id, api_key)
 			if not external_result: data = None
-			else: data = tvshow_details(external_result['id'], api_key)
+			else: data = tvshow_details(external_result['id'], api_key, keep_not_found=True)
 		if not data or data.get('status_code', '') in invalid_error_codes:
 			if id_type == 'tmdb_id': meta = {'tmdb_id': media_id, 'imdb_id': 'tt0000000', 'tvdb_id': '0000000', 'blank_entry': True}
 			elif id_type == 'imdb_id': meta = {'tmdb_id': '0000000', 'imdb_id': media_id, 'tvdb_id': '0000000', 'blank_entry': True}
 			else: meta = {'tmdb_id': '0000000', 'imdb_id': 'tt0000000', 'tvdb_id': media_id, 'blank_entry': True}
-			metacache_set('tvshow', id_type, meta, EXPIRES_1_DAYS, current_time)
+			# Only a real "not found" from TMDb is remembered. A failed lookup (timeout, rate limit, outage) returns
+			# the blank placeholder for this call only, so the show is looked up again next time instead of being hidden for a day.
+			if data: metacache_set('tvshow', id_type, meta, EXPIRES_1_DAYS, current_time)
 			return meta
 		data_get = data.get
 		cast, writer, director, studio, all_trailers, country, country_codes = [], [], [], [], [], [], []

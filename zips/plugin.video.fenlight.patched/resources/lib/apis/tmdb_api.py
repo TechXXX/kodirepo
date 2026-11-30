@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 import datetime
+import time
 from caches.meta_cache import cache_function
 from caches.lists_cache import lists_cache_object
 from modules.meta_lists import oscar_winners, years_tvshows
@@ -66,11 +67,23 @@ def _merge_episode_fallback(primary_data, fallback_data):
 		if fallback_item: _merge_missing_values(item, fallback_item, ('name', 'overview'))
 	return primary_data
 
-def _get_tmdb_json(url):
-	try:
-		response = get_tmdb(url)
-		if response: return response.json()
-	except: pass
+def _get_tmdb_json(url, keep_not_found=False):
+	# Temporary problems (timeouts, 429, 5xx) are retried and then reported as None, so callers never
+	# mistake them for "this title does not exist". With keep_not_found a real 404 returns its JSON body
+	# (status_code 34) so the caller can tell the two apart.
+	for attempt in range(3):
+		delay = 1
+		try:
+			response = get_tmdb(url)
+			if response is not None:
+				status = response.status_code
+				if status == 404 and keep_not_found: return response.json()
+				if response.ok: return response.json()
+				if status not in (429, 500, 502, 503, 504): return None
+				try: delay = min(float(response.headers.get('Retry-After', 1)), 5)
+				except: delay = 1
+		except: pass
+		if attempt < 2: time.sleep(delay)
 	return None
 
 def _should_apply_fallback(primary_data, fallback_keys=(), episode_keys=False):
@@ -81,12 +94,13 @@ def _should_apply_fallback(primary_data, fallback_keys=(), episode_keys=False):
 		return True
 	return False
 
-def _detail_with_fallback(url_builder, fallback_keys=(), episode_keys=False):
+def _detail_with_fallback(url_builder, fallback_keys=(), episode_keys=False, keep_not_found=False):
 	primary_language = metadata_language()
-	data = _get_tmdb_json(url_builder(primary_language))
+	data = _get_tmdb_json(url_builder(primary_language), keep_not_found)
 	fallback_language = metadata_fallback_language()
 	if not data or primary_language == fallback_language:
 		return data
+	if data.get('status_code'): return data
 	if not _should_apply_fallback(data, fallback_keys, episode_keys):
 		return data
 	fallback_data = _get_tmdb_json(url_builder(fallback_language))
@@ -114,13 +128,13 @@ def movie_details(tmdb_id, api_key):
 		return _detail_with_fallback(_url, ('overview', 'tagline', 'title'))
 	except: return None
 
-def tvshow_details(tmdb_id, api_key):
+def tvshow_details(tmdb_id, api_key, keep_not_found=False):
 	try:
 		def _url(language):
 			return '%s/tv/%s?api_key=%s&language=%s&append_to_response=%s&include_image_language=%s' % (
 				base_url, tmdb_id, api_key, language, tvshows_append, image_languages()
 			)
-		return _detail_with_fallback(_url, ('overview', 'tagline', 'name'))
+		return _detail_with_fallback(_url, ('overview', 'tagline', 'name'), keep_not_found=keep_not_found)
 	except: return None
 
 def episode_groups_data(tmdb_id):
