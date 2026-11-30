@@ -516,7 +516,7 @@ def trakt_lists_with_media(media_type, imdb_id):
 	params = {'path': '%s/%s/lists/personal', 'path_insert': (media_type, imdb_id), 'params': {'limit': 100}, 'pagination': False}
 	return cache_object(_process, string, 'foo', False, 168)
 
-def get_trakt_list_contents(list_type, user, slug, with_auth):
+def get_trakt_list_contents(list_type, user=None, slug=None, with_auth=False, list_id=None):
 	def _process(params):
 		results = []
 		results_append = results.append
@@ -531,6 +531,10 @@ def get_trakt_list_contents(list_type, user, slug, with_auth):
 				results_append(data)
 			except: pass
 		return results
+	if list_id:
+		string = 'trakt_list_contents_%s_id_%s' % (list_type, list_id)
+		params = {'path': 'lists/%s/items', 'path_insert': list_id, 'params': {'extended':'full'}, 'with_auth': with_auth, 'method': 'sort_by_headers'}
+		return cache_trakt_object(_process, string, params)
 	string = 'trakt_list_contents_%s_%s_%s' % (list_type, user, slug)
 	if user == 'Trakt Official': params = {'path': 'lists/%s/items', 'path_insert': slug, 'params': {'extended':'full'}, 'method': 'sort_by_headers'}
 	else: params = {'path': 'users/%s/lists/%s/items', 'path_insert': (user, slug), 'params': {'extended':'full'}, 'with_auth': with_auth, 'method': 'sort_by_headers'}
@@ -580,10 +584,12 @@ def make_new_trakt_list(params):
 	kodi_refresh()
 
 def delete_trakt_list(params):
-	user = params['user']
-	list_slug = params['list_slug']
+	list_id = params.get('list_id')
+	if not list_id:
+		user = params['user']
+		list_slug = params['list_slug']
 	if not confirm_dialog(): return
-	url = 'users/%s/lists/%s' % (user, list_slug)
+	url = 'users/me/lists/%s' % list_id if list_id else 'users/%s/lists/%s' % (user, list_slug)
 	call_trakt(url, is_delete=True)
 	trakt_sync_activities()
 	notification('Success', 3000)
@@ -627,12 +633,15 @@ def trakt_remove_from_list(params):
 			slug = selected['slug']
 			remove_from_list(user, slug, data)
 
+def _trakt_list_like_path(params):
+	list_id = params.get('list_id')
+	if list_id: return 'lists/%s/like' % list_id
+	return 'users/%s/lists/%s/like' % (params['user'], params['list_slug'])
+
 def trakt_like_a_list(params):
-	user = params['user']
-	list_slug = params['list_slug']
 	refresh = params.get('refresh', 'true') == 'true'
 	try:
-		call_trakt('/users/%s/lists/%s/like' % (user, list_slug), method='post')
+		call_trakt(_trakt_list_like_path(params), method='post')
 		notification('Success - Trakt List Liked', 3000)
 		trakt_sync_activities()
 		if refresh: kodi_refresh()
@@ -642,11 +651,9 @@ def trakt_like_a_list(params):
 		return False
 
 def trakt_unlike_a_list(params):
-	user = params['user']
-	list_slug = params['list_slug']
 	refresh = params.get('refresh', 'true') == 'true'
 	try:
-		call_trakt('/users/%s/lists/%s/like' % (user, list_slug), method='delete')
+		call_trakt(_trakt_list_like_path(params), method='delete')
 		notification('Success - Trakt List Unliked', 3000)
 		trakt_sync_activities()
 		if refresh: kodi_refresh()
