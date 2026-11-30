@@ -1,4 +1,4 @@
-<addon id="plugin.video.fenlight.patched" name="Fen Light Patched" provider-name="DutchTech" version="2.0.154">
+<addon id="plugin.video.fenlight.patched" name="Fen Light Patched" provider-name="DutchTech" version="2.0.155">
     <requires>
         <import addon="xbmc.python" version="3.0.0"/>
         <import addon="script.module.requests" version="2.19.1"/>
@@ -22,7 +22,10 @@
             <icon>resources/media/baslite_icon_blue.png</icon>
             <fanart>resources/media/fenlight_fanart2.jpg</fanart>
         </assets>
-        <news>[v2.0.154]:
+        <news>[v2.0.155]:
+  * Show the genre names (Actie, Avontuur, Muziek, Oorlog, ...) in Dutch in the Genres lists and widgets. Comedy stays Comedy.
+
+[v2.0.154]:
   * Pass the Dutch Kijkwijzer content descriptors from TMDB (violence, fear, sex, discrimination, drugs, coarse language) to the skin, so DutchTech Fuse 3 can show their icons next to the age rating. Titles cached earlier are fetched from TMDB once more.
 
 [v2.0.153]:
