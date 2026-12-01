@@ -39,8 +39,9 @@ must leave Kodi's current subtitle in place.
    one of the 24 windows was read and at least 30 distinct starts were found
    (`SAMPLE_ENOUGH_STARTS`; logged as `limit: enough`). Sampling starts with
    the timing read, 5 seconds after playback start, so it shares the
-   bandwidth with Kodi's initial buffering. The AI source check keeps its own
-   12-second budget. An in-flight request can finish just after the
+   bandwidth with Kodi's initial buffering. The AI source check now uses the same
+   budget: it had its own 12-second budget while the translation waited for
+   it, and since 3.23.72 it runs beside the translation instead. An in-flight request can finish just after the
    deadline. The parser reads timestamps and block headers, never embedded
    subtitle text, audio, or cue end times.
 
@@ -281,3 +282,21 @@ When updating the addon, keep the source, the unpacked copy at
 `../zips/service.subtitles.a4ksubtitles.patched`, and the installed copy at
 `~/Library/Application Support/Kodi/addons/service.subtitles.a4ksubtitles.patched`
 in sync. Do not overwrite unrelated conflicted package files.
+- **Tracker S04E07, 2026-12-01:** FLUX AMZN WEB-DL REPACK, two English text
+  tracks (607 and 671 indexed starts; probe 1.8 s). A test override gave the
+  English source steps of 0 / +1.4 s from 216 s / +3.0 s from 669 s. One
+  shift of -3,000 ms matched 471 of 592 cues and passed the fixed-offset
+  check, so the per-section step never ran and the first eleven minutes were
+  shifted wrongly. Since then a confirmed shift is checked against a
+  per-section fit of the same subtitle. The same steps on Tracker S04E06's
+  own timing (610 cues): one shift 456, sections 609 at 0 / -1,400 /
+  -3,000 ms. That clean pattern also exposed a section-fitter bug: the
+  widened plateau (`SECTION_SAME_STEPS`) let the path pick an offset 600 ms
+  off, where the final check found no pairs; such a section is now re-centred
+  (`_centred_section_offset`) before it is judged. Fits that already worked,
+  such as King of Queens S08E04, keep their offsets.
+- **Tracker S04E04, 2026-12-01:** with the wrong episode as English source
+  (test override), the AI source check rejected it, confirmed CAKES.Hi (30
+  pairs) and PSA (28 pairs) and restarted the translation from CAKES.Hi 13
+  batches in; the new Dutch was on screen 3.5 s later. A normal subtitle now
+  beats a hearing-impaired one when its evidence is nearly as strong.

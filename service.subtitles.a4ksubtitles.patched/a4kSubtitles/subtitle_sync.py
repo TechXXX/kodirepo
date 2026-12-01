@@ -920,6 +920,20 @@ def _best_section_path(emissions, sections):
     return total, [_SECTION_OFFSETS[i] for i in path]
 
 
+def _centred_section_offset(reference, cues, offset):
+    """The path's offset can sit at the edge of a widened plateau (SECTION_SAME_STEPS), up to
+    SECTION_TOLERANCE_MS + SECTION_SAME_STEPS * SECTION_STEP_MS away from where the cues match;
+    pick the offset in that window with the most matches, then the smallest residual."""
+    span = SECTION_TOLERANCE_MS + SECTION_SAME_STEPS * SECTION_STEP_MS
+    best_key, best_offset = None, offset
+    for candidate in range(offset - span, offset + span + 1, SECTION_STEP_MS):
+        errors = _ordered_match_errors(reference, cues, candidate, SECTION_TOLERANCE_MS)
+        key = (len(errors), -sum(abs(error) for error in errors), -abs(candidate - offset))
+        if best_key is None or key > best_key:
+            best_key, best_offset = key, candidate
+    return best_offset
+
+
 def _sections_from_path(reference, blocks, path, cue_count):
     groups = []
     for block, offset in zip(blocks, path):
@@ -930,6 +944,11 @@ def _sections_from_path(reference, blocks, path, cue_count):
     sections, total = [], 0
     for group in groups:
         errors = _ordered_match_errors(reference, group['cues'], group['offset_ms'], SECTION_TOLERANCE_MS)
+        if len(errors) < SECTION_MIN_MATCHES:
+            # Only when the path's offset cannot confirm the section itself, so fits that
+            # already worked (King of Queens S08E04) keep their exact offsets.
+            group['offset_ms'] = _centred_section_offset(reference, group['cues'], group['offset_ms'])
+            errors = _ordered_match_errors(reference, group['cues'], group['offset_ms'], SECTION_TOLERANCE_MS)
         if errors:
             group['offset_ms'] += int(round(_median(errors) / float(SECTION_STEP_MS))) * SECTION_STEP_MS
             errors = _ordered_match_errors(reference, group['cues'], group['offset_ms'], SECTION_TOLERANCE_MS)

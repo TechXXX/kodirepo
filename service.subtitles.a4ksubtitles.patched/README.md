@@ -275,13 +275,18 @@ the English source and a4k's own translation (`search.skip_translated` in the
 log). Manual searches, and a4k's runtime search during playback (which never
 AI-translates), still keep them; the runtime search passes `keep_translated`.
 
-Before a full-file AI translation, a4k checks the English source against the
-embedded English cue timings of the playing video (a 12-second probe of the
-Matroska Cue index, the same reader as background subtitle sync). An aligned
-source is translated as is; a confirmed fixed offset is applied to a retimed
-copy first; a source that does not match is replaced by the best-timed of up
-to three other English subtitles. When the video gives too little timing
-evidence, or nothing matches, the subtitle is translated as downloaded.
+A full-file AI translation starts at once, and a4k checks the English source against the
+embedded English cue timings of the playing video (the full probe of the
+Matroska Cue index, up to 60 seconds of sampling for a thin index, the same
+reader and budget as background subtitle sync). An aligned
+source is kept; a confirmed fixed offset, or a per-section fit of the source itself
+(broadcast ad breaks), retimes the translated cues without translating again; a source
+that does not match is replaced by the best-timed of up to three other English
+subtitles (fitted per section when nothing fits with one shift), and the translation
+restarts from it. When the video gives too little timing
+evidence, or nothing matches, the translation is left as it is. The check runs in
+the background after the first translated cues are on screen: a fixed offset shifts the
+translated cues, and a better-timed source restarts the translation from it.
 Translated cues keep the source timing, so this is where the Dutch timing is
 decided. a4k never extracts the embedded text itself: an unused ffmpeg-based
 extraction path was removed, because Android devices have no ffmpeg (see

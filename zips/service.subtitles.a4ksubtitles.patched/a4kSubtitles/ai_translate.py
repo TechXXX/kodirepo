@@ -15,9 +15,16 @@ The OpenAI model is pinned to `OPENAI_TRANSLATION_MODEL`; see README for the
 other two places that must agree.
 """
 
+import threading
+
+from a4kSubtitles.ai_source_timing import start_source_verification
 from a4kSubtitles.runtime_languages import language_code
+from a4kSubtitles.subtitle_sync import retime_srt, retime_srt_sections
 
 OPENAI_TRANSLATION_MODEL = 'gpt-6-luna'
+
+# The stop reason of a running translation whose source the background check replaced.
+SOURCE_REPLACED = 'a better-timed source was found'
 
 # Chunked mode: seconds translated per chunk, and how far playback must move
 # past the previous chunk start before the next chunk is translated.
@@ -111,8 +118,65 @@ def subtitle_file_looks_usable(core, path):
         return False
 
 
-def translate_and_attach_subfile(ctx, subfile, target_preferredlang, ai_provider, ai_api_key, ai_model, reason, source='', full_file=False):
+def retimed_text(text, fix):
+    """Apply a source timing fix to SRT text: None, ('offset', ms) or ('sections', sections)."""
+    if not fix:
+        return text
+    kind, value = fix
+    if kind == 'offset':
+        return retime_srt(text, value)
+    return retime_srt_sections(text, value)
+
+
+def timing_fix_notification(fix):
+    if fix[0] == 'offset':
+        return 'Subtitle timing corrected: %+d ms' % fix[1]
+    return 'Subtitle timing corrected per section'
+
+
+def timing_fix_path(core, path, target_language, fix):
+    """Name of the retimed copy of a translated file, next to the uncorrected one.
+
+    `Show.translated.live.nld.srt` becomes `Show.translated.live.autosync.plus2000ms.nld.srt`
+    (or `.autosync.3sections.nld.srt`): the language stays last so Kodi still labels it Dutch,
+    and the uncorrected file stays attached and selectable, as on the Dutch subtitle path.
+    """
+    root, extension = core.os.path.splitext(path)
+    language_suffix = '.%s' % target_language
+    if root.endswith(language_suffix):
+        root = root[:-len(language_suffix)]
+    if fix[0] == 'offset':
+        tag = 'autosync.%s%dms' % ('plus' if fix[1] > 0 else 'minus', abs(fix[1]))
+    else:
+        tag = 'autosync.%dsections' % len(fix[1])
+    return '%s.%s%s%s' % (root, tag, language_suffix, extension or '.srt')
+
+
+def write_translation_copy(core, source_path, target_path, fix):
+    """Copy a translated SRT to `target_path` with the source timing fix applied (a plain copy without one)."""
+    if not fix:
+        core.shutil.copyfile(source_path, target_path)
+        return
+    with open(source_path, 'rb') as handle:
+        text = handle.read().decode('utf-8-sig')
+    with open(target_path, 'w', encoding='utf-8') as handle:
+        handle.write(retimed_text(text, fix))
+
+
+def translate_and_attach_subfile(ctx, subfile, target_preferredlang, ai_provider, ai_api_key, ai_model, reason, source='', full_file=False, source_check=None):
+    """Translate `subfile` and attach the result.
+
+    `source_check` is `(selected_result, source_language)` for a full-file translation whose
+    source timing is still unverified: the translation starts at once and the check runs in the
+    background (see `ai_source_timing.start_source_verification`).
+    """
     core, monitor, state = ctx.core, ctx.monitor, ctx.state
+    # This call owns the per-playback translation fields from here on; callbacks of an older
+    # translation (its source check may still be running) see a different token and do nothing.
+    token = object()
+    state.ai_translation_token = token
+    state.ai_timing_fix = None
+    state.ai_source_replacement = ''
 
     translator = getattr(core.utils, 'gptsubtrans', None)
     if not translator:
@@ -160,6 +224,8 @@ def translate_and_attach_subfile(ctx, subfile, target_preferredlang, ai_provider
         """Checked before each AI batch: a reason to stop, or None to keep translating."""
         if monitor.abortRequested():
             return 'Kodi is shutting down'
+        # Playback ending wins over a pending better source: nobody would see the restart.
+        replacement = SOURCE_REPLACED if (state.ai_source_replacement and state.ai_translation_token is token) else None
         try:
             player = core.kodi.xbmc.Player()
             if player.isPlayingVideo():
@@ -167,27 +233,38 @@ def translate_and_attach_subfile(ctx, subfile, target_preferredlang, ai_provider
                 playing_file = core.kodi.xbmc.getInfoLabel('Player.Filenameandpath') or ''
                 if translation_started_file and playing_file and playing_file != translation_started_file:
                     return 'a different video is playing'
-                return None
+                return replacement
             if not stop_state['seen_playing']:
-                return None
+                return replacement
             # Give Kodi a few seconds in case the stream is only reopening.
             for _ in range(5):
                 if monitor.waitForAbort(1):
                     return 'Kodi is shutting down'
                 if player.isPlayingVideo():
-                    return None
+                    return replacement
             return 'playback stopped'
         except Exception:
-            return None
+            return replacement
     notification_state = {'shown': False}
+    # The service thread (partial and final attach) and the source verification
+    # worker both rewrite and attach the live translated file.
+    attach_lock = threading.Lock()
+    # True once the translator finished: a later better source is then translated by the worker.
+    run_state = {'finished': False}
 
     def notify_ai_translated_subtitle_selected():
         if notification_state['shown']:
             return
         notification_state['shown'] = True
         core.kodi.notification(core.kodi.gpt_translated_notification_text(ai_model), time=4000)
+        if full_file and source_check:
+            # The first translated cues are on screen: now verify the source timing, in the background.
+            start_source_verification(
+                ctx, subfile, source_check[0], source_check[1],
+                lambda: translation_stop_reason() is None, apply_timing_fix, request_source_replacement,
+            )
 
-    def cleanup_live_partial_files(keep_file=''):
+    def cleanup_live_partial_files(keep_file='', also_keep=()):
         try:
             temp_dir = core.os.path.dirname(subfile_translated)
             translated_basename = core.os.path.basename(subfile_translated)
@@ -202,7 +279,7 @@ def translate_and_attach_subfile(ctx, subfile, target_preferredlang, ai_provider
                     and filename.endswith('.srt')
                 ):
                     path = core.os.path.join(temp_dir, filename)
-                    if keep_file and path == keep_file:
+                    if (keep_file and path == keep_file) or path in also_keep:
                         continue
                     try:
                         core.os.remove(path)
@@ -242,17 +319,22 @@ def translate_and_attach_subfile(ctx, subfile, target_preferredlang, ai_provider
             return
 
         try:
-            try:
-                core.os.remove(live_partial_file)
-            except:
-                pass
-            core.shutil.copyfile(output_file, live_partial_file)
-            core.kodi.xbmc.Player().setSubtitles(live_partial_file)
-            try:
-                core.kodi.xbmc.Player().showSubtitles(True)
-            except:
-                pass
-            notify_ai_translated_subtitle_selected()
+            with attach_lock:
+                try:
+                    core.os.remove(live_partial_file)
+                except:
+                    pass
+                core.shutil.copyfile(output_file, live_partial_file)
+                to_attach = live_partial_file
+                if state.ai_timing_fix:
+                    # The uncorrected live file stays selectable; the retimed copy is the one shown.
+                    to_attach = timing_fix_path(core, live_partial_file, target_language, state.ai_timing_fix)
+                    write_translation_copy(core, live_partial_file, to_attach, state.ai_timing_fix)
+                core.kodi.xbmc.Player().setSubtitles(to_attach)
+                try:
+                    core.kodi.xbmc.Player().showSubtitles(True)
+                except:
+                    pass
             live_partial_state['attached_batch'] = batch_number
             live_partial_state['attached_coverage_seconds'] = coverage_seconds
             live_partial_state['attached_playhead_seconds'] = playhead
@@ -265,8 +347,73 @@ def translate_and_attach_subfile(ctx, subfile, target_preferredlang, ai_provider
                     live_partial_file,
                 )
             )
+            # Last on purpose: the first call also starts the source verification, which needs the state above.
+            notify_ai_translated_subtitle_selected()
         except Exception as exc:
             core.logger.debug('Partial AI subtitle attach skipped: %s' % exc)
+
+    def apply_timing_fix(fix):
+        """Source check result: retime the translation now, at every later refresh and at the end.
+
+        `fix` is ('offset', ms) or ('sections', sections). The retimed copy is attached as its own
+        file (`timing_fix_path`); the uncorrected translation stays attached, so the viewer can
+        switch back when the embedded reference itself is off. Returns True once the copy is
+        attached. The translator's own output file is never read here because it may be mid-write.
+        """
+        with attach_lock:
+            if state.ai_translation_token is not token:
+                return False
+            state.ai_timing_fix = fix
+            current = live_partial_state['attached_file']
+            if not current or not subtitle_file_looks_usable(core, current):
+                core.logger.debug('AI source timing: no translated file on screen yet; the next refresh will be retimed')
+                return False
+            try:
+                fixed_file = timing_fix_path(core, current, target_language, fix)
+                write_translation_copy(core, current, fixed_file, fix)
+                core.kodi.xbmc.Player().setSubtitles(fixed_file)
+                try:
+                    core.kodi.xbmc.Player().showSubtitles(True)
+                except:
+                    pass
+                core.kodi.notification(timing_fix_notification(fix), time=5000)
+                return True
+            except Exception as exc:
+                core.logger.debug('AI source timing could not write the retimed translation: %s' % exc)
+                return False
+
+    def restart_from(new_source):
+        reason = translation_stop_reason()
+        if reason and reason != SOURCE_REPLACED:
+            core.logger.debug('Not restarting AI translation from the better-timed source: %s' % reason)
+            if full_file:
+                cleanup_live_partial_files()
+            return True
+        core.logger.debug('Restarting AI translation from the better-timed source: %s' % new_source)
+        handled = translate_and_attach_subfile(
+            ctx, new_source, target_preferredlang, ai_provider, ai_api_key, ai_model,
+            reason, 'ai_replaced_source', full_file,
+        )
+        if full_file and ai_translated_subfile_path(core, new_source, target_language, True) != live_partial_file:
+            cleanup_live_partial_files()
+        return handled
+
+    def request_source_replacement(path):
+        """Source check result: translate `path` instead. True when it took effect.
+
+        While the translator runs it stops before its next batch and this call restarts it;
+        once it has finished, the better source is translated right here, on the worker thread
+        (as background sync's AI last resort does).
+        """
+        with attach_lock:
+            if state.ai_translation_token is not token:
+                return False
+            if not run_state['finished']:
+                state.ai_source_replacement = path
+                return True
+        core.logger.debug('AI source timing: the translation had already finished; translating the better-timed source now')
+        restart_from(path)
+        return True
 
     stop_reason = translator.translate(
         input_file=subfile,
@@ -285,6 +432,16 @@ def translate_and_attach_subfile(ctx, subfile, target_preferredlang, ai_provider
         should_stop=translation_stop_reason,
     )
 
+    with attach_lock:
+        # A better source can also arrive while the last batch runs, after the final stop check.
+        pending = state.ai_source_replacement if state.ai_translation_token is token else ''
+        if pending:
+            state.ai_source_replacement = ''
+        elif not stop_reason:
+            run_state['finished'] = True
+    if pending and stop_reason in (None, SOURCE_REPLACED):
+        return restart_from(pending)
+
     if stop_reason:
         # Nobody is watching this video any more: do not attach, and hand the
         # service loop back so it can reset or handle the next video.
@@ -295,24 +452,35 @@ def translate_and_attach_subfile(ctx, subfile, target_preferredlang, ai_provider
 
     state.last_subfile = subfile
     subtitle_to_attach = subfile_translated
-    if full_file and live_partial_state['attached_file']:
-        try:
-            core.shutil.copyfile(subfile_translated, live_partial_state['attached_file'])
-            subtitle_to_attach = live_partial_state['attached_file']
-            core.logger.debug(
-                'Refreshed partial AI subtitle stream with final translation: file=%s' % subtitle_to_attach
-            )
-        except Exception as exc:
-            core.logger.debug('Final AI subtitle live-file refresh skipped: %s' % exc)
+    with attach_lock:
+        if full_file and live_partial_state['attached_file']:
+            try:
+                core.shutil.copyfile(subfile_translated, live_partial_state['attached_file'])
+                subtitle_to_attach = live_partial_state['attached_file']
+                core.logger.debug(
+                    'Refreshed partial AI subtitle stream with final translation: file=%s' % subtitle_to_attach
+                )
+            except Exception as exc:
+                core.logger.debug('Final AI subtitle live-file refresh skipped: %s' % exc)
+        # The uncorrected translation; a source check that finishes later retimes a copy of it.
+        uncorrected_file = subtitle_to_attach
+        if full_file and state.ai_timing_fix:
+            try:
+                fixed_file = timing_fix_path(core, uncorrected_file, target_language, state.ai_timing_fix)
+                write_translation_copy(core, uncorrected_file, fixed_file, state.ai_timing_fix)
+                subtitle_to_attach = fixed_file
+            except Exception as exc:
+                core.logger.debug('Final AI subtitle retimed copy skipped: %s' % exc)
 
-    core.kodi.xbmc.Player().setSubtitles(subtitle_to_attach)
-    try:
-        core.kodi.xbmc.Player().showSubtitles(True)
-    except:
-        pass
+        core.kodi.xbmc.Player().setSubtitles(subtitle_to_attach)
+        try:
+            core.kodi.xbmc.Player().showSubtitles(True)
+        except:
+            pass
+        live_partial_state['attached_file'] = uncorrected_file
     notify_ai_translated_subtitle_selected()
     if full_file:
-        cleanup_live_partial_files(keep_file=subtitle_to_attach)
+        cleanup_live_partial_files(keep_file=subtitle_to_attach, also_keep=(uncorrected_file,))
     state.ai_tries = 0
     state.has_done_subs_check = bool(full_file)
     state.ai_translation_active = not full_file

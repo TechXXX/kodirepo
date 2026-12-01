@@ -18,7 +18,6 @@
 """
 
 from a4kSubtitles import selector_handoff as selector
-from a4kSubtitles.ai_source_timing import timing_checked_ai_source
 from a4kSubtitles.ai_translate import translate_and_attach_subfile
 from a4kSubtitles.background_sync import start_background_subtitle_sync
 from a4kSubtitles.runtime_languages import (
@@ -160,15 +159,6 @@ def download_and_attach_result(ctx, result, preferredlang, preferredlang_preai, 
         start_background_subtitle_sync(ctx, subfile, result)
         return True
 
-    if full_file_ai:
-        # Only the full-file path: the chunked path re-reads whichever
-        # subtitle file is in temp, so it must not see extra candidates.
-        subfile = timing_checked_ai_source(ctx, subfile, result, preferredlang)
-        if not subfile:
-            # Playback stopped or changed before the timing check: handled, nothing to translate.
-            return True
-        state.last_subfile = subfile
-
     return translate_and_attach_subfile(
         ctx,
         subfile,
@@ -179,6 +169,8 @@ def download_and_attach_result(ctx, result, preferredlang, preferredlang_preai, 
         'downloaded subtitle fallback',
         'downloaded_english_full' if full_file_ai else '',
         full_file_ai,
+        # Translate at once; the source's timing is checked in the background (ai_source_timing).
+        (result, preferredlang) if full_file_ai else None,
     )
 
 

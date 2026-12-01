@@ -42,6 +42,15 @@ class PlaybackState(object):
         self.attached_subtitle_active = False
         # Background sync workers already started, as 'playback_url|subtitle_path'.
         self.sync_started_subfiles = set()
+        # The full-file AI translation that owns the two fields below (an object per call);
+        # callbacks of an older translation compare it and do nothing.
+        self.ai_translation_token = None
+        # Timing fix the background source check applied to the running full-file
+        # translation: None, ('offset', ms) or ('sections', sections).
+        self.ai_timing_fix = None
+        # A better-timed English source found by the background source check; the
+        # running translation stops before its next batch and restarts from it.
+        self.ai_source_replacement = ''
 
 
 class ServiceContext(object):

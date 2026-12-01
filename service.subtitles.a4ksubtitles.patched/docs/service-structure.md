@@ -18,10 +18,10 @@ move, add or remove a function.
 | `service_state.py` | All per-playback state and the context passed everywhere. | `PlaybackState`, `ServiceContext` |
 | `subtitle_attach.py` | One pass per video: existing stream, Fen selector pick, runtime search. Direct attach starts background sync; the English AI fallback is timing-checked, then translated. | `attach_runtime_subtitle`, `download_and_attach_result`, `update_sub_stream`, `prepare_runtime_attach_subfile` |
 | `selector_handoff.py` | Fen Light Patched selector window properties, and checks that a payload belongs to the video playing now. | `forced_subtitle_result`, `payload_requires_ai_translation`, `direct_playback_url`, `current_playing_url`, `result_identity`, `matched_subtitle_name` |
-| `ai_translate.py` | AI settings, the `gpt-6-luna` pin, full-file translation with live partial attach and stop on playback end, and the older chunked mode. | `ai_settings`, `pinned_ai_model`, `disable_ai_without_api_key`, `translate_and_attach_subfile`, `translate_next_chunk` |
-| `ai_source_timing.py` | 3.23.63 check of the English source against the embedded timing before a full-file translation; can retime it or swap in a better-timed alternative. Logs start with `AI source timing`. | `timing_checked_ai_source` |
+| `ai_translate.py` | AI settings, the `gpt-6-luna` pin, full-file translation with live partial attach and stop on playback end, and the older chunked mode. A full-file translation with a `source_check` starts the background source verification after its first partial attach, retimes its cues for a fixed offset or a per-section fit of the source (live file, later refreshes, final file) and restarts from a better other source (`SOURCE_REPLACED` stop reason; after the translator finished, on the worker thread). A per-call token keeps a late result of an older translation from touching a newer one. | `ai_settings`, `pinned_ai_model`, `disable_ai_without_api_key`, `translate_and_attach_subfile`, `write_translation_copy`, `retimed_text`, `translate_next_chunk` |
+| `ai_source_timing.py` | Check of the English source against the embedded timing, with the same full probe as background sync: aligned, a fixed offset, a better-timed alternative, or a per-section fit. Runs in the background beside a full-file translation (it no longer delays it). Logs start with `AI source timing`. | `check_ai_source`, `start_source_verification`, `best_timed_alternative_source`, `best_sectioned_source` |
 | `background_sync.py` | Daemon thread that checks a directly attached subtitle against the embedded timing, retimes it or replaces it; as a last resort fits a subtitle per section, and when nothing fits AI-translates a timing-confirmed English subtitle. Logs start with `Background subtitle`. | `start_background_subtitle_sync` |
-| `timing_rules.py` | Thresholds and decisions shared by both timing checks. | `best_embedded_match`, `fallback_match_is_confirmed`, `fallback_match_rank`, `offset_to_apply`, `autosync_path`, `describe_reference`, `section_autosync_path`, `describe_sections` |
+| `timing_rules.py` | Thresholds and decisions shared by both timing checks. | `best_embedded_match`, `fallback_match_is_confirmed`, `fallback_match_rank`, `pick_confirmed_candidate`, `is_hearing_impaired_result`, `normal_is_nearly_as_strong`, `offset_to_apply`, `autosync_path`, `describe_reference`, `section_autosync_path`, `describe_sections` |
 | `runtime_languages.py` | Language-code helpers. | `language_code`, `normalize_language_list`, `subtitle_result_matches_languages`, `remove_english_search_languages_for_ai` |
 | `subtitle_sync.py` | Reads embedded cue start times from the Matroska Cue index over bounded HTTP range reads, picks the reference tracks by tier (English text, English image, other languages), and matches cue timelines, with one offset or per section. | `embedded_cue_candidates`, `find_best_offset`, `find_best_section_offsets`, `subtitle_starts`, `retime_srt`, `retime_srt_sections` |
 
@@ -47,7 +47,10 @@ more than `core` take `ctx` as their first argument. `PlaybackState` fields
 - `ai_last_timestamp`, `ai_tries`, `ai_translation_active`, `ai_translation_source`:
   AI translation progress.
 - `attached_subtitle_active`: keep the temp folder while a4k's subtitle is in use.
-- `sync_started_subfiles`: background sync workers already started.
+- `sync_started_subfiles`: background sync workers already started (`ai|<subtitle>` keys for the AI source verification).
+- `ai_translation_token`: the full-file translation that owns the next two fields; set per call.
+- `ai_timing_fix`: timing fix the source verification applied to the running full-file translation, `('offset', ms)` or `('sections', sections)`; None when a translation starts.
+- `ai_source_replacement`: a better-timed English source found by the verification; the running translation stops before its next batch and restarts from it.
 - `last_subfile`: kept across `reset()` on purpose.
 
 `state.reset()` runs when playback stops or the video changes.
@@ -70,9 +73,9 @@ more than `core` take `ctx` as their first argument. `PlaybackState` fields
      early` with `waited=…`, or `Embedded-track wait kept`.
    - Otherwise `selector_handoff.forced_subtitle_result` gives Fen's pick. A
      Dutch pick is attached directly and `background_sync` checks its timing.
-     An English pick with `requires_ai_translation` goes through
-     `ai_source_timing.timing_checked_ai_source`, then
-     `ai_translate.translate_and_attach_subfile(..., full_file=True)`.
+     An English pick with `requires_ai_translation` goes straight to
+     `ai_translate.translate_and_attach_subfile(..., full_file=True, source_check=...)`;
+     its source timing is verified in the background (see step 4).
    - Otherwise a runtime search in the preferred languages
      (`keep_translated=True`, it never AI-translates).
 3. Both timing checks read the video's timing no earlier than
@@ -80,12 +83,34 @@ more than `core` take `ctx` as their first argument. `PlaybackState` fields
    so the reads (tens of MB) do not compete with Kodi buffering the start of
    the video; the subtitle itself is attached before that. Log: `… waiting
    N.Ns after playback start before reading the video timing`. If playback
-   stops or changes during that delay before an AI translation, nothing is
-   translated.
-4. The full-file translation stops before the next batch when playback stops or
+   stops or changes during that delay, the AI source check does nothing; the
+   translation itself stops before its next batch.
+4. Once the first translated cues are attached (the Luna notification),
+   `ai_source_timing.start_source_verification` runs the full probe beside the translation,
+   with the same steps as background sync for a Dutch subtitle: fixed offset, alternatives,
+   per-section fit. Aligned, too little evidence or no fit leaves the translation as it is. A fixed
+   offset, or a per-section fit of the source itself, retimes the translation without translating
+   again: a retimed copy (`….translated.live.autosync.plus2000ms.nld.srt`, `…autosync.3sections.nld.srt`)
+   is attached at once and at every later refresh and at the end, while the uncorrected translation
+   stays attached and up to date so the viewer can switch back, as on the Dutch path (notifications
+   `Subtitle timing corrected: ±N ms` / `Subtitle timing corrected per section`). A better other subtitle (an
+   alternative, possibly fitted per section) stops the translation before its next batch and
+   restarts it from that source, not verified again; if the translator already finished, the
+   worker translates the better source itself.
+5. The full-file translation stops before the next batch when playback stops or
    another video plays, and the loop resets.
 
 ## Decisions that must survive later changes
+
+- A timing correction never removes the uncorrected subtitle: the corrected copy is attached
+  next to it. The embedded reference is sometimes the one that is off, and the owner switches
+  back in Kodi's subtitle list (Dutch path: original vs `.autosync.`; AI path: the uncorrected
+  live translation vs its `.autosync.` copy).
+
+- A full-file AI translation never waits for the source timing check: Dutch subtitles must
+  appear within seconds (a play measured 67 s when the 60 s probe ran first, and it only found the
+  source already aligned). The check runs beside it with the same steps as background sync for a
+  Dutch subtitle; a source found to be wrong costs the batches translated meanwhile.
 
 - An embedded subtitle track in the preferred language is always preferred.
 - a4k never extracts embedded subtitle text. Timing comes from the Matroska Cue
@@ -108,9 +133,17 @@ more than `core` take `ctx` as their first argument. `PlaybackState` fields
 - Never accept a sidecar or download while an embedded Dutch track could still
   appear. Ending the embedded-track wait early is only safe once Kodi has
   listed the video's own tracks, and never for TS/M2TS files.
-- Per-section timing is the last resort only: it runs after the selected
-  subtitle and every downloaded alternative failed the fixed-offset check,
-  never instead of it. Sections start only after a pause in the subtitle.
+- Per-section timing never replaces a clean single shift. It runs when the selected subtitle
+  and every downloaded alternative failed the fixed-offset check, and also when one shift is
+  confirmed but a per-section fit of the same subtitle explains clearly more cues (its own
+  rules: at least 65% of the cues and 10 percentage points more than the best single shift).
+  One shift can be confirmed by only the largest section of a stepped subtitle: on Tracker
+  S04E07 (2026-12-01) a 0 / +1.4 / +3.0 s source passed as -3000 ms with 471 of 592 cues and
+  shifted the first eleven minutes wrongly. Sections start only after a pause in the subtitle.
+- Among timing-confirmed alternatives a normal subtitle beats a hearing-impaired one (HI/SDH,
+  by flag or name) when it has at least 90% of its matched cues and at most 25 ms more mean
+  residual, the same rule as the reference-track choice (`timing_rules.pick_confirmed_candidate`).
+  A translated HI subtitle carries its sound descriptions into the Dutch.
 - The AI English fallback comes after the section step only, and only with AI
   translation on and a key; the English source must pass the fixed-offset
   check first.

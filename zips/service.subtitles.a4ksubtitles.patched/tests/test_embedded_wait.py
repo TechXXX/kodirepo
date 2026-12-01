@@ -97,10 +97,10 @@ class TimingReadDelayTest(unittest.TestCase):
         with open(subfile, 'w', encoding='utf-8') as handle:
             handle.write(srt(PLAYING))
         with mock.patch.object(ai_source_timing, 'embedded_cue_candidates', return_value=embedded(PLAYING)):
-            self.assertEqual(subfile, ai_source_timing.timing_checked_ai_source(ctx, subfile, result('selected'), 'English'))
+            self.assertEqual(subfile, ai_source_timing.check_ai_source(ctx, subfile, result('selected'), 'English').path)
         self.assertEqual([TIMING_READ_START_DELAY_SECONDS - 1.5], ctx.monitor.waits)
 
-    def test_no_translation_when_playback_stops_during_the_delay(self):
+    def test_no_check_when_playback_stops_during_the_delay(self):
         ctx = started_ctx()
         subfile = ctx.core.utils.temp_dir + '/selected.eng.srt'
         with open(subfile, 'w', encoding='utf-8') as handle:
@@ -111,16 +111,8 @@ class TimingReadDelayTest(unittest.TestCase):
             return False
         ctx.monitor.waitForAbort = stop_playback
         with mock.patch.object(ai_source_timing, 'embedded_cue_candidates') as probe:
-            self.assertIsNone(ai_source_timing.timing_checked_ai_source(ctx, subfile, result('selected'), 'English'))
+            self.assertIsNone(ai_source_timing.check_ai_source(ctx, subfile, result('selected'), 'English'))
         probe.assert_not_called()
-
-    def test_stopped_playback_means_the_english_fallback_is_not_translated(self):
-        ctx = started_ctx(files={'Show.S01E01.eng': srt(PLAYING)})
-        with mock.patch.object(subtitle_attach, 'timing_checked_ai_source', return_value=None), \
-                mock.patch.object(subtitle_attach, 'translate_and_attach_subfile') as translate:
-            self.assertTrue(subtitle_attach.download_and_attach_result(
-                ctx, result('Show.S01E01.eng'), 'English', 'Dutch', True, 'OpenAI', 'k', 'm', True))
-        translate.assert_not_called()
 
     def test_background_sync_reads_the_timing_only_five_seconds_after_start(self):
         from a4kSubtitles import background_sync

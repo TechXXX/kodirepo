@@ -40,8 +40,10 @@ from a4kSubtitles.timing_rules import (
     eligible_reference_candidates,
     fallback_match_is_confirmed,
     fallback_match_rank,
+    is_hearing_impaired_result,
     max_embedded_cues,
     offset_to_apply,
+    pick_confirmed_candidate,
     wait_before_timing_reads,
 )
 
@@ -216,7 +218,8 @@ def start_background_subtitle_sync(ctx, subfile, selected_result=None):
                         candidate_name, alternative_result,
                     )
                 )
-                confirmed.append((alternative_file, alternative_text, alternative_result, candidate_name))
+                confirmed.append((alternative_file, alternative_text, alternative_result, candidate_name,
+                                  is_hearing_impaired_result(alternative, candidate_name)))
             except Exception as exc:
                 core.logger.debug(
                     'Background subtitle fallback rejected candidate: comparison failed | subtitle=%s | error=%s' % (
@@ -227,7 +230,14 @@ def start_background_subtitle_sync(ctx, subfile, selected_result=None):
             core.logger.debug('Background subtitle fallback completed: all compared candidates rejected | attempted=%s' % attempted)
             return False
 
-        best = max(confirmed, key=lambda item: fallback_match_rank(item[2]))
+        chosen, beaten_hi = pick_confirmed_candidate([(item, item[2], item[4]) for item in confirmed])
+        best = chosen[0]
+        if beaten_hi:
+            core.logger.debug(
+                'Background subtitle fallback preferring the normal subtitle over the hearing-impaired one | normal=%s | hearing_impaired=%s' % (
+                    best[3], beaten_hi[0][3],
+                )
+            )
         for candidate in confirmed:
             if candidate is not best:
                 core.logger.debug(
@@ -240,7 +250,7 @@ def start_background_subtitle_sync(ctx, subfile, selected_result=None):
         if not playback_is_current():
             core.logger.debug('Background subtitle fallback cancelled: playback changed before attach')
             return False
-        alternative_file, alternative_text, alternative_result, candidate_name = best
+        alternative_file, alternative_text, alternative_result, candidate_name, _hi = best
         detected_offset_ms = alternative_result['offset_ms']
         offset_ms = offset_to_apply(alternative_result)
         output_file = alternative_file
@@ -415,6 +425,19 @@ def start_background_subtitle_sync(ctx, subfile, selected_result=None):
                 )
                 return
             result = best_embedded_match(eligible_candidates, original_starts)
+            if fallback_match_is_confirmed(result):
+                # One shift can be confirmed by only the largest section of a stepped subtitle
+                # (ad breaks): a per-section fit that explains clearly more cues wins. The
+                # original stays attached and selectable next to the fitted copy.
+                sectioned = find_best_section_offsets(eligible_candidates, original_starts)
+                if sectioned:
+                    core.logger.debug(
+                        'Background subtitle sync: per-section fit beats one shift | one_shift_matches=%s | matched_cues=%s/%s | subtitle=%s' % (
+                            sectioned['one_shift_matches'], sectioned['matched_cues'], sectioned['target_cues'], subfile,
+                        )
+                    )
+                    if try_section_fallback(eligible_candidates, [(subfile, original_text, original_starts, core.os.path.basename(subfile))]):
+                        return
             if not fallback_match_is_confirmed(result):
                 core.logger.debug(
                     'Background subtitle sync found no strong embedded-English timing match | embedded_tracks=%s | embedded_cues=%s | result=%s | subtitle=%s' % (

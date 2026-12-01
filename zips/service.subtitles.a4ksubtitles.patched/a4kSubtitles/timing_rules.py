@@ -7,6 +7,7 @@ timing check (`ai_source_timing.py`). The cue matching itself lives in
 """
 
 import os
+import re
 
 from a4kSubtitles.subtitle_sync import find_best_offset
 
@@ -52,6 +53,53 @@ def fallback_match_rank(result):
     )
 
 
+# A normal (non-SDH/HI) timeline or subtitle wins over a hearing-impaired one when its ordered
+# evidence is nearly as strong: sound descriptions add cues that can create extra chance matches,
+# and a translated HI subtitle carries them into the Dutch text.
+NORMAL_PREFERENCE_MATCH_RATIO = 0.9
+NORMAL_PREFERENCE_EXTRA_RESIDUAL_MS = 25
+
+_HEARING_IMPAIRED_NAME = re.compile(r'(?:^|[ ._\-\[(])(?:hi|sdh)(?:$|[ ._\-\])])', re.I)
+
+
+def normal_is_nearly_as_strong(normal, strongest):
+    return (normal['matched_cues'] >= strongest['matched_cues'] * NORMAL_PREFERENCE_MATCH_RATIO and
+            normal.get('mean_abs_residual_ms', 0) <= strongest.get('mean_abs_residual_ms', 0) + NORMAL_PREFERENCE_EXTRA_RESIDUAL_MS)
+
+
+def is_hearing_impaired_result(result, name=''):
+    """A search result for a hearing-impaired (HI/SDH) subtitle, by its flag or its name."""
+    result = result or {}
+    flag = result.get('impaired')
+    if flag is None:
+        flag = (result.get('action_args') or {}).get('impaired')
+    if isinstance(flag, str):
+        flag = flag.strip().lower() in ('true', '1', 'yes')
+    if flag:
+        return True
+    names = [name, result.get('name') or '', (result.get('action_args') or {}).get('filename') or '']
+    return any(_HEARING_IMPAIRED_NAME.search(value) for value in names if value)
+
+
+def pick_confirmed_candidate(confirmed):
+    """Best of `(item, match_result, hearing_impaired)` candidates that all passed the fixed-offset check.
+
+    The best fit wins, except that a normal subtitle beats a hearing-impaired one when its
+    evidence is nearly as strong (same rule as the reference-track choice). Returns
+    `(chosen, preferred_normal_over)`: the second is the HI candidate it beat, or None.
+    """
+    best = max(confirmed, key=lambda candidate: fallback_match_rank(candidate[1]))
+    if not best[2]:
+        return best, None
+    normal = [candidate for candidate in confirmed if not candidate[2]]
+    if not normal:
+        return best, None
+    best_normal = max(normal, key=lambda candidate: fallback_match_rank(candidate[1]))
+    if normal_is_nearly_as_strong(best_normal[1], best[1]):
+        return best_normal, best
+    return best, None
+
+
 def best_embedded_match(reference_candidates, target_starts):
     """Use non-SDH timing when it is as convincing as the SDH timeline."""
     strongest = find_best_offset(reference_candidates, target_starts)
@@ -67,8 +115,7 @@ def best_embedded_match(reference_candidates, target_starts):
 
     # SDH adds sound descriptions that can create extra chance cue matches.
     # Prefer the normal track when its ordered evidence is nearly as strong.
-    if (normal['matched_cues'] >= strongest['matched_cues'] * 0.9 and
-            normal['mean_abs_residual_ms'] <= strongest['mean_abs_residual_ms'] + 25):
+    if normal_is_nearly_as_strong(normal, strongest):
         return normal
     return strongest
 

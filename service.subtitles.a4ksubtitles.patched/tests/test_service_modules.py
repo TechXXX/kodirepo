@@ -201,3 +201,14 @@ class DownloadSuspendMarkerTest(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class HearingImpairedDetectionTest(unittest.TestCase):
+    def test_flags_and_names(self):
+        from a4kSubtitles.timing_rules import is_hearing_impaired_result
+        self.assertTrue(is_hearing_impaired_result({'name': 'Tracker.2024.S04E04.1080p.WEB.H264-CAKES.Hi'}))
+        self.assertTrue(is_hearing_impaired_result({'name': 'Tracker.2024.S04E04.WEB (SDH)'}))
+        self.assertTrue(is_hearing_impaired_result({'name': 'x', 'impaired': 'true'}))
+        self.assertTrue(is_hearing_impaired_result({'name': 'x', 'action_args': {'impaired': True}}))
+        self.assertFalse(is_hearing_impaired_result({'name': 'Tracker.2024.S04E04.1080p.WEB.H264-CAKES', 'impaired': 'false'}))
+        self.assertFalse(is_hearing_impaired_result({'name': 'The.Chi.S01E01.Hidden.Things'}))
