@@ -9,3 +9,16 @@ For Kodi behavior changes and experiments in this repository, follow these steps
 5. **The owner checks the repo update and tests again.** The owner does this step personally: they check that Kodi on the MacBook updates to the new version from the repo, then test the change again. The agent's work ends after the push. Do not restart Kodi, trigger a repo refresh, or check the update unless the owner asks.
 
 If a step cannot be completed, report that and hold the release.
+
+# Frozen addons
+
+The owner has frozen these addons (2026-12-01). They are listed in `scripts/frozen_addons.json`:
+
+- `skin.arctic.fuse.2.patched`
+- `skin.arctic.horizon.2.patched`
+- `skin.arctic.horizon.2.1`
+- `plugin.video.fenlight.aisearch`
+
+Do not edit their source, bump their version, rebuild their packages under `zips/`, change their `addons.xml` entry, or publish them. This includes repo-wide changes that would otherwise reach every skin or every Fen Light variant (for example an icon or translation sweep): leave the frozen addons out and say so in your report. A full rebuild (`scripts/build_repo.py`) repackages every addon; restore the frozen ones (`git checkout HEAD -- <addon-id> zips/<addon-id>`, then rebuild `addons.xml`) before committing.
+
+`scripts/release_safety_check.py` (the pre-commit and pre-push hooks) rejects any commit or push that changes their files or their `addons.xml` entry. Only the owner can unfreeze an addon, by removing it from `scripts/frozen_addons.json`, or allow one change by explicitly asking for it; the override is `KODIREPO_ALLOW_FROZEN=1`. Never set that override on your own initiative, and never work around the check.

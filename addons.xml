@@ -193,7 +193,7 @@ v0.1.0
             <news>INFO: For latest changes see Changelog within Tools of add-on.</news>
         </extension>
     </addon>
-    <addon id="plugin.video.fenlight.aisearch" name="Fen Light AIsearch" provider-name="DutchTech" version="1.0.11">
+    <addon id="plugin.video.fenlight.aisearch" name="Fen Light AIsearch" provider-name="DutchTech" version="1.0.10">
         <requires>
             <import addon="xbmc.python" version="3.0.0" />
             <import addon="script.module.requests" version="2.19.1" />
@@ -214,10 +214,7 @@ v0.1.0
                 <icon>resources/media/baslite_icon_blue.png</icon>
                 <fanart>resources/media/fenlight_fanart2.jpg</fanart>
             </assets>
-            <news>[v1.0.11]:
-  * New Trakt logo (the current violet Trakt mark) as the Trakt rating icon in Fen Light's own windows.
-
-[v1.0.10]:
+            <news>[v1.0.10]:
   * Add TorBox Web Download cloud support so web-hosted uploads can be scraped, browsed, resolved, and deleted alongside TorBox torrent and usenet cloud items.
 
 [v1.0.9]:
@@ -1763,7 +1760,7 @@ Full release history is now tracked in CHANGELOG.md.
         </news>
         </extension>
     </addon>
-    <addon id="skin.arctic.fuse.2.patched" name="Arctic Fuse 3 Patched" provider-name="DutchTech" version="2.12.11.2">
+    <addon id="skin.arctic.fuse.2.patched" name="Arctic Fuse 3 Patched" provider-name="DutchTech" version="2.12.11.1">
         <requires>
             <import addon="xbmc.gui" version="5.17.0" />
             <import addon="script.skinvariables" version="2.1.28" />
@@ -1796,7 +1793,7 @@ Full release history is now tracked in CHANGELOG.md.
             </assets>
         </extension>
     </addon>
-    <addon id="skin.arctic.horizon.2.1" name="Arctic Horizon 2.1" provider-name="DeFiNiek" version="0.0.2">
+    <addon id="skin.arctic.horizon.2.1" name="Arctic Horizon 2.1" provider-name="DeFiNiek" version="0.0.1">
         <requires>
             <import addon="xbmc.gui" version="5.17.0" />
             <import addon="script.skinshortcuts" version="0.4.0" />
@@ -1823,7 +1820,7 @@ Full release history is now tracked in CHANGELOG.md.
             </assets>
         </extension>
     </addon>
-    <addon id="skin.arctic.horizon.2.patched" name="Arctic Horizon 2 Patched" provider-name="DutchTech" version="0.8.30.14">
+    <addon id="skin.arctic.horizon.2.patched" name="Arctic Horizon 2 Patched" provider-name="DutchTech" version="0.8.30.13">
         <requires>
             <import addon="xbmc.gui" version="5.17.0" />
             <import addon="script.skinshortcuts" version="0.4.0" />

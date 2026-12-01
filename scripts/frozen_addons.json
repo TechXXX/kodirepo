@@ -1,0 +1,9 @@
+{
+  "note": "Owner decision 2026-12-01: these addons are frozen. Do not edit their source, bump their version, rebuild their packages or publish them. scripts/release_safety_check.py rejects any commit or push that changes their files or their addons.xml entry. Only the owner can unfreeze one, by removing it here, or allow a single change with KODIREPO_ALLOW_FROZEN=1 when they explicitly ask for it.",
+  "addons": [
+    "skin.arctic.fuse.2.patched",
+    "skin.arctic.horizon.2.patched",
+    "skin.arctic.horizon.2.1",
+    "plugin.video.fenlight.aisearch"
+  ]
+}

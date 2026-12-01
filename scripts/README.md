@@ -90,6 +90,16 @@ version while retaining the older ZIP.
 
 That is the correct pattern for doc-only or source-tree-only edits.
 
+## Frozen Addons
+
+`frozen_addons.json` lists addons the owner has frozen (see the root
+`AGENTS.md`). `release_safety_check.py` rejects any commit or push that
+changes their source, their `zips/` output or their `addons.xml` entry, unless
+the owner explicitly asked for that change (`KODIREPO_ALLOW_FROZEN=1`). After a
+full rebuild with `build_repo.py`, restore the frozen addons with
+`git checkout HEAD -- <addon-id> zips/<addon-id>` and rebuild `addons.xml`
+before committing.
+
 ## Main-Only Versioning
 
 `DutchTechTestRepo` is retired from the normal workflow. Publish approved
