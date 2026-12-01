@@ -520,6 +520,9 @@ class FenLightPlayer(xbmc_player):
 			if self.current_point >= set_watched or force_watched:
 				if self.media_type == 'movie': watched_function = mark_movie
 				else: watched_function = mark_episode
+				try: logger('Fen Light Patched', 'Player marking watched | media_type=%s | tmdb_id=%s | season=%s | episode=%s | force=%s | point=%s | time=%.0f/%.0f' % (
+					self.media_type, self.tmdb_id, self.season, self.episode, force_watched, self.current_point, float(self.curr_time), float(self.total_time)))
+				except: pass
 				watched_params = {'action': 'mark_as_watched', 'tmdb_id': self.tmdb_id, 'title': self.title, 'year': self.year, 'season': self.season, 'episode': self.episode,
 									'tvdb_id': self.tvdb_id, 'from_playback': 'true'}
 				Thread(target=self.run_media_progress, args=(watched_function, watched_params)).start()

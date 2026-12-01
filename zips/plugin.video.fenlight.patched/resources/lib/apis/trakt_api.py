@@ -355,9 +355,26 @@ def trakt_get_hidden_items(list_type):
 	params = {'path': 'users/hidden/%s', 'path_insert': list_type, 'params': {'limit': 1500, 'type': 'show'}, 'with_auth': True, 'pagination': False}
 	return cache_trakt_object(_process, string, params)
 
+def log_trakt_watched_mark(stage, action, media, media_id, tvdb_id, season, episode, key, result=''):
+	# Diagnostics only: every Trakt history write is logged with what is playing and who asked for it.
+	try:
+		import threading, traceback
+		callers = ' < '.join('%s:%s' % (i.name, i.lineno) for i in reversed(traceback.extract_stack()[:-2][-6:]))
+		try:
+			player = xbmc_player()
+			if player.isPlayingVideo(): playing = 'time=%.0f/%.0f' % (player.getTime(), player.getTotalTime())
+			else: playing = 'not playing'
+		except: playing = 'player unknown'
+		logger('Fen Light Patched', 'Trakt history %s | action=%s | media=%s | id=%s=%s | tvdb=%s | season=%s | episode=%s | fen_playing=%s S%sE%s | %s | thread=%s | caller=%s%s' % (
+			stage, action, media, key, media_id, tvdb_id, season, episode, get_property('fenlight.current_tmdb_id') or '-',
+			get_property('fenlight.current_season') or '-', get_property('fenlight.current_episode') or '-', playing,
+			threading.current_thread().name, callers, (' | %s' % result) if result else ''))
+	except: pass
+
 def trakt_watched_status_mark(action, media, media_id, tvdb_id=0, season=None, episode=None, key='tmdb'):
 	if action == 'mark_as_watched': url, result_key = 'sync/history', 'added'
 	else: url, result_key = 'sync/history/remove', 'deleted'
+	log_trakt_watched_mark('request', action, media, media_id, tvdb_id, season, episode, key)
 	if media == 'movies':
 		success_key = 'movies'
 		data = {'movies': [{'ids': {key: media_id}}]}
@@ -368,6 +385,7 @@ def trakt_watched_status_mark(action, media, media_id, tvdb_id=0, season=None, e
 		else: data = {'shows': [{'ids': {key: media_id}, 'seasons': [{'number': int(season)}]}]}#season
 	result = call_trakt(url, data=data)
 	success = result[result_key][success_key] > 0
+	log_trakt_watched_mark('result', action, media, media_id, tvdb_id, season, episode, key, 'trakt_count=%s | success=%s' % (result[result_key][success_key], success))
 	if not success:
 		if media != 'movies' and tvdb_id != 0 and key != 'tvdb': return trakt_watched_status_mark(action, media, tvdb_id, 0, season, episode, 'tvdb')
 	return success
