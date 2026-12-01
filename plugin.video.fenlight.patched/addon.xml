@@ -1,4 +1,4 @@
-<addon id="plugin.video.fenlight.patched" name="Fen Light Patched" provider-name="DutchTech" version="2.0.157">
+<addon id="plugin.video.fenlight.patched" name="Fen Light Patched" provider-name="DutchTech" version="2.0.158">
     <requires>
         <import addon="xbmc.python" version="3.0.0"/>
         <import addon="script.module.requests" version="2.19.1"/>
@@ -22,7 +22,10 @@
             <icon>resources/media/baslite_icon_blue.png</icon>
             <fanart>resources/media/fenlight_fanart2.jpg</fanart>
         </assets>
-        <news>[v2.0.157]:
+        <news>[v2.0.158]:
+  * New Trakt logo (the current violet Trakt mark) as the Trakt rating icon in Fen Light's own windows.
+
+[v2.0.157]:
   * Shows missing from lists such as In Progress (for example The Gilded Age) after a failed TMDb lookup: a timeout, rate limit or outage is no longer remembered for a day as "show not found". TMDb requests are retried, and only a real "not found" is cached.
 
 [v2.0.156]:
