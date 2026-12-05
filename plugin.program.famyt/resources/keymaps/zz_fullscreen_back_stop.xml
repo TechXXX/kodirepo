@@ -3,6 +3,7 @@
   <fullscreenvideo>
     <keyboard>
       <backspace>Stop</backspace>
+      <browser_back>Stop</browser_back>
     </keyboard>
   </fullscreenvideo>
 </keymap>
