@@ -353,13 +353,13 @@ def kodi_addon_update_mode():
     if xbmc is not None:
         try:
             request = {"jsonrpc": "2.0", "method": "Settings.GetSettingValue",
-                       "params": {"setting": "addons.updatemode"}, "id": 1}
+                       "params": {"setting": "general.addonupdates"}, "id": 1}
             response = json.loads(xbmc.executeJSONRPC(json.dumps(request)))
             mode = response.get("result", {}).get("value")
         except Exception:
             pass
     if isinstance(mode, bool) or str(mode) not in modes:
-        mode = kodi_setting_value("addons.updatemode")
+        mode = kodi_setting_value("general.addonupdates")
     return modes.get(str(mode), "Unknown")
 
 

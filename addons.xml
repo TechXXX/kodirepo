@@ -1488,7 +1488,7 @@ v0.2.3
 - Add a Kodi settings action button to start Google Drive pairing directly from the add-on UI</news>
         </extension>
     </addon>
-    <addon id="service.kodilog.uploader" name="Kodi Log Uploader" version="0.1.14" provider-name="DutchTech">
+    <addon id="service.kodilog.uploader" name="Kodi Log Uploader" version="0.1.15" provider-name="DutchTech">
         <requires>
             <import addon="xbmc.python" version="3.0.0" />
         </requires>
@@ -1506,7 +1506,10 @@ v0.2.3
                 <icon>resources/icon.png</icon>
                 <fanart>resources/fanart.jpg</fanart>
             </assets>
-            <news>v0.1.14
+            <news>v0.1.15
+- Report the real add-on update mode (install automatically, notify only or never). Diagnostics read the wrong Kodi setting and showed "Notify only" for any install set to use any repository.
+
+v0.1.14
 - Check enabled add-ons before reading their details, so missing or disabled optional add-ons no longer log "Unknown addon id" errors.
 
 v0.1.13
