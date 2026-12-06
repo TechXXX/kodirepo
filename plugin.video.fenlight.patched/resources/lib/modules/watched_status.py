@@ -15,6 +15,7 @@ notification, kodi_refresh, tmdb_api_key, mpaa_region = kodi_utils.notification,
 tv_progress_location = settings.tv_progress_location
 progress_db_string, indicators_dict = 'fenlight_hidden_progress_items', {0: 'watched_db', 1: 'trakt_db'}
 finished_show_check = ('Ended', 'Canceled')
+widget_progress_limit = 40
 
 def get_database(watched_indicators=None):
 	return connect_database(indicators_dict[watched_indicators or watched_indicators_function()])
@@ -59,7 +60,7 @@ def make_batch_insert(action, media_type, media_id, season, episode, last_played
 def refresh_container(refresh=True):
 	if refresh: kodi_refresh()
 
-def active_tvshows_information(status_type):
+def active_tvshows_information(status_type, limit=None, skip=()):
 	def _process(item):
 		media_id = item['media_id']
 		meta = metadata.tvshow_meta('tmdb_id', media_id, api_key, mpaa_region_value, get_datetime())
@@ -77,10 +78,21 @@ def active_tvshows_information(status_type):
 	watched_indicators = watched_indicators_function()
 	watched_info = watched_info_tvshow()
 	api_key, mpaa_region_value = tmdb_api_key(), mpaa_region()
-	data = [v for k, v in watched_info.items()]
+	skip = set(str(i) for i in skip)
+	data = [v for k, v in watched_info.items() if not str(k) in skip]
 	progress_location = tv_progress_location()
 	if status_type == 'watched': include_other = progress_location in (0, 2)
 	else: include_other = progress_location in (1, 2)
+	if limit:
+		# A widget only shows a page or two. Check the most recently watched shows in batches and stop as soon as there are
+		# enough matches, instead of looking up the metadata of every show in the watch history (hundreds).
+		data.sort(key=lambda x: x['last_played'] or '', reverse=True)
+		batch_size = 20
+		for start in range(0, len(data), batch_size):
+			threads = list(make_thread_list(_process, data[start:start + batch_size]))
+			[i.join() for i in threads]
+			if len(results) >= limit: break
+		return results
 	threads = list(make_thread_list(_process, data))
 	[i.join() for i in threads]
 	return results
@@ -528,13 +540,17 @@ def get_in_progress_movies(dummy_arg, page_no):
 	else: data = sorted(data, key=lambda x: x['last_played'], reverse=True)
 	return data
 
-def get_in_progress_tvshows(dummy_arg, page_no):
+def get_in_progress_tvshows(dummy_arg, page_no, widget=False):
 	# results = cache_watched_tvshow_status(active_tvshows_information, 'progress')
-	results = active_tvshows_information('progress')
 	hidden_items = get_hidden_progress_items(watched_indicators_function())
+	# A widget (and the next pages opened from it) only needs the most recently watched shows, as deep as the page asked for plus one
+	# page, so the next page link still appears. The full In Progress list opened inside the addon still gets everything.
+	limit = max(widget_progress_limit, (page_no + 1) * max(settings.page_limit(True), settings.page_limit(False))) if widget else None
+	results = active_tvshows_information('progress', limit, hidden_items)
 	results = [i for i in results if not int(i['media_id']) in hidden_items]
 	if lists_sort_order('progress') == 0: results = sort_for_article(results, 'title')
 	else: results = sorted(results, key=lambda x: x['last_played'], reverse=True)
+	if limit: results = results[:limit]
 	return results
 
 def get_in_progress_episodes():

@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 import sys
+from time import time
 from modules import meta_lists
 from modules import kodi_utils, settings
 from modules.metadata import movie_meta, movieset_meta, digital_release_info, content_descriptors
@@ -38,21 +39,24 @@ class Movies:
 		self.params_get = self.params.get
 		self.category_name = self.params_get('category_name', None) or self.params_get('name', None) or 'Movies'
 		self.id_type, self.list, self.action = self.params_get('id_type', 'tmdb_id'), self.params_get('list', []), self.params_get('action', None)
-		self.items, self.new_page, self.total_pages, self.is_external, self.is_home = [], {}, None, external(), home()
+		self.items, self.new_page, self.total_pages, self.is_external, self.is_home = [], {}, None, external(), home() or self.params_get('prefetch_token') is not None
 		self.widget_hide_next_page = self.is_home and widget_hide_next_page()
 		self.widget_hide_watched = self.is_home and widget_hide_watched()
 		self.custom_order = self.params_get('custom_order', 'false') == 'true'
 		self.paginate_start = int(self.params_get('paginate_start', '0'))
+		self.prefetch = self.params_get('prefetch') == 'true'
+		self.fetch_started = time()
 		self.append = self.items.append
 		self.movieset_list_active = False
 		self.collection_search_active = False
 
 	def fetch_list(self):
 		handle = int(sys.argv[1])
+		if not self.prefetch: set_property('fenlight.last_activity', str(time()))
 		try:
 			try: page_no = int(self.params_get('new_page', '1'))
 			except: page_no = self.params_get('new_page')
-			if page_no == 1 and not self.is_external: set_property('fenlight.exit_params', folder_path())
+			if page_no == 1 and not self.is_external and not self.prefetch: set_property('fenlight.exit_params', folder_path())
 			if self.action in personal: var_module, import_function = personal[self.action]
 			else: var_module, import_function = 'apis.%s_api' % self.action.split('_')[0], self.action
 			try: function = manual_function_import(var_module, import_function)
@@ -120,21 +124,70 @@ class Movies:
 					self.params['key_id'] = movie_meta('tmdb_id', self.params_get('key_id'), tmdb_api_key(), mpaa_region(), get_datetime(), get_current_timestamp())['imdb_id']
 				self.id_type = 'imdb_id'
 				self.list = function(self.params_get('key_id'))
+			if self.prefetch: return self.prefetch_metadata()
+			self.build_started = build_started = time()
 			add_items(handle, self.worker())
+			try: slowest = max(self.meta_times)
+			except ValueError: slowest = 0
+			logger('Fen Light Patched', 'Widget "%s" (%s): %d movies, list fetch %.1fs, build %.1fs [settings %.1fs, watched info %.1fs], metadata lookups slowest %.1fs, total %.1fs' % (
+				self.category_name, self.action, len(self.items), build_started - self.fetch_started, time() - build_started,
+				self.timing.get('settings', 0), self.timing.get('watched info', 0), slowest, sum(self.meta_times)))
 			if self.new_page and not self.widget_hide_next_page:
 					self.new_page.update({'mode': 'build_movie_list', 'action': self.action, 'category_name': self.category_name})
 					add_dir(self.new_page, 'Next Page (%s) >>' % self.new_page['new_page'], handle, 'nextpage', nextpage_landscape)
-		except: pass
+		except:
+			if self.prefetch: return self.finish_prefetch()
 		set_content(handle, content_type)
 		set_category(handle, self.category_name)
 		end_directory(handle, cacheToDisc=False if self.is_external else True)
 		if not self.is_external:
 			if self.params_get('refreshed') == 'true': sleep(1000)
 			set_view_mode(view_mode, content_type, self.is_external)
-		
+		self.prefetch_next_page()
+
+	def prefetch_next_page(self):
+		# Rolling prefetch for a next page you opened yourself: load the following page's list and movie metadata in the background.
+		# Home screen widgets are prefetched centrally by the Prefetcher service instead.
+		try:
+			if self.prefetch or self.is_home or not self.new_page or self.widget_hide_next_page: return
+			sleep(3000)
+			if kodi_utils.getCurrentWindowId() != 10025: return
+			params = dict(self.params)
+			params.update(self.new_page)
+			params['prefetch'] = 'true'
+			Movies(params).fetch_list()
+		except: pass
+
+	def prefetch_metadata(self):
+		# Prefetch mode of fetch_list: the list is known now, load the metadata of its movies into the cache and stop.
+		try:
+			from threading import Thread
+			started = time()
+			api_key, region, current_date, current_time = tmdb_api_key(), mpaa_region(), get_datetime(), get_current_timestamp()
+			release_dates = digital_release_indicators_movies()
+			ids = [] if self.collection_search_active or self.movieset_list_active else list(self.list or [])[:40]
+			threads = [Thread(target=movie_meta, args=(self.id_type, i, api_key, region, current_date, current_time, release_dates)) for i in ids]
+			[i.start() for i in threads]
+			[i.join() for i in threads]
+			logger('Fen Light Patched', 'Prefetched page %s of "%s" (%s): %d movies in %.1fs' % (
+				self.params_get('new_page', '1'), self.category_name, self.action, len(ids), time() - started))
+		except: pass
+		self.finish_prefetch()
+
+	def finish_prefetch(self):
+		# Tell the Prefetcher service this request is done, and whether there is a further page.
+		try:
+			token = self.params_get('prefetch_token')
+			if token:
+				set_property('fenlight.prefetch_has_next', 'true' if self.new_page else 'false')
+				set_property('fenlight.prefetch_done', token)
+		except: pass
+
 	def build_movie_content(self, _position, _id):
 		try:
+			meta_started = time()
 			meta = movie_meta(self.id_type, _id, self.tmdb_api_key, self.mpaa_region, self.current_date, self.current_time, self.digital_release_indicators)
+			self.meta_times.append(time() - meta_started)
 			if not meta or 'blank_entry' in meta: return
 			listitem = make_listitem()
 			cm = []
@@ -256,8 +309,12 @@ class Movies:
 		self.digital_release_indicators = digital_release_indicators_movies()
 		self.tmdb_api_key, self.mpaa_region = tmdb_api_key(), mpaa_region()
 		self.watched_title = 'Trakt' if self.watched_indicators == 1 else 'Fen Light Patched'
+		self.timing = {'settings': time() - self.build_started}
+		info_started = time()
 		watched_db = get_database(self.watched_indicators)
 		self.watched_info, self.bookmarks = watched_info_movie(watched_db), get_bookmarks_movie(watched_db)
+		self.timing['watched info'] = time() - info_started
+		self.meta_times = []
 		self.window_command = 'ActivateWindow(Videos,%s,return)' if self.is_external else 'Container.Update(%s)'
 		open_action = media_open_action('movie')
 		self.open_movieset = open_action in (2, 3) and not self.movieset_list_active

@@ -5,10 +5,32 @@ from urllib.parse import parse_qsl
 
 def sys_exit_check(): return external()
 
+def prefetch_batch(params):
+	# Used by the Prefetcher service: warm the cache of several widgets (page 1 and, when there is one, page 2) in this one process,
+	# so Kodi does not have to start a new add-on process for every page.
+	import json
+	from modules.kodi_utils import set_property, clear_property, get_property
+	from modules.settings import page_limit
+	token = params.get('prefetch_token', '')
+	try:
+		from indexers.movies import Movies
+		from indexers.tvshows import TVShows
+		for number, item in enumerate(json.loads(params.get('queue', '[]'))):
+			builder = Movies if item.get('mode') == 'build_movie_list' else TVShows
+			for page in (1, 2):
+				request = dict(item, prefetch='true', prefetch_token='%s.%d.%d' % (token, number, page))
+				if page > 1: request.update({'new_page': str(page), 'paginate_start': str(page_limit(True))})
+				clear_property('fenlight.prefetch_has_next')
+				try: builder(request).fetch_list()
+				except: break
+				if get_property('fenlight.prefetch_has_next') != 'true': break
+	finally: set_property('fenlight.prefetch_done', token)
+
 def routing(sys):
 	params = dict(parse_qsl(sys.argv[2][1:], keep_blank_values=True))
 	_get = params.get
 	mode = _get('mode', 'navigator.main')
+	if mode == 'prefetch_batch': return prefetch_batch(params)
 	if 'navigator.' in mode:
 		from indexers.navigator import Navigator
 		return exec('Navigator(params).%s()' % mode.split('.')[1])

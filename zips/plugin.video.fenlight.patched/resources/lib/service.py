@@ -267,6 +267,116 @@ class WidgetRefresher:
 		if self.offset: self.next_refresh = _time + (self.offset*60)
 		else: self.next_refresh = None
 
+class Prefetcher:
+	# Warms the cache for the home screen widgets (TV Shows) and the Movies hub widgets, so opening them or their next page is instant.
+	# Order: TV trending, TV in progress, movies trending, movies in progress, then the other widgets of the section that has focus,
+	# then the other widgets of the other section. Every widget gets its first page and, when there is one, its second page.
+	first_delay, repeat_delay, request_timeout = 40, 3300, 180
+	sections = (('TV Shows', 'skinvariables-shortcut-homewidgets.json', 10000, 'build_tvshow_list', ('trakt_tv_trending', 'in_progress_tvshows')),
+				('Movies', 'skinvariables-shortcut-1102widgets.json', 1102, 'build_movie_list', ('trakt_movies_trending', 'in_progress_movies')))
+
+	def run(self):
+		logger('Fen Light Patched', 'Prefetcher Service Starting')
+		self.monitor, self.player, self.window = xbmc.Monitor(), xbmc.Player(), xbmcgui.Window(10000)
+		self.counter = 0
+		if self.monitor.waitForAbort(self.first_delay): return
+		while not self.monitor.abortRequested():
+			try: self.run_pass()
+			except Exception as e: logger('Fen Light Patched', 'Prefetcher pass failed: %s' % str(e))
+			if self.monitor.waitForAbort(self.repeat_delay): break
+		return logger('Fen Light Patched', 'Prefetcher Service Finished')
+
+	def load_widgets(self, node_file, mode):
+		import os
+		from urllib.parse import urlparse, parse_qsl
+		import xbmcvfs
+		path = xbmcvfs.translatePath('special://profile/addon_data/script.skinvariables/nodes/%s/%s' % (xbmc.getSkinDir(), node_file))
+		if not os.path.exists(path): return []
+		with open(path, 'r', encoding='utf-8') as f: data = json.load(f)
+		widgets = []
+		for item in data if isinstance(data, list) else []:
+			try:
+				if item.get('disabled') or not item.get('path'): continue
+				url = urlparse(item['path'])
+				if url.scheme != 'plugin' or url.netloc != 'plugin.video.fenlight.patched': continue
+				params = dict(parse_qsl(url.query))
+				if params.get('mode') != mode or not params.get('action'): continue
+				widgets.append((item.get('label') or params.get('name') or params['action'], params))
+			except: pass
+		return widgets
+
+	def build_queue(self):
+		try: current = xbmcgui.getCurrentWindowId()
+		except: current = 10000
+		loaded = []
+		for name, node_file, window_id, mode, priority_actions in self.sections:
+			try: loaded.append((name, window_id, priority_actions, self.load_widgets(node_file, mode)))
+			except Exception as e: logger('Fen Light Patched', 'Prefetcher could not read %s widgets: %s' % (name, str(e)))
+		queue, seen = [], set()
+		def add(widget_name, params):
+			key = tuple(sorted(params.items()))
+			if key in seen: return
+			seen.add(key)
+			queue.append((widget_name, params))
+		# 1. The two priority widgets of each section, TV Shows before Movies
+		for _, _, priority_actions, widgets in loaded:
+			for action in priority_actions:
+				for widget_name, params in widgets:
+					if params['action'] == action: add(widget_name, params)
+		priority_count = len(queue)
+		# 2. Everything else: the focused section first (Movies when its hub is open, TV Shows otherwise), then the other one
+		for _, window_id, _, widgets in sorted(loaded, key=lambda i: 0 if i[1] == current else 1):
+			for widget_name, params in widgets: add(widget_name, params)
+		return queue, priority_count
+
+	def busy(self):
+		return self.player.isPlayingVideo() or self.window.getProperty(pause_services_prop) == 'true'
+
+	def run_pass(self):
+		from time import time
+		queue, priority_count = self.build_queue()
+		if not queue: return
+		started = time()
+		logger('Fen Light Patched', 'Prefetcher pass starting: %d widgets' % len(queue))
+		# Small batches keep the pass responsive to playback and shutdown, and each batch is a single add-on process.
+		priority, rest = queue[:priority_count], queue[priority_count:]
+		batches = [priority[i:i + 2] for i in range(0, len(priority), 2)] + [rest[i:i + 4] for i in range(0, len(rest), 4)]
+		for batch in batches:
+			while self.busy():
+				if self.monitor.waitForAbort(10): return
+			if self.monitor.abortRequested(): return
+			if not self.wait_for_quiet(): return
+			if not self.run_batch(batch): return
+		logger('Fen Light Patched', 'Prefetcher pass finished: %d widgets in %.1fs' % (len(queue), time() - started))
+
+	def wait_for_quiet(self):
+		# Browsing comes first: while widgets are being built for you (a widget started in the last 8 seconds), hold the prefetch back.
+		from time import time
+		waited = 0
+		while waited < 60:
+			try: last_activity = float(self.window.getProperty('fenlight.last_activity') or 0)
+			except ValueError: last_activity = 0
+			if time() - last_activity > 8: return True
+			if self.monitor.waitForAbort(1): return False
+			waited += 1
+		return True
+
+	def run_batch(self, batch):
+		from urllib.parse import urlencode
+		self.counter += 1
+		token = str(self.counter)
+		self.window.clearProperty('fenlight.prefetch_done')
+		request = {'mode': 'prefetch_batch', 'prefetch_token': token, 'queue': json.dumps([params for _, params in batch])}
+		xbmc.executebuiltin('RunPlugin(plugin://plugin.video.fenlight.patched/?%s)' % urlencode(request))
+		waited = 0.0
+		while self.window.getProperty('fenlight.prefetch_done') != token:
+			if self.monitor.waitForAbort(0.1): return False
+			waited += 0.1
+			if waited > self.request_timeout:
+				logger('Fen Light Patched', 'Prefetcher gave up on batch "%s" after %ds' % (', '.join(i[0] for i in batch), self.request_timeout))
+				return True
+		return True
+
 class AutoStart:
 	def run(self):
 		logger('Fen Light Patched', 'AutoStart Service Starting')
@@ -290,6 +400,7 @@ class FenLightMonitor(xbmc.Monitor):
 		Thread(target=CustomFonts().run).start()
 		Thread(target=TraktMonitor().run).start()
 		Thread(target=WidgetRefresher().run).start()
+		Thread(target=Prefetcher().run).start()
 		AutoStart().run()
 
 	def onNotification(self, sender, method, data):

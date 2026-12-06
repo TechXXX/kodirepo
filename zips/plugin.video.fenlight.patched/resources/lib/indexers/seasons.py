@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 import sys
+from time import time
 from modules import kodi_utils, settings
 from modules.metadata import tvshow_meta, content_descriptors
 from modules.utils import get_datetime, adjust_premiered_date, make_thread_list
@@ -22,22 +23,38 @@ def _focus_continue_episode(params, tmdb_id, season_data):
 		season_index = next(i for i, item in enumerate(season_data) if item['season_number'] == target_season)
 	except (KeyError, TypeError, ValueError, StopIteration): return
 	if target_episode < 1: return
-	for _ in range(80):
+	# An airing show's newest season is often not cached, so the episode list can need a TMDb call and
+	# take well over 8 seconds. Wait up to a minute for it instead of silently giving up on Season N.
+	label = 'S%02dE%02d of %s' % (target_season, target_episode, tmdb_id)
+	path_check = 'tmdb_id=%s' % tmdb_id
+	started = time()
+	def _on_this_show():
 		path = kodi_utils.get_infolabel('Container.FolderPath')
-		if ('mode=build_season_list' in path and 'tmdb_id=%s' % tmdb_id in path
-				and kodi_utils.get_visibility('Control.IsVisible(521)')
+		return 'mode=build_season_list' in path and path_check in path
+	for _ in range(150):
+		if (_on_this_show() and kodi_utils.get_visibility('Control.IsVisible(521)')
 				and kodi_utils.get_infolabel('Container(521).NumItems')):
 			kodi_utils.execute_builtin('SetFocus(521,%d,absolute)' % season_index)
 			break
 		kodi_utils.sleep(100)
-	else: return
-	for _ in range(80):
+	else: return kodi_utils.logger('Fen Light Patched', 'Focus %s: season list never appeared' % label)
+	seasons_ready = time() - started
+	episode_index = target_episode - 1
+	for _ in range(600):
+		if not _on_this_show(): return kodi_utils.logger('Fen Light Patched', 'Focus %s: left the show before the episodes loaded' % label)
 		if kodi_utils.get_infolabel('Container(521).ListItem.Season') == str(target_season):
-			episode_index = target_episode - 1
-			if kodi_utils.get_infolabel('Container(531).ListItemAbsolute(%d).Episode' % episode_index) == str(target_episode):
-				kodi_utils.execute_builtin('SetFocus(531,%d,absolute)' % episode_index)
-				return
+			# The usual position first, then a scan in case missing or hidden episodes shifted the list.
+			candidates = [episode_index]
+			try: candidates += [i for i in range(int(kodi_utils.get_infolabel('Container(531).NumItems') or 0) + 1) if i != episode_index]
+			except ValueError: pass
+			for index in candidates:
+				item = 'Container(531).ListItemAbsolute(%d).' % index
+				if (kodi_utils.get_infolabel(item + 'Episode') == str(target_episode)
+						and kodi_utils.get_infolabel(item + 'Season') == str(target_season)):
+					kodi_utils.execute_builtin('SetFocus(531,%d,absolute)' % index)
+					return kodi_utils.logger('Fen Light Patched', 'Focus %s: season list %.1fs, episode list %.1fs more' % (label, seasons_ready, time() - started - seasons_ready))
 		kodi_utils.sleep(100)
+	kodi_utils.logger('Fen Light Patched', 'Focus %s: episode never appeared after %.0fs' % (label, time() - started))
 
 def build_season_list(params):
 	def _process():
@@ -108,6 +125,7 @@ def build_season_list(params):
 				add_context_menu_items(listitem, cm, True)
 				yield (url_params, listitem, True)
 			except: pass
+	build_started = time()
 	handle, is_external, is_home, category_name = int(sys.argv[1]), external(), home(), 'Season'
 	watched_indicators, adjust_hours, hide_watched = watched_indicators_info(), date_offset_info(), is_home and widget_hide_watched()
 	current_date = get_datetime()
@@ -142,6 +160,7 @@ def build_season_list(params):
 	set_category(handle, category_name)
 	end_directory(handle, cacheToDisc=False if is_external else True)
 	set_view_mode(view_mode, content_type, is_external)
+	kodi_utils.logger('Fen Light Patched', 'Season list for %s built in %.1fs' % (show_title, time() - build_started))
 	_focus_continue_episode(focus_params, tmdb_id, season_data)
 
 def single_seasons(seasons_list):

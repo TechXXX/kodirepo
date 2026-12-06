@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 import sys
+from time import time
 from modules import meta_lists
 from modules import kodi_utils, settings
 from modules.metadata import tvshow_meta, content_descriptors
@@ -37,22 +38,26 @@ class TVShows:
 		self.params_get = self.params.get
 		self.category_name = self.params_get('category_name', None) or self.params_get('name', None) or 'TV Shows'
 		self.id_type, self.list, self.action = self.params_get('id_type', 'tmdb_id'), self.params_get('list', []), self.params_get('action', None)
-		self.items, self.new_page, self.total_pages, self.is_external, self.is_home = [], {}, None, external(), home()
+		self.items, self.new_page, self.total_pages, self.is_external, self.is_home = [], {}, None, external(), home() or self.params_get('prefetch_token') is not None
 		self.widget_hide_next_page = self.is_home and widget_hide_next_page()
 		self.widget_hide_watched = self.is_home and widget_hide_watched()
 		self.custom_order = self.params_get('custom_order', 'false') == 'true'
 		self.paginate_start = int(self.params_get('paginate_start', '0'))
+		self.prefetch = self.params_get('prefetch') == 'true'
 		self.append = self.items.append
+		self.warm_targets = {}
+		self.meta_times, self.fetch_started, self.worker_started, self.worker_done = [], time(), None, None
 		try: self.is_anime = '_anime_' in self.action
 		except: self.is_anime = False
 	
 	def fetch_list(self):
 		handle = int(sys.argv[1])
+		if not self.prefetch: set_property('fenlight.last_activity', str(time()))
 		try:
 			is_random = self.params_get('random', 'false') == 'true'
 			try: page_no = int(self.params_get('new_page', '1'))
 			except: page_no = self.params_get('new_page')
-			if page_no == 1 and not self.is_external:
+			if page_no == 1 and not self.is_external and not self.prefetch:
 				folderpath = folder_path()
 				if not any([x in folderpath for x in internal_nav_check]): set_property('fenlight.exit_params', folderpath)
 			if self.action in personal: var_module, import_function = personal[self.action]
@@ -70,7 +75,8 @@ class TVShows:
 				self.list = [i['id'] for i in data['results']]
 				if not is_random and data['total_pages'] > page_no: self.new_page = {'new_page': string(page_no + 1), 'key_id': key_id}
 			elif self.action in personal:
-				data = function('anime' if self.is_anime else 'tvshow', page_no)
+				if self.action == 'in_progress_tvshows': data = function('tvshow', page_no, self.is_home or self.paginate_start > 0 or self.prefetch)
+				else: data = function('anime' if self.is_anime else 'tvshow', page_no)
 				data, total_pages = self.paginate_list(data, page_no)
 				self.list = [i['media_id'] for i in data]
 				if total_pages > 2: self.total_pages = total_pages
@@ -117,21 +123,110 @@ class TVShows:
 					self.params['key_id'] = tvshow_meta('tmdb_id', self.params_get('key_id'), tmdb_api_key(), mpaa_region(), get_datetime(), get_current_timestamp())['imdb_id']
 				self.id_type = 'imdb_id'
 				self.list = function(self.params_get('key_id'))
+			if self.prefetch: return self.prefetch_metadata()
 			add_items(handle, self.worker())
 			if self.new_page and not self.widget_hide_next_page:
 						self.new_page.update({'mode': 'build_tvshow_list', 'action': self.action, 'category_name': self.category_name})
 						add_dir(self.new_page, 'Next Page (%s) >>' % self.new_page['new_page'], handle, 'nextpage', nextpage_landscape)
-		except: pass
+		except:
+			if self.prefetch: return self.finish_prefetch()
 		set_content(handle, content_type)
 		set_category(handle, self.category_name)
 		end_directory(handle, cacheToDisc=False if self.is_external else True)
 		if not self.is_external:
 			if self.params_get('refreshed') == 'true': sleep(1000)
 			set_view_mode(view_mode, content_type, self.is_external)
+		self.log_build_timing()
+		self.prefetch_next_page()
+		self.warm_season_cache()
+
+	def focus_ids(self):
+		# TMDb ids of the shows in this list, or None when they are not all known yet (then the whole history is scanned, as before).
+		try:
+			if self.id_type == 'tmdb_id': ids = [string(i) for i in self.list]
+			elif self.id_type == 'trakt_dict':
+				ids = [string(i.get('tmdb')) for i in self.list]
+				if any(i in ('None', '') for i in ids): return None
+			else: return None
+			return ids if len(ids) <= 500 else None
+		except: return None
+
+	def prefetch_next_page(self):
+		# Rolling prefetch: once this page is on screen, fetch the next page's list and the metadata of its shows in the background.
+		# Opening that page then triggers the prefetch of the one after it, so "Next Page" is always ready.
+		try:
+			# Home screen widgets are prefetched centrally by the Prefetcher service (in priority order), not by each widget itself.
+			if self.prefetch or self.is_home or not self.new_page or self.widget_hide_next_page: return
+			# Home screen widgets all build at once (startup, hourly refresh): wait until the first pages of all of them are done.
+			# A next page you opened yourself prefetches the following one quickly.
+			sleep(3000)
+			if kodi_utils.getCurrentWindowId() != 10025: return
+			params = dict(self.params)
+			params.update(self.new_page)
+			params['prefetch'] = 'true'
+			TVShows(params).fetch_list()
+		except: pass
+
+	def prefetch_metadata(self):
+		# Prefetch mode of fetch_list: the list of the next page is known now, load the metadata of its shows into the cache and stop.
+		try:
+			from threading import Thread
+			started = time()
+			api_key, region, current_date, current_time = tmdb_api_key(), mpaa_region(), get_datetime(), get_current_timestamp()
+			ids = list(self.list or [])[:40]
+			threads = [Thread(target=tvshow_meta, args=(self.id_type, i, api_key, region, current_date, current_time)) for i in ids]
+			[i.start() for i in threads]
+			[i.join() for i in threads]
+			kodi_utils.logger('Fen Light Patched', 'Prefetched page %s of "%s" (%s): %d shows in %.1fs' % (
+				self.params_get('new_page', '1'), self.category_name, self.action, len(ids), time() - started))
+		except: pass
+		self.finish_prefetch()
+
+	def finish_prefetch(self):
+		# Tell the Prefetcher service this request is done, and whether there is a further page.
+		try:
+			token = self.params_get('prefetch_token')
+			if token:
+				set_property('fenlight.prefetch_has_next', 'true' if self.new_page else 'false')
+				set_property('fenlight.prefetch_done', token)
+		except: pass
+
+	def log_build_timing(self):
+		# Where a widget's load time goes: fetching the list, then per-show metadata (slow lookups are cache misses fetched from TMDb).
+		try:
+			if not self.worker_started: return
+			slow = [i for i in self.meta_times if i > 0.3]
+			kodi_utils.logger('Fen Light Patched', 'Widget "%s" (%s): %d shows, list fetch %.1fs, build %.1fs [settings %.1fs, watched info %.1fs, focus queries %.1fs], %d slow metadata lookups (%.1fs slowest)' % (
+				self.category_name, self.action, len(self.meta_times), self.worker_started - self.fetch_started,
+				(self.worker_done or time()) - self.worker_started, self.settings_done - self.worker_started,
+				self.watched_info_done - self.settings_done, self.setup_done - self.watched_info_done, len(slow), max(self.meta_times or [0])))
+		except: pass
+
+	def warm_season_cache(self):
+		# The list is already on screen. Fetch the episode data of the season each show will open on, so that opening
+		# a show (and focusing its next episode) hits the cache instead of waiting on TMDb. Cached seasons cost nothing.
+		try:
+			from threading import Thread
+			from time import time
+			from modules.metadata import episodes_meta
+			def _warm(season, meta):
+				try:
+					started = time()
+					episodes_meta(season, meta)
+					taken = time() - started
+					if taken > 0.5: kodi_utils.logger('Fen Light Patched', 'Warmed season %s of %s in %.1fs' % (season, meta.get('title'), taken))
+				except: pass
+			targets = list(self.warm_targets.values())[:8]
+			threads = [Thread(target=_warm, args=target) for target in targets]
+			[i.start() for i in threads]
+			[i.join() for i in threads]
+		except: pass
 
 	def build_tvshow_content(self, _position, _id):
 		try:
+			meta_started = time()
 			meta = tvshow_meta(self.id_type, _id, self.tmdb_api_key, self.mpaa_region, self.current_date, self.current_time)
+			self.meta_times.append(time() - meta_started)
 			if not meta or 'blank_entry' in meta: return
 			cm = []
 			cm_append = cm.append
@@ -166,12 +261,17 @@ class TVShows:
 			if watched_target and (not focus_target or watched_target >= focus_target):
 				watched = watched_info_episode(tmdb_id, self.focus_db)
 				focus_season, focus_episode = get_next(*watched_target, watched, meta_get('season_data'), settings.nextep_method())
+				# Nothing newer to watch (caught up, or the "next" season/episode does not exist yet): land on the last played episode.
+				try: next_exists = next(i['episode_count'] for i in meta_get('season_data') if i['season_number'] == focus_season) >= focus_episode
+				except (StopIteration, TypeError): next_exists = False
+				if not next_exists: focus_season, focus_episode = watched_target
 			elif focus_target: focus_season, focus_episode = focus_target
 			elif total_seasons == 1 and total_aired_eps and not total_watched: focus_season, focus_episode = 1, 1
 			else: focus_season, focus_episode = None, None
 			if focus_season and focus_episode:
 				url_params = build_url({'mode': 'build_season_list', 'tmdb_id': tmdb_id,
 						'focus_season': focus_season, 'focus_episode': focus_episode})
+			if focus_season and focus_episode and (watched_target or focus_target): self.warm_targets[media_id] = (focus_season, meta)
 			browse_params = url_params
 			if self.open_extras:
 				cm_append(('[B]Browse[/B]', container_update % url_params))
@@ -222,23 +322,30 @@ class TVShows:
 		except: pass
 
 	def worker(self):
+		self.worker_started = time()
 		self.current_date, self.current_time = get_datetime(), get_current_timestamp()
 		self.tmdb_api_key, self.mpaa_region = tmdb_api_key(), mpaa_region()
 		self.all_episodes, self.open_extras = default_all_episodes(), media_open_action('tvshow') == 1
 		self.is_folder = False if self.open_extras else True
 		self.watched_indicators = watched_indicators()
 		self.watched_title = 'Trakt' if self.watched_indicators == 1 else 'Fen Light Patched'
+		self.settings_done = time()
 		self.watched_info = watched_info_tvshow(get_database(self.watched_indicators))
+		self.watched_info_done = time()
 		self.continue_focus, self.last_watched_episodes = {}, {}
 		self.focus_db = get_database(self.watched_indicators)
+		# Only the shows on this page matter. Scanning the whole watch history takes seconds on the Shield, once per widget, all at the same moment.
+		focus_ids = self.focus_ids()
+		id_filter, id_args = (' AND media_id IN (%s)' % ','.join('?' * len(focus_ids)), tuple(focus_ids)) if focus_ids is not None else ('', ())
 		for media_id, season, episode in self.focus_db.execute(
-			"SELECT media_id, season, episode FROM progress WHERE db_type = ? AND CAST(resume_point AS REAL) > 0 AND typeof(season) = 'integer' AND typeof(episode) = 'integer' ORDER BY last_played DESC", ('episode',)).fetchall():
+			"SELECT media_id, season, episode FROM progress WHERE db_type = ? AND CAST(resume_point AS REAL) > 0 AND typeof(season) = 'integer' AND typeof(episode) = 'integer'" + id_filter + " ORDER BY last_played DESC", ('episode',) + id_args).fetchall():
 			self.continue_focus.setdefault(string(media_id), (int(season), int(episode)))
 		for media_id, season, episode in self.focus_db.execute(
-			"SELECT media_id, season, episode FROM watched WHERE db_type = ? AND typeof(season) = 'integer' AND typeof(episode) = 'integer' ORDER BY season DESC, episode DESC", ('episode',)).fetchall():
+			"SELECT media_id, season, episode FROM watched WHERE db_type = ? AND typeof(season) = 'integer' AND typeof(episode) = 'integer'" + id_filter + " ORDER BY season DESC, episode DESC", ('episode',) + id_args).fetchall():
 			media_id = string(media_id)
 			if media_id in self.last_watched_episodes: continue
 			self.last_watched_episodes[media_id] = (int(season), int(episode))
+		self.setup_done = time()
 		self.window_command = 'ActivateWindow(Videos,%s,return)' if self.is_external else 'Container.Update(%s)'
 		if self.custom_order:
 			threads = list(make_thread_list_multi_arg(self.build_tvshow_content, self.list))
@@ -248,6 +355,7 @@ class TVShows:
 			[i.join() for i in threads]
 			self.items.sort(key=lambda k: k[1])
 			self.items = [i[0] for i in self.items]
+		self.worker_done = time()
 		return self.items
 
 	def paginate_list(self, data, page_no):
