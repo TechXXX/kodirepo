@@ -377,6 +377,33 @@ class Prefetcher:
 				return True
 		return True
 
+class DatabaseGuard:
+	# Checks the add-on databases, rebuilds damaged caches, backs up the data databases once a day and restores a damaged one.
+	first_delay, repeat_delay = 25, 6 * 3600
+
+	def run(self):
+		logger('Fen Light Patched', 'DatabaseGuard Service Starting')
+		monitor = xbmc.Monitor()
+		if monitor.waitForAbort(self.first_delay): return
+		first = True
+		while not monitor.abortRequested():
+			try: self.run_pass(monitor, first)
+			except Exception as e: logger('Fen Light Patched', 'DatabaseGuard pass failed: %s' % str(e))
+			first = False
+			if monitor.waitForAbort(self.repeat_delay): break
+		return logger('Fen Light Patched', 'DatabaseGuard Service Finished')
+
+	def run_pass(self, monitor, first):
+		import os, xbmcvfs
+		from time import time
+		from caches import base_cache, database_guard
+		started = time()
+		backups_dir = os.path.join(xbmcvfs.translatePath(base_cache.userdata_path), 'database_backups')
+		def notify(message): xbmcgui.Dialog().notification('Fen Light Patched', message, xbmcgui.NOTIFICATION_WARNING, 6000)
+		repaired = database_guard.run_pass(base_cache.database_locations, backups_dir, monitor.waitForAbort,
+										lambda message: logger('Fen Light Patched', message), notify, base_cache.make_database, repair=first)
+		logger('Fen Light Patched', 'DatabaseGuard pass finished in %.1fs%s' % (time() - started, ', repaired %s' % ', '.join(repaired) if repaired else ''))
+
 class AutoStart:
 	def run(self):
 		logger('Fen Light Patched', 'AutoStart Service Starting')
@@ -401,6 +428,7 @@ class FenLightMonitor(xbmc.Monitor):
 		Thread(target=TraktMonitor().run).start()
 		Thread(target=WidgetRefresher().run).start()
 		Thread(target=Prefetcher().run).start()
+		Thread(target=DatabaseGuard().run).start()
 		AutoStart().run()
 
 	def onNotification(self, sender, method, data):

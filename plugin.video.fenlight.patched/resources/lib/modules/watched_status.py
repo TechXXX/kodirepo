@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
+import json, os
 from datetime import datetime
+from time import time
 from threading import Thread
 from apis.trakt_api import trakt_watched_status_mark, trakt_official_status, trakt_progress, trakt_get_hidden_items
 from caches.base_cache import connect_database, database, get_timestamp
@@ -19,6 +21,30 @@ widget_progress_limit = 40
 
 def get_database(watched_indicators=None):
 	return connect_database(indicators_dict[watched_indicators or watched_indicators_function()])
+
+watched_cache_ttl = 60
+
+def cached_watched_query(name, watched_db, query):
+	# Widgets are built several at a time, each in its own add-on process, and each used to read the same watched tables from the
+	# database again. The rows are kept in a Kodi window property instead and reused for as long as the database file is unchanged
+	# (same modification time and size), and for at most a minute.
+	signature = None
+	try:
+		path = watched_db.execute('PRAGMA database_list').fetchone()[2]
+		stat = os.stat(path)
+		signature = [path, stat.st_mtime_ns, stat.st_size]
+	except: pass
+	prop = 'fenlight.watched_cache.%s' % name
+	if signature:
+		try:
+			cached = json.loads(kodi_utils.get_property(prop) or 'null')
+			if cached and cached['signature'] == signature and time() - cached['stored'] < watched_cache_ttl: return cached['rows']
+		except: pass
+	rows = [list(i) for i in query()]
+	if signature:
+		try: kodi_utils.set_property(prop, json.dumps({'signature': signature, 'stored': time(), 'rows': rows}))
+		except: pass
+	return rows
 
 # def cache_watched_tvshow_status(function, status_type, watched_indicators=None):
 # 	watched_indicators = watched_indicators or watched_indicators_function()
@@ -100,7 +126,7 @@ def active_tvshows_information(status_type, limit=None, skip=()):
 def watched_info_movie(watched_db=None):
 	if not watched_db: watched_db = get_database()
 	try:
-		watched_info = watched_db.execute('SELECT media_id, title, last_played FROM watched WHERE db_type = ?', ('movie',)).fetchall()
+		watched_info = cached_watched_query('movie_watched', watched_db, lambda: watched_db.execute('SELECT media_id, title, last_played FROM watched WHERE db_type = ?', ('movie',)).fetchall())
 		return dict([(i[0], {'media_id': i[0], 'title': i[1], 'last_played': i[2]}) for i in watched_info])
 	except: return {}
 
@@ -114,7 +140,7 @@ def get_watched_status_movie(watched_info, media_id):
 def get_bookmarks_movie(watched_db=None):
 	if not watched_db: watched_db = get_database()
 	try:
-		info = watched_db.execute('SELECT media_id, resume_point, curr_time, resume_id FROM progress WHERE db_type = ?', ('movie',)).fetchall()
+		info = cached_watched_query('movie_progress', watched_db, lambda: watched_db.execute('SELECT media_id, resume_point, curr_time, resume_id FROM progress WHERE db_type = ?', ('movie',)).fetchall())
 		info = dict([(i[0], {'media_id': i[0], 'resume_point': i[1], 'curr_time': i[2], 'resume_id': i[3]}) for i in info])
 	except: info = {}
 	return info
@@ -127,8 +153,8 @@ def get_progress_status_movie(progress_info, media_id):
 def watched_info_tvshow(watched_db=None):
 	if not watched_db: watched_db = get_database()
 	try:
-		data = watched_db.execute('SELECT media_id, season, episode, title, MAX(last_played), COUNT(*) AS COUNTER FROM watched WHERE db_type = ? GROUP BY media_id',
-								('episode',)).fetchall()
+		data = cached_watched_query('tvshow_watched', watched_db, lambda: watched_db.execute('SELECT media_id, season, episode, title, MAX(last_played), COUNT(*) AS COUNTER FROM watched WHERE db_type = ? GROUP BY media_id',
+								('episode',)).fetchall())
 		return dict([(i[0], {'media_id': i[0], 'season': i[1], 'episode': i[2], 'title': i[3], 'last_played': i[4], 'total_played': i[5]}) for i in data])
 	except: return {}
 
