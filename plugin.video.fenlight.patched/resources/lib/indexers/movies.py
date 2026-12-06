@@ -2,7 +2,7 @@
 import sys
 from time import time
 from modules import meta_lists
-from modules import kodi_utils, settings
+from modules import kodi_utils, settings, startup_gate
 from modules.metadata import movie_meta, movieset_meta, digital_release_info, content_descriptors
 from modules.utils import manual_function_import, get_datetime, make_thread_list_enumerate, make_thread_list_multi_arg, get_current_timestamp, paginate_list, jsondate_to_datetime
 from modules.watched_status import get_database, watched_info_movie, get_watched_status_movie, get_bookmarks_movie, get_progress_status_movie
@@ -143,6 +143,7 @@ class Movies:
 		if not self.is_external:
 			if self.params_get('refreshed') == 'true': sleep(1000)
 			set_view_mode(view_mode, content_type, self.is_external)
+		startup_gate.mark_ready(self.action)
 		self.prefetch_next_page()
 
 	def prefetch_next_page(self):

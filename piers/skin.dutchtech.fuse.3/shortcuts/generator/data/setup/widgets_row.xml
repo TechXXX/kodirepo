@@ -160,6 +160,28 @@
             <value>False</value>
         </rule>
     </rules>
+    <rules name="widget_gate">
+        <rule>
+            <condition>{item_path}&lt;&lt;action=trakt_tv_trending</condition>
+            <value></value>
+        </rule>
+        <rule>
+            <condition>{item_path}&lt;&lt;action=in_progress_tvshows</condition>
+            <value></value>
+        </rule>
+        <rule>
+            <condition>{item_path}&lt;&lt;action=trakt_movies_trending</condition>
+            <value></value>
+        </rule>
+        <rule>
+            <condition>{item_path}&lt;&lt;action=in_progress_movies</condition>
+            <value></value>
+        </rule>
+        <rule>
+            <condition>True</condition>
+            <value>WidgetGate</value>
+        </rule>
+    </rules>
     <rules name="widget_isautoscroll">
         <rule>
             <condition>{item_widget_autoscroll}==True</condition>

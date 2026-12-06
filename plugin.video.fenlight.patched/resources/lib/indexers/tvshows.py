@@ -2,7 +2,7 @@
 import sys
 from time import time
 from modules import meta_lists
-from modules import kodi_utils, settings
+from modules import kodi_utils, settings, startup_gate
 from modules.metadata import tvshow_meta, content_descriptors
 from modules.utils import manual_function_import, get_datetime, make_thread_list_enumerate, make_thread_list_multi_arg, get_current_timestamp, paginate_list
 from modules.watched_status import get_database, watched_info_tvshow, watched_info_episode, get_watched_status_tvshow, get_progress_status_tvshow, get_next
@@ -136,6 +136,7 @@ class TVShows:
 		if not self.is_external:
 			if self.params_get('refreshed') == 'true': sleep(1000)
 			set_view_mode(view_mode, content_type, self.is_external)
+		startup_gate.mark_ready(self.action)
 		self.log_build_timing()
 		self.prefetch_next_page()
 		self.warm_season_cache()

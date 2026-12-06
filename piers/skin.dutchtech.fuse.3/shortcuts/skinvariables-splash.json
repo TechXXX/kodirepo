@@ -42,7 +42,7 @@
                 [
                     {
                         "rules": ["!String.IsEmpty(Skin.String(HomeSwitcher.1102.Toggle))"],
-                        "value": ["ActivateWindow(1102)", "sleep=0.3"]
+                        "value": ["ActivateWindow(1102)", "sleep=0.5", "route=run_executebuiltin=special://skin/shortcuts/skinvariables-gatewait.json&use_rules=True"]
 
                     }
                 ],

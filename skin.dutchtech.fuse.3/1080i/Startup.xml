@@ -2,6 +2,8 @@
 <window>
     <onload condition="Skin.HasSetting(SkinUserLogin.StartupLoginScreen) + !Skin.HasSetting(SkinUserLogin.Disabled) + String.IsEmpty(Window(Home).Property(StartupReplaceWindow))">SetProperty(StartupReplaceWindow,1195,Home)</onload>
     <onload>SetProperty(SplashIsVisible,True,1198)</onload>
+    <onload>SetProperty(WidgetGate,null://,1198)</onload>
+    <onload>AlarmClock(WidgetGateRelease,ClearProperty(WidgetGate,1198),00:40,silent)</onload>
     <onload>AlarmClock(SplashTimeOut,noop,00:59,silent)</onload>
     <onload>SetProperty(InitStatus,$LOCALIZE[31145],1198)</onload>
 

@@ -1,4 +1,4 @@
-<addon id="plugin.video.fenlight.patched" name="Fen Light Patched" provider-name="DutchTech" version="2.0.161">
+<addon id="plugin.video.fenlight.patched" name="Fen Light Patched" provider-name="DutchTech" version="2.0.162">
     <requires>
         <import addon="xbmc.python" version="3.0.0"/>
         <import addon="script.module.requests" version="2.19.1"/>
@@ -22,7 +22,10 @@
             <icon>resources/media/baslite_icon_blue.png</icon>
             <fanart>resources/media/fenlight_fanart2.jpg</fanart>
         </assets>
-        <news>[v2.0.161]:
+        <news>[v2.0.162]:
+  * Faster startup with the Fuse 3 skin. When the home screen loads, only the four most important rows (TV Trending and In Progress, Movies Trending and In Progress) load first. As soon as they are on screen, this add-on tells the skin to release the other rows, so the startup screen ends much sooner.
+
+[v2.0.161]:
   * Database protection. A new service checks the add-on databases 25 seconds after start and every 6 hours. A damaged cache database (metadata, lists, search results) is rebuilt automatically. The settings, watched, favourites, menu and Trakt databases are backed up once a day (the last 3 copies are kept in database_backups), and a damaged one is restored from the newest good backup. A database that is only busy is never touched.
   * Widgets read your watched and bookmark data once and share it between widgets that load at the same time, instead of reading the database again for every widget. Changes to your watched data show up immediately.
 

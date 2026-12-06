@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <window>
+    <!-- Turn on hub preloading once, so the Films hub is built behind the splash screen at startup instead of when you first open it -->
+    <onload condition="!Skin.HasSetting(Startup.HubPreloadingEnabledByUpdate)">Skin.SetBool(Startup.EnableHubPreloading)</onload>
+    <onload condition="!Skin.HasSetting(Startup.HubPreloadingEnabledByUpdate)">Skin.SetBool(Startup.HubPreloadingEnabledByUpdate)</onload>
     <onload>RunScript(script.skinvariables,run_executebuiltin=special://skin/shortcuts/skinvariables-splash.json,use_rules=True)</onload>
     <include>Action_BuildViews</include>
     <onload>Skin.SetString(TMDbHelper.Corner.Radius,20)</onload>

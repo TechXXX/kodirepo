@@ -1,0 +1,15 @@
+{
+    "values": {},
+    "actions": [
+        {
+            "rules": [
+                "!String.IsEmpty(Window(1198).Property(WidgetGate))",
+                "System.HasAlarm(SplashTimeOut)"
+            ],
+            "value": [
+                "sleep=0.5",
+                "route=run_executebuiltin=special://skin/shortcuts/skinvariables-gatewait.json&use_rules=True"
+            ]
+        }
+    ]
+}
