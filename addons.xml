@@ -25,7 +25,7 @@
             </assets>
         </extension>
     </addon>
-    <addon id="plugin.program.famyt" name="Kodi Setup Kit" version="0.9.25" provider-name="DutchTech">
+    <addon id="plugin.program.famyt" name="Kodi Setup Kit" version="0.9.26" provider-name="DutchTech">
         <requires>
             <import addon="xbmc.python" version="3.0.0" />
             <import addon="script.fenlight.quickrescrape" version="0.0.5" />
@@ -44,7 +44,10 @@
             <platform>all</platform>
             <license>MIT</license>
             <source>https://github.com/TechXXX/kodirepo</source>
-            <news>v0.9.25
+            <news>v0.9.26
+- Set "Update official add-ons from" to any repository in the bundled GUI presets (it was official repositories only, which blocked this repo's own versions of add-ons that also exist in Kodi's official repo)
+
+v0.9.25
 - Make Back stop playback in fullscreen video on remotes too (browser_back), not only the keyboard Backspace key
 
 v0.9.24
