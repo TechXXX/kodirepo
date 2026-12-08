@@ -211,8 +211,8 @@ def rank_sources_by_subtitle_match(
             item["_source_is_prerelease"] or item["_subtitle_is_prerelease"],
             -item["score"],
             -item["_source_quality_rank"],
-            -item["_source_size"],
             -item["_token_overlap"],
+            -item["_source_size"],
             item["_sort_index"],
         )
     )
@@ -382,6 +382,11 @@ def _score_candidate_match(
 
     token_overlap = len(prepared_source["meaningful_tokens"] & prepared_subtitle_release["meaningful_tokens"])
     same_group = bool(source_group and subtitle_group and source_group == subtitle_group)
+    alias_group = bool(
+        not same_group
+        and _is_release_group_alias(source_group, subtitle_group)
+        and _has_matching_episode_marker(source_normalized, subtitle_normalized)
+    )
     same_quality = bool(
         prepared_source["quality_rank"]
         and prepared_subtitle_release["quality_rank"]
@@ -408,6 +413,13 @@ def _score_candidate_match(
         return {
             "score": 90,
             "reason": "release_group_and_token_overlap",
+            "token_overlap": token_overlap,
+        }
+
+    if alias_group and same_quality and token_overlap >= 2 and has_episode_identity:
+        return {
+            "score": 85,
+            "reason": "release_group_alias_and_token_overlap",
             "token_overlap": token_overlap,
         }
 
@@ -471,6 +483,17 @@ def _score_candidate_match(
         "reason": "no_useful_match",
         "token_overlap": token_overlap,
     }
+
+
+def _is_release_group_alias(left: str | None, right: str | None) -> bool:
+    """True when one group name is an in-order abbreviation of the other (NGP / NOGRP)."""
+    if not left or not right or left == right:
+        return False
+    short, long_ = sorted((left, right), key=len)
+    if len(short) < 3 or short[0] != long_[0] or len(long_) > 2 * len(short):
+        return False
+    remaining = iter(long_)
+    return all(char in remaining for char in short)
 
 
 def _choose_better_match(current_best: dict[str, Any], candidate: dict[str, Any]) -> dict[str, Any]:

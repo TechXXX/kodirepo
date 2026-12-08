@@ -92,6 +92,17 @@ Before changing score constants, inspect the adapted fields. Many a4k results
 carry their best release identity under `action_args.release_name`; a shorter
 visible name is not proof that a better release match is unavailable.
 
+Release groups: an exact group match with token overlap scores `90`. A group
+that is an in-order abbreviation of the other (`NGP` / `NOGRP`: same first
+letter, the shorter has at least 3 letters, the longer at most twice as long)
+scores `85` (`release_group_alias_and_token_overlap`), but only when the source
+and subtitle share the same `SxxEyy` marker and resolution. Sources with an
+equal score are ordered by resolution, then by the number of tokens shared with
+the subtitle, and only then by file size, so a large season pack no longer
+beats the episode file that names the subtitle's release (Miss Scarlet S02E04,
+2026-12-08: the PBS pack won a tie at `45` and its slower, longer cut could not
+be synced to the HDTV subtitle).
+
 Do not solve media-title edge cases by hardcoding individual titles. If the
 problem is that providers use a different show identity than TMDb, document the
 case and keep source results honest.

@@ -241,7 +241,7 @@ v0.1.0
 INFO: For latest changes see Changelog within Tools of add-on.</news>
         </extension>
     </addon>
-    <addon id="plugin.video.fenlight.patched" name="Fen Light Patched" provider-name="DutchTech" version="2.0.162">
+    <addon id="plugin.video.fenlight.patched" name="Fen Light Patched" provider-name="DutchTech" version="2.0.163">
         <requires>
             <import addon="xbmc.python" version="3.0.0" />
             <import addon="script.module.requests" version="2.19.1" />
@@ -265,7 +265,11 @@ INFO: For latest changes see Changelog within Tools of add-on.</news>
                 <icon>resources/media/baslite_icon_blue.png</icon>
                 <fanart>resources/media/fenlight_fanart2.jpg</fanart>
             </assets>
-            <news>[v2.0.162]:
+            <news>[v2.0.163]:
+  * Better source choice for subtitles. A source whose release group is an abbreviation of the subtitle's group (NGP and NOGRP) now counts as a match when the episode and resolution are the same, so it is played first instead of a bigger season pack of another version that the subtitle does not fit.
+  * When sources still match the subtitle equally well, the one that shares more of the subtitle's release name now wins before file size is compared.
+
+[v2.0.162]:
   * Faster startup with the Fuse 3 skin. When the home screen loads, only the four most important rows (TV Trending and In Progress, Movies Trending and In Progress) load first. As soon as they are on screen, this add-on tells the skin to release the other rows, so the startup screen ends much sooner.
 
 [v2.0.161]:
