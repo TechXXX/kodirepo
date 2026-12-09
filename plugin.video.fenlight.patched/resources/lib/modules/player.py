@@ -3,7 +3,7 @@ import json
 import re
 import traceback
 from threading import Thread
-from time import monotonic
+from time import monotonic, time
 from apis.trakt_api import make_trakt_slug
 from apis.tmdb_api import movie_details, tvshow_details
 from caches.settings_cache import get_setting
@@ -168,6 +168,7 @@ class FenLightPlayer(xbmc_player):
 					if not self.preferred_audio_done: self._prefer_audio_track()
 					self.update_playback_time_guard()
 					self.introdb_handle_skip_segments()
+					self.mark_recent_show_playback()
 					sleep(1000)
 					self.current_point = round(float(self.curr_time/self.total_time * 100), 1)
 					if self.current_point >= set_watched:
@@ -186,6 +187,7 @@ class FenLightPlayer(xbmc_player):
 							break
 				except: pass
 			hide_busy_dialog()
+			self.mark_recent_show_playback()
 			if not self.media_marked: self.media_watched_marker()
 			self.schedule_local_bookmark_clear()
 			self.clear_playback_properties()
@@ -822,6 +824,10 @@ class FenLightPlayer(xbmc_player):
 			elif url_params == 'error': clear_property('fenlight.current_has_next_episode')
 			else: set_property('fenlight.current_has_next_episode', 'true')
 		except: clear_property('fenlight.current_has_next_episode')
+
+	def mark_recent_show_playback(self):
+		# The season list reads this to tell Kodi's reload after playback apart from opening the show fresh.
+		if self.media_type == 'episode': set_property('fenlight.recent_show_playback', '%s|%d' % (self.tmdb_id, time()))
 
 	def clear_playback_properties(self):
 		clear_property('fenlight.window_stack')

@@ -56,6 +56,16 @@ def _focus_continue_episode(params, tmdb_id, season_data):
 		kodi_utils.sleep(100)
 	kodi_utils.logger('Fen Light Patched', 'Focus %s: episode never appeared after %.0fs' % (label, time() - started))
 
+recent_playback_seconds = 120
+
+def _reloading_after_playback(tmdb_id):
+	"""True when an episode of this show was playing moments ago: Kodi is reloading the season list on the way back
+	from playback (or after the watched-status update), so the show card's focus target is stale."""
+	try:
+		played_id, played_at = kodi_utils.get_property('fenlight.recent_show_playback').split('|')
+		return played_id == str(tmdb_id) and 0 <= time() - int(played_at) <= recent_playback_seconds
+	except ValueError: return False
+
 def build_season_list(params):
 	def _process():
 		total_aired_eps, episode_count = meta_get('total_aired_eps'), 0
@@ -126,6 +136,7 @@ def build_season_list(params):
 				yield (url_params, listitem, True)
 			except: pass
 	build_started = time()
+	reloading = _reloading_after_playback(params.get('tmdb_id'))
 	handle, is_external, is_home, category_name = int(sys.argv[1]), external(), home(), 'Season'
 	watched_indicators, adjust_hours, hide_watched = watched_indicators_info(), date_offset_info(), is_home and widget_hide_watched()
 	current_date = get_datetime()
@@ -161,7 +172,8 @@ def build_season_list(params):
 	end_directory(handle, cacheToDisc=False if is_external else True)
 	set_view_mode(view_mode, content_type, is_external)
 	kodi_utils.logger('Fen Light Patched', 'Season list for %s built in %.1fs' % (show_title, time() - build_started))
-	_focus_continue_episode(focus_params, tmdb_id, season_data)
+	if reloading: kodi_utils.logger('Fen Light Patched', 'Season list for %s reloaded after playback: kept the current position' % show_title)
+	else: _focus_continue_episode(focus_params, tmdb_id, season_data)
 
 def single_seasons(seasons_list):
 	def _process(item): season_results_append(build_season_list(item))

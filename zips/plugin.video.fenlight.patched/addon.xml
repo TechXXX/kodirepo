@@ -1,4 +1,4 @@
-<addon id="plugin.video.fenlight.patched" name="Fen Light Patched" provider-name="DutchTech" version="2.0.163">
+<addon id="plugin.video.fenlight.patched" name="Fen Light Patched" provider-name="DutchTech" version="2.0.164">
     <requires>
         <import addon="xbmc.python" version="3.0.0"/>
         <import addon="script.module.requests" version="2.19.1"/>
@@ -22,7 +22,10 @@
             <icon>resources/media/baslite_icon_blue.png</icon>
             <fanart>resources/media/fenlight_fanart2.jpg</fanart>
         </assets>
-        <news>[v2.0.163]:
+        <news>[v2.0.164]:
+  * Coming back from an episode no longer throws you back to the season the show card pointed at when you opened it. The season list now keeps your place when it reloads after playback, and opening a show from a card still jumps to the next episode as before.
+
+[v2.0.163]:
   * Better source choice for subtitles. A source whose release group is an abbreviation of the subtitle's group (NGP and NOGRP) now counts as a match when the episode and resolution are the same, so it is played first instead of a bigger season pack of another version that the subtitle does not fit.
   * When sources still match the subtitle equally well, the one that shares more of the subtitle's release name now wins before file size is compared.
 
