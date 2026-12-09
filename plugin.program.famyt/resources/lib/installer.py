@@ -115,6 +115,7 @@ FENLIGHT_SETTINGS_BUILTIN_PRESETS_DIR = os.path.join("resources", "fenlightsetti
 FENLIGHT_SETTINGS_SAVED_PRESETS_DIR = os.path.join("presets", "fenlightsettings")
 FENLIGHT_SETTINGS_BACKUP_DIR = os.path.join("backups", "fenlightsettings")
 FENLIGHT_AIOSTREAMS_MANIFEST_SETTING = "tb.usenet_search.aiostreams_manifest"
+FENLIGHT_OMGWTF_FEED_SETTING = "omgwtf.feed_url"
 FENLIGHT_GEMINI_SETTING_IDS = ("gemini_api", "gemini_api_2", "gemini_api_3")
 # Settings carried over from the live Fen Light settings DB when a preset is
 # restored, so a full-DB restore does not sign the user out of Trakt, wipe
@@ -124,7 +125,7 @@ FENLIGHT_GEMINI_SETTING_IDS = ("gemini_api", "gemini_api_2", "gemini_api_3")
 # (ed), and TorBox (tb). The exact-id set covers standalone keys such as the
 # user's own OMDb API key, which otherwise reverts to Fen's shared default.
 FENLIGHT_PRESERVE_SETTING_PREFIXES = ("trakt.", "rd.", "pm.", "ad.", "ed.", "tb.")
-FENLIGHT_PRESERVE_SETTING_IDS = ("omdb_api",)
+FENLIGHT_PRESERVE_SETTING_IDS = ("omdb_api", "omgwtf.feed_url")
 A4KSUBTITLES_ADDON_IDS = (
     "service.subtitles.a4ksubtitles.patched",
 )
@@ -466,6 +467,11 @@ def _extract_torbox_aiostreams_manifest(data):
     )
 
 
+def _extract_omgwtf_feed_url(data):
+    omgwtf = data.get("omgwtf") if isinstance(data.get("omgwtf"), dict) else {}
+    return _pick(omgwtf, "feed_url", "feedUrl") or _pick(data, "omgwtf_feed_url", "omgwtfFeedUrl")
+
+
 def _extract_fenlight_gemini_keys(data):
     fenlight = data.get("fenlight") if isinstance(data.get("fenlight"), dict) else {}
     gemini = fenlight.get("gemini") if isinstance(fenlight.get("gemini"), dict) else {}
@@ -708,7 +714,7 @@ def _addon_install_path(addon_id):
     return _translate_path(path)
 
 
-def _write_fenlight_torbox_setting(addon_id, data_path, api_key, aiostreams_manifest_url=""):
+def _write_fenlight_torbox_setting(addon_id, data_path, api_key, aiostreams_manifest_url="", omgwtf_feed_url=""):
     db_path = os.path.join(data_path, FENLIGHT_SETTINGS_DB)
     db_dir = os.path.dirname(db_path)
     if not os.path.isdir(db_dir):
@@ -727,6 +733,8 @@ def _write_fenlight_torbox_setting(addon_id, data_path, api_key, aiostreams_mani
                 aiostreams_manifest_url,
             )
         )
+    if omgwtf_feed_url:
+        rows.append((FENLIGHT_OMGWTF_FEED_SETTING, "string", "empty_setting", omgwtf_feed_url))
 
     connection = sqlite3.connect(db_path, timeout=10)
     try:
@@ -782,7 +790,7 @@ def _write_fenlight_gemini_settings(addon_id, data_path, api_keys):
     return db_path
 
 
-def _set_fenlight_window_cache(api_key, aiostreams_manifest_url=""):
+def _set_fenlight_window_cache(api_key, aiostreams_manifest_url="", omgwtf_feed_url=""):
     try:
         window = xbmcgui.Window(10000)
         window.setProperty("fenlight.tb.token", api_key)
@@ -792,6 +800,8 @@ def _set_fenlight_window_cache(api_key, aiostreams_manifest_url=""):
                 "fenlight.%s" % FENLIGHT_AIOSTREAMS_MANIFEST_SETTING,
                 aiostreams_manifest_url,
             )
+        if omgwtf_feed_url:
+            window.setProperty("fenlight.%s" % FENLIGHT_OMGWTF_FEED_SETTING, omgwtf_feed_url)
     except Exception:
         pass
 
@@ -3170,21 +3180,23 @@ def _install_youtube(addon, bridge_data):
 def _install_torbox(addon, bridge_data):
     api_key = _extract_torbox_key(bridge_data)
     aiostreams_manifest_url = _extract_torbox_aiostreams_manifest(bridge_data)
+    omgwtf_feed_url = _extract_omgwtf_feed_url(bridge_data)
     candidates = _candidate_fenlight_addons()
     if not candidates:
         raise RuntimeError("Fen Light was not found in this Kodi profile.")
 
     updated = []
     for addon_id, data_path in candidates:
-        _write_fenlight_torbox_setting(addon_id, data_path, api_key, aiostreams_manifest_url)
+        _write_fenlight_torbox_setting(addon_id, data_path, api_key, aiostreams_manifest_url, omgwtf_feed_url)
         updated.append(addon_id)
 
-    _set_fenlight_window_cache(api_key, aiostreams_manifest_url)
+    _set_fenlight_window_cache(api_key, aiostreams_manifest_url, omgwtf_feed_url)
     now = datetime.datetime.utcnow().isoformat() + "Z"
     _set_setting(addon, "last_torbox_install", now)
     _set_setting(addon, "last_install", now)
-    if aiostreams_manifest_url:
-        return "TorBox API key and AIOStreams manifest installed for: %s." % ", ".join(updated)
+    extras = [label for label, value in (("AIOStreams manifest", aiostreams_manifest_url), ("Omgwtf trends link", omgwtf_feed_url)) if value]
+    if extras:
+        return "TorBox API key and %s installed for: %s." % (" and ".join(extras), ", ".join(updated))
     return "TorBox API key installed for: %s." % ", ".join(updated)
 
 

@@ -25,6 +25,7 @@ special = ('tmdb_tv_languages', 'tmdb_tv_networks', 'tmdb_tv_providers', 'tmdb_t
 'tmdb_anime_providers', 'tmdb_anime_search')
 personal = {'in_progress_tvshows': ('modules.watched_status', 'get_in_progress_tvshows'), 'favorites_tvshows': ('modules.favorites', 'get_favorites'),
 'favorites_anime_tvshows': ('modules.favorites', 'get_favorites'), 'watched_tvshows': ('modules.watched_status', 'get_watched_items')}
+omgwtf_main = ('omgwtf_tv_today', 'omgwtf_tv_week')
 trakt_main = ('trakt_tv_trending', 'trakt_tv_trending_recent', 'trakt_tv_most_watched', 'trakt_tv_most_favorited',
 'trakt_anime_trending', 'trakt_anime_trending_recent', 'trakt_anime_most_watched', 'trakt_anime_most_favorited')
 trakt_special = ('trakt_tv_certifications', 'trakt_anime_certifications')
@@ -81,6 +82,8 @@ class TVShows:
 				self.list = [i['media_id'] for i in data]
 				if total_pages > 2: self.total_pages = total_pages
 				if total_pages > page_no: self.new_page = {'new_page': string(page_no + 1), 'paginate_start': self.paginate_start}
+			elif self.action in omgwtf_main:
+				self.list = [i['id'] for i in function(page_no)]
 			elif self.action in trakt_main:
 				self.id_type = 'trakt_dict'
 				data = function(page_no)

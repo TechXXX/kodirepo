@@ -1,4 +1,4 @@
-<addon id="plugin.video.fenlight.patched" name="Fen Light Patched" provider-name="DutchTech" version="2.0.165">
+<addon id="plugin.video.fenlight.patched" name="Fen Light Patched" provider-name="DutchTech" version="2.0.166">
     <requires>
         <import addon="xbmc.python" version="3.0.0"/>
         <import addon="script.module.requests" version="2.19.1"/>
@@ -22,7 +22,11 @@
             <icon>resources/media/baslite_icon_blue.png</icon>
             <fanart>resources/media/fenlight_fanart2.jpg</fanart>
         </assets>
-        <news>[v2.0.165]:
+        <news>[v2.0.166]:
+  * New: Omgwtf Today and Omgwtf Week in the Movies and TV Shows menus, under Trending. They list what is popular on OMGWTFNZBS in the last 24 hours and this week.
+  * The lists need a private feed link in Settings > Accounts > OMGWTF Trends. The Kodi Setup Kit fills it in for you.
+
+[v2.0.165]:
   * Fixes ported from FenLight+ 2.5.3-2.5.5.
   * Searching for a title with "&amp;" or "#" in it (Fast &amp; Furious, Will &amp; Grace) now finds it.
   * Downloads: a cancelled or failed download no longer leaves a partial file behind, and a download that stops short is no longer reported as successful.

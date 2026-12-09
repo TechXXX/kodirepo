@@ -97,6 +97,9 @@ Response shape:
       "api_key": "..."
     }
   },
+  "omgwtf": {
+    "feed_url": "https://ericsbridge.vercel.app/k/<private code>"
+  },
   "kodi": {
     "webserver": {
       "username": "...",
@@ -127,6 +130,8 @@ Optional Vercel env vars:
 - `KODI_WEBSERVER_USERNAME`
 - `KODI_WEBSERVER_PASSWORD`
 - `KODI_WEBSERVER_PORT`
+- `OMGWTF_FEED_URL`: private Omgwtf trends feed link. The TorBox step writes it
+  into Fen Light's `omgwtf.feed_url` setting, and Fen Light preset restores keep it.
 
 After env changes:
 

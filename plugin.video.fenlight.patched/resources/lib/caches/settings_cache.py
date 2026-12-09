@@ -296,6 +296,8 @@ default_settings = [
 {'setting_id': 'trakt.secret', 'setting_type': 'string', 'setting_default': trakt_default_secret},
 #==================== TMDb
 {'setting_id': 'tmdb_api', 'setting_type': 'string', 'setting_default': tmdb_default_api},
+#==================== OMGWTF Trends
+{'setting_id': 'omgwtf.feed_url', 'setting_type': 'string', 'setting_default': 'empty_setting'},
 #==================== Gemini
 {'setting_id': 'gemini_api', 'setting_type': 'string', 'setting_default': 'empty_setting'},
 {'setting_id': 'gemini_api_2', 'setting_type': 'string', 'setting_default': 'empty_setting'},
@@ -489,6 +491,7 @@ default_settings = [
 {'setting_id': 'updatechecks.always_resume_playback', 'setting_type': 'string', 'setting_default': 'false'},
 {'setting_id': 'updatechecks.enable_digital_release_indicators_trakt_trending', 'setting_type': 'string', 'setting_default': 'false'},
 {'setting_id': 'updatechecks.disable_regular_tb_usenet_search', 'setting_type': 'string', 'setting_default': 'false'},
+{'setting_id': 'updatechecks.add_omgwtf_menu_items', 'setting_type': 'string', 'setting_default': 'false'},
 {'setting_id': 'rd.client_id', 'setting_type': 'string', 'setting_default': 'empty_setting'},
 {'setting_id': 'rd.refresh', 'setting_type': 'string', 'setting_default': 'empty_setting'},
 {'setting_id': 'rd.secret', 'setting_type': 'string', 'setting_default': 'empty_setting'},

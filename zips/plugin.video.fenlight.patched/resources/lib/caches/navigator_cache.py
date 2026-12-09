@@ -34,6 +34,8 @@ root_list = [
 movie_list = [
 {'name': 'Trending', 'mode': 'build_movie_list', 'action': 'trakt_movies_trending', 'random_support': 'true', 'iconImage': 'trending'},
 {'name': 'Trending Recent', 'mode': 'build_movie_list', 'action': 'trakt_movies_trending_recent', 'random_support': 'true', 'iconImage': 'trending_recent'},
+{'name': 'Omgwtf Today', 'mode': 'build_movie_list', 'action': 'omgwtf_movies_today', 'iconImage': 'trending'},
+{'name': 'Omgwtf Week', 'mode': 'build_movie_list', 'action': 'omgwtf_movies_week', 'iconImage': 'trending_recent'},
 {'name': 'Popular', 'mode': 'build_movie_list', 'action': 'tmdb_movies_popular', 'random_support': 'true', 'iconImage': 'popular'},
 {'name': 'Popular Today', 'mode': 'build_movie_list', 'action': 'tmdb_movies_popular_today', 'random_support': 'true', 'iconImage': 'popular_today'},
 {'name': 'Premieres', 'mode': 'build_movie_list', 'action': 'tmdb_movies_premieres', 'random_support': 'true', 'iconImage': 'fresh'},
@@ -60,6 +62,8 @@ movie_list = [
 tvshow_list = [
 {'name': 'Trending', 'mode': 'build_tvshow_list', 'action': 'trakt_tv_trending', 'random_support': 'true', 'iconImage': 'trending'},
 {'name': 'Trending Recent', 'mode': 'build_tvshow_list', 'action': 'trakt_tv_trending_recent', 'random_support': 'true', 'iconImage': 'trending_recent'},
+{'name': 'Omgwtf Today', 'mode': 'build_tvshow_list', 'action': 'omgwtf_tv_today', 'iconImage': 'trending'},
+{'name': 'Omgwtf Week', 'mode': 'build_tvshow_list', 'action': 'omgwtf_tv_week', 'iconImage': 'trending_recent'},
 {'name': 'Popular', 'mode': 'build_tvshow_list', 'action': 'tmdb_tv_popular', 'random_support': 'true', 'iconImage': 'popular'},
 {'name': 'Popular Today', 'mode': 'build_tvshow_list', 'action': 'tmdb_tv_popular_today', 'random_support': 'true', 'iconImage': 'popular_today'},
 {'name': 'Premieres', 'mode': 'build_tvshow_list', 'action': 'tmdb_tv_premieres', 'random_support': 'true', 'iconImage': 'fresh'},

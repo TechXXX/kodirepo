@@ -72,7 +72,8 @@ class OnUpdateChanges:
 				('migrate_tb_usenet_aiostreams_url', self.migrate_tb_usenet_aiostreams_url),
 				('default_ui_language_dutch', self.default_ui_language_dutch),
 				('migrate_external_scraper_to_cocoscrapers', self.migrate_external_scraper_to_cocoscrapers),
-				('always_resume_playback', self.always_resume_playback)
+				('always_resume_playback', self.always_resume_playback),
+				('add_omgwtf_menu_items', self.add_omgwtf_menu_items)
 			)
 			for setting_id, migration in migrations:
 				update_setting_id = 'updatechecks.%s' % setting_id
@@ -81,6 +82,23 @@ class OnUpdateChanges:
 				set_setting(update_setting_id, 'true')
 		except Exception as e: logger('Fen Light Patched', 'OnUpdateChanges Service Failed: %s' % str(e))
 		return logger('Fen Light Patched', 'OnUpdateChanges Service Finished')
+
+	def add_omgwtf_menu_items(self):
+		from caches.navigator_cache import navigator_cache, main_menus
+		for list_name in ('MovieList', 'TVShowList'):
+			new_items = [i for i in main_menus[list_name] if i.get('action', '').startswith('omgwtf_')]
+			navigator_cache.set_list(list_name, 'default', main_menus[list_name])
+			edited = navigator_cache.get_list(list_name, 'edited')
+			if not edited: continue
+			actions = [i.get('action') for i in edited]
+			missing = [i for i in new_items if i['action'] not in actions]
+			if not missing: continue
+			anchor = next((n for n, i in enumerate(edited) if i.get('action', '').endswith('_trending_recent')), None)
+			if anchor is None: anchor = next((n for n, i in enumerate(edited) if i.get('action', '').endswith('_trending')), -1)
+			position = anchor + 1 if anchor >= 0 else len(edited)
+			edited[position:position] = missing
+			navigator_cache.set_list(list_name, 'edited', edited)
+		logger('Fen Light Patched', 'Omgwtf Today/Week added to the Movies and TV Shows menus.')
 
 	def disable_regular_tb_usenet_search(self):
 		from caches.settings_cache import set_setting
