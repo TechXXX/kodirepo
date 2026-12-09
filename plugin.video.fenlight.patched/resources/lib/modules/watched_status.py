@@ -420,32 +420,34 @@ def mark_tvshow(params):
 	try: tvdb_id = int(params.get('tvdb_id', '0'))
 	except: tvdb_id = 0
 	watched_indicators = watched_indicators_function()
-	progress_backround = progressDialogBG()
-	progress_backround.create('[B]Please Wait..[/B]', '')
+	# load the show first: if TMDb fails, nothing is marked on Trakt or locally
+	meta = metadata.tvshow_meta('tmdb_id', tmdb_id, tmdb_api_key(), mpaa_region(), get_datetime())
+	if not meta or 'season_data' not in meta: return notification('Error')
 	if watched_indicators == 1:
 		if not trakt_watched_status_mark(action, 'shows', tmdb_id, tvdb_id): return notification('Error')
 		clear_trakt_collection_watchlist_data('watchlist', 'tvshow')
 	current_date = get_datetime()
 	insert_list = []
 	insert_append = insert_list.append
-	meta = metadata.tvshow_meta('tmdb_id', tmdb_id, tmdb_api_key(), mpaa_region(), get_datetime())
-	season_data = meta['season_data']
-	season_data = [i for i in season_data if i['season_number'] > 0]
-	total = len(season_data)
-	last_played = get_last_played_value(watched_indicators)
-	for count, item in enumerate(season_data, 1):
-		season_number = item['season_number']
-		ep_data = metadata.episodes_meta(season_number, meta)
-		for ep in ep_data:
-			season_number = ep['season']
-			ep_number = ep['episode']
-			display = '%s - S%.2dE%.2d' % (title, int(season_number), int(ep_number))
-			progress_backround.update(int(float(count)/float(total)*100), '[B]Please Wait..[/B]', display)
-			episode_date, premiered = adjust_premiered_date(ep['premiered'], date_offset())
-			if episode_date and current_date < episode_date: continue
-			insert_append(make_batch_insert(action, 'episode', tmdb_id, season_number, ep_number, last_played, title))
-	batch_watched_status_mark(watched_indicators, insert_list, action)
-	progress_backround.close()
+	progress_backround = progressDialogBG()
+	progress_backround.create('[B]Please Wait..[/B]', '')
+	try:
+		season_data = [i for i in meta['season_data'] if i['season_number'] > 0]
+		total = len(season_data)
+		last_played = get_last_played_value(watched_indicators)
+		for count, item in enumerate(season_data, 1):
+			season_number = item['season_number']
+			ep_data = metadata.episodes_meta(season_number, meta)
+			for ep in ep_data:
+				season_number = ep['season']
+				ep_number = ep['episode']
+				display = '%s - S%.2dE%.2d' % (title, int(season_number), int(ep_number))
+				progress_backround.update(int(float(count)/float(total)*100), '[B]Please Wait..[/B]', display)
+				episode_date, premiered = adjust_premiered_date(ep['premiered'], date_offset())
+				if episode_date and current_date < episode_date: continue
+				insert_append(make_batch_insert(action, 'episode', tmdb_id, season_number, ep_number, last_played, title))
+		batch_watched_status_mark(watched_indicators, insert_list, action)
+	finally: progress_backround.close()
 	refresh_container()
 
 def mark_season(params):
@@ -458,25 +460,29 @@ def mark_season(params):
 	except: tvdb_id = 0
 	watched_indicators = watched_indicators_function()
 	heading = '[B]Mark Watched %s[/B]' if action == 'mark_as_watched' else '[B]Mark Unwatched %s[/B]'
+	# load the season first: if TMDb fails, nothing is marked on Trakt or locally
+	meta = metadata.tvshow_meta('tmdb_id', tmdb_id, tmdb_api_key(), mpaa_region(), get_datetime())
+	try: ep_data = metadata.episodes_meta(season, meta) if meta else None
+	except: ep_data = None
+	if not ep_data: return notification('Error')
 	if watched_indicators == 1:
 		if not trakt_watched_status_mark(action, 'season', tmdb_id, tvdb_id, season): return notification('Error')
 		clear_trakt_collection_watchlist_data('watchlist', 'tvshow')
 	progress_backround = progressDialogBG()
 	progress_backround.create('[B]Please Wait..[/B]', '')
-	current_date = get_datetime()
-	meta = metadata.tvshow_meta('tmdb_id', tmdb_id, tmdb_api_key(), mpaa_region(), get_datetime())
-	ep_data = metadata.episodes_meta(season, meta)
-	last_played = get_last_played_value(watched_indicators)
-	for count, item in enumerate(ep_data, 1):
-		season_number = item['season']
-		ep_number = item['episode']
-		display = '%s - S%.2dE%.2d' % (title, season_number, ep_number)
-		episode_date, premiered = adjust_premiered_date(item['premiered'], date_offset())
-		if episode_date and current_date < episode_date: continue
-		progress_backround.update(int(float(count) / float(len(ep_data)) * 100), '[B]Please Wait..[/B]', display)
-		insert_append(make_batch_insert(action, 'episode', tmdb_id, season_number, ep_number, last_played, title))
-	batch_watched_status_mark(watched_indicators, insert_list, action)
-	progress_backround.close()
+	try:
+		current_date = get_datetime()
+		last_played = get_last_played_value(watched_indicators)
+		for count, item in enumerate(ep_data, 1):
+			season_number = item['season']
+			ep_number = item['episode']
+			display = '%s - S%.2dE%.2d' % (title, season_number, ep_number)
+			episode_date, premiered = adjust_premiered_date(item['premiered'], date_offset())
+			if episode_date and current_date < episode_date: continue
+			progress_backround.update(int(float(count) / float(len(ep_data)) * 100), '[B]Please Wait..[/B]', display)
+			insert_append(make_batch_insert(action, 'episode', tmdb_id, season_number, ep_number, last_played, title))
+		batch_watched_status_mark(watched_indicators, insert_list, action)
+	finally: progress_backround.close()
 	refresh_container()
 
 def mark_episode(params):

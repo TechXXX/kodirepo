@@ -231,7 +231,7 @@ class SourcesResults(BaseDialog):
 		choices = []
 		choices_append = choices.append
 		if not uncached and scrape_provider != 'folders':
-			down_file_params = {'mode': 'downloader.runner', 'action': 'meta.single', 'name': self.meta.get('rootname', ''), 'source': source,
+			down_file_params = {'mode': 'downloader.runner', 'action': 'meta.single', 'name': name or self.meta.get('rootname', ''), 'source': source,
 								'url': None, 'provider': scrape_provider, 'meta': meta_json}
 		if 'package' in item and not uncached and cache_provider != 'EasyDebrid':
 			down_pack_params = {'mode': 'downloader.runner', 'action': 'meta.pack', 'name': self.meta.get('rootname', ''), 'source': source, 'url': None,

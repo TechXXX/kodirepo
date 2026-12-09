@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 from threading import Thread
-from caches.base_cache import connect_database
+from caches.base_cache import connect_database, replace_rows
 from modules.kodi_utils import sleep, confirm_dialog, close_all_dialog
 # from modules.kodi_utils import logger
 
@@ -46,20 +46,17 @@ trakt_cache = TraktCache()
 
 class TraktWatched():
 	def set_bulk_tvshow_status(self, insert_list):
-		self._delete(STATUS_DELETE, ())
-		self._executemany(STATUS_INSERT, insert_list)
+		replace_rows('trakt_db', STATUS_DELETE, (), STATUS_INSERT, insert_list)
 
 	def set_tvshow_status(self, insert_dict):
 		dbcon = connect_database('trakt_db')
 		dbcon.execute('INSERT OR REPLACE INTO trakt_data (id, data) VALUES (?, ?)', ('trakt_tvshow_status', repr(insert_dict),))
 
 	def set_bulk_movie_watched(self, insert_list):
-		self._delete(WATCHED_DELETE, ('movie',))
-		self._executemany(WATCHED_INSERT, insert_list)
+		replace_rows('trakt_db', WATCHED_DELETE, ('movie',), WATCHED_INSERT, insert_list)
 
 	def set_bulk_tvshow_watched(self, insert_list):
-		self._delete(WATCHED_DELETE, ('episode',))
-		self._executemany(WATCHED_INSERT, insert_list)
+		replace_rows('trakt_db', WATCHED_DELETE, ('episode',), WATCHED_INSERT, insert_list)
 
 	def has_tvshow_watched(self):
 		try:
@@ -68,21 +65,10 @@ class TraktWatched():
 		except: return True
 
 	def set_bulk_movie_progress(self, insert_list):
-		self._delete(PROGRESS_DELETE, ('movie',))
-		self._executemany(PROGRESS_INSERT, insert_list)
+		replace_rows('trakt_db', PROGRESS_DELETE, ('movie',), PROGRESS_INSERT, insert_list)
 
 	def set_bulk_tvshow_progress(self, insert_list):
-		self._delete(PROGRESS_DELETE, ('episode',))
-		self._executemany(PROGRESS_INSERT, insert_list)
-
-	def _executemany(self, command, insert_list):
-		dbcon = connect_database('trakt_db')
-		dbcon.executemany(command, insert_list)
-
-	def _delete(self, command, args):
-		dbcon = connect_database('trakt_db')
-		dbcon.execute(command, args)
-		dbcon.execute('VACUUM')
+		replace_rows('trakt_db', PROGRESS_DELETE, ('episode',), PROGRESS_INSERT, insert_list)
 
 trakt_watched_cache = TraktWatched()
 
@@ -93,20 +79,13 @@ def cache_trakt_object(function, string, url):
 	trakt_cache.set(string, result)
 	return result
 
-def reset_activity(latest_activities):
-	string = 'trakt_get_activity'
-	if not isinstance(latest_activities, dict): return default_activities()
-	try:
-		dbcon = connect_database('trakt_db')
-		data = dbcon.execute(TC_BASE_GET, (string,)).fetchone()
-		if data:
-			cached_data = eval(data[0])
-			if not isinstance(cached_data, dict): cached_data = default_activities()
-		else: cached_data = default_activities()
-		dbcon.execute(DELETE, (string,))
-		trakt_cache.set(string, latest_activities)
-	except: cached_data = default_activities()
-	return cached_data
+def get_cached_activity():
+	cached_data = trakt_cache.get('trakt_get_activity')
+	return cached_data if isinstance(cached_data, dict) else default_activities()
+
+def save_activity(latest_activities):
+	# only called once a sync has fully succeeded, so a failed sync is retried on the next run
+	if isinstance(latest_activities, dict): trakt_cache.set('trakt_get_activity', latest_activities)
 
 def clear_daily_cache():
 	clear_trakt_calendar()

@@ -107,6 +107,20 @@ def connect_database(database_name):
 	dbcon.execute('PRAGMA journal_mode = OFF')
 	return dbcon
 
+def replace_rows(database_name, delete_command, delete_args, insert_command, insert_list):
+	# delete + re-insert as one transaction, so an interrupted sync leaves the old rows in place
+	dbcon = connect_database(database_name)
+	dbcon.execute('PRAGMA journal_mode = MEMORY')  # ROLLBACK needs a journal; connect_database turns it off
+	dbcon.execute('BEGIN')
+	try:
+		dbcon.execute(delete_command, delete_args)
+		dbcon.executemany(insert_command, insert_list)
+		dbcon.execute('COMMIT')
+	except:
+		try: dbcon.execute('ROLLBACK')
+		except: pass
+		raise
+
 def get_timestamp(offset=0):
 	# Offset is in HOURS multiply by 3600 to get seconds
 	return int(time.time()) + (offset*3600)

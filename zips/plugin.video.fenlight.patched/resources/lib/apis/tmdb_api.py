@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 import datetime
 import time
+from urllib.parse import quote
 from caches.meta_cache import cache_function
 from caches.lists_cache import lists_cache_object
 from modules.meta_lists import oscar_winners, years_tvshows
@@ -212,7 +213,7 @@ def tmdb_keywords_by_query(query, page_no):
 	api_key = tmdb_api_key()
 	if api_key in empty_setting_check: return no_api_key()
 	string = 'tmdb_keywords_by_query_%s_%s' % (query, page_no)
-	url = '%s/search/keyword?api_key=%s&query=%s&page=%s' % (base_url, api_key, query, page_no)
+	url = '%s/search/keyword?api_key=%s&query=%s&page=%s' % (base_url, api_key, quote(query, safe=''), page_no)
 	return cache_function(get_tmdb, string, url, expiration=EXPIRY_1_WEEK)
 
 def tmdb_movie_keywords(tmdb_id):
@@ -273,7 +274,7 @@ def tmdb_company_id(query):
 	api_key = tmdb_api_key()
 	if api_key in empty_setting_check: return no_api_key()
 	string = 'tmdb_company_id_%s' % query
-	url = '%s/search/company?api_key=%s&query=%s' % (base_url, api_key, query)
+	url = '%s/search/company?api_key=%s&query=%s' % (base_url, api_key, quote(query, safe=''))
 	return cache_function(get_tmdb, string, url, expiration=EXPIRY_1_WEEK)
 
 def tmdb_media_images(media_type, tmdb_id):
@@ -418,7 +419,7 @@ def tmdb_movies_search(query, page_no):
 	if api_key in empty_setting_check: return no_api_key()
 	meta_filter = get_meta_filter()
 	string = 'tmdb_movies_search_%s_%s_%s' % (query, meta_filter, page_no)
-	url = '%s/search/movie?api_key=%s&language=en-US&include_adult=%s&query=%s&page=%s' % (base_url, api_key, meta_filter, query, page_no)
+	url = '%s/search/movie?api_key=%s&language=en-US&include_adult=%s&query=%s&page=%s' % (base_url, api_key, meta_filter, quote(query, safe=''), page_no)
 	return lists_cache_object(get_data, string, url)
 
 def tmdb_movies_search_sets(query, page_no):
@@ -426,7 +427,7 @@ def tmdb_movies_search_sets(query, page_no):
 	if api_key in empty_setting_check: return no_api_key()
 	meta_filter = get_meta_filter()
 	string = 'tmdb_movies_search_sets_%s_%s_%s' % (query, meta_filter, page_no)
-	url = '%s/search/collection?api_key=%s&language=en-US&include_adult=%s&query=%s&page=%s' % (base_url, api_key, meta_filter, query, page_no)
+	url = '%s/search/collection?api_key=%s&language=en-US&include_adult=%s&query=%s&page=%s' % (base_url, api_key, meta_filter, quote(query, safe=''), page_no)
 	return lists_cache_object(get_data, string, url)
 
 def tmdb_movies_companies(company_id, page_no):
@@ -559,7 +560,7 @@ def tmdb_tv_search(query, page_no):
 	if api_key in empty_setting_check: return no_api_key()
 	meta_filter = get_meta_filter()
 	string = 'tmdb_tv_search_%s_%s_%s' % (query, meta_filter, page_no)
-	url = '%s/search/tv?api_key=%s&language=en-US&include_adult=%s&query=%s&page=%s' % (base_url, api_key, meta_filter, query, page_no)
+	url = '%s/search/tv?api_key=%s&language=en-US&include_adult=%s&query=%s&page=%s' % (base_url, api_key, meta_filter, quote(query, safe=''), page_no)
 	return lists_cache_object(get_data, string, url)
 
 def tmdb_tv_reviews(tmdb_id, page_no):
@@ -660,7 +661,7 @@ def tmdb_anime_search(query, page_no):
 	if api_key in empty_setting_check: return no_api_key()
 	meta_filter = get_meta_filter()
 	string = 'tmdb_anime_search_%s_%s_%s' % (query, meta_filter, page_no)
-	url = '%s/search/tv?api_key=%s&include_adult=%s&query=%s&page=%s' % (base_url, api_key, meta_filter, query, page_no)
+	url = '%s/search/tv?api_key=%s&include_adult=%s&query=%s&page=%s' % (base_url, api_key, meta_filter, quote(query, safe=''), page_no)
 	anime_results = []
 	anime_results_append = anime_results.append
 	return lists_cache_object(_process, string, url)
@@ -701,7 +702,7 @@ def tmdb_people_info(query, page_no=1):
 	if api_key in empty_setting_check: return no_api_key()
 	meta_filter = get_meta_filter()
 	string = 'tmdb_people_info_%s_%s_%s' % (query, meta_filter, page_no)
-	url = '%s/search/person?api_key=%s&language=en&include_adult=%s&query=%s&page=%s' % (base_url, api_key, meta_filter, query, page_no)
+	url = '%s/search/person?api_key=%s&language=en&include_adult=%s&query=%s&page=%s' % (base_url, api_key, meta_filter, quote(query, safe=''), page_no)
 	return cache_function(get_tmdb, string, url, expiration=EXPIRY_4_HOURS)
 
 def season_episodes_details(tmdb_id, season_no):

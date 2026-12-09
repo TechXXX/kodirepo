@@ -241,7 +241,7 @@ v0.1.0
 INFO: For latest changes see Changelog within Tools of add-on.</news>
         </extension>
     </addon>
-    <addon id="plugin.video.fenlight.patched" name="Fen Light Patched" provider-name="DutchTech" version="2.0.164">
+    <addon id="plugin.video.fenlight.patched" name="Fen Light Patched" provider-name="DutchTech" version="2.0.165">
         <requires>
             <import addon="xbmc.python" version="3.0.0" />
             <import addon="script.module.requests" version="2.19.1" />
@@ -265,7 +265,19 @@ INFO: For latest changes see Changelog within Tools of add-on.</news>
                 <icon>resources/media/baslite_icon_blue.png</icon>
                 <fanart>resources/media/fenlight_fanart2.jpg</fanart>
             </assets>
-            <news>[v2.0.164]:
+            <news>[v2.0.165]:
+  * Fixes ported from FenLight+ 2.5.3-2.5.5.
+  * Searching for a title with "&amp;" or "#" in it (Fast &amp; Furious, Will &amp; Grace) now finds it.
+  * Downloads: a cancelled or failed download no longer leaves a partial file behind, and a download that stops short is no longer reported as successful.
+  * Downloaded files are named after the release you picked, with the right extension, instead of a random TorBox link ID.
+  * Trakt sync: watched and progress data are rewritten in one step, so an interrupted sync can no longer empty them. A sync that fails partway is retried at the next update instead of being skipped, and only one sync runs at a time.
+  * In Progress: the last film or episode you finish now leaves the list.
+  * Playback no longer fails for a title without a release year.
+  * Mark show or season watched: if the episode list cannot be loaded, nothing is marked and the progress bar closes.
+  * Trakt list search shows results again, Next Page works on every page, and Next Page on Popular lists stays on Popular.
+  * Extras: More Like This, Reviews, Trivia, Blunders, Parents Guide and actor trivia load again through IMDb's own data service, after IMDb started blocking the old method.
+
+[v2.0.164]:
   * Coming back from an episode no longer throws you back to the season the show card pointed at when you opened it. The season list now keeps your place when it reloads after playback, and opening a show from a card still jumps to the next episode as before.
 
 [v2.0.163]:

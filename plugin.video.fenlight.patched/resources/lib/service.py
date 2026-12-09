@@ -208,6 +208,7 @@ class TraktMonitor:
 				if status == 'failed': logger('Fen Light Patched', trakt_service_string % ('Failed. Error from Trakt', next_update_string))
 				else:
 					if status in ('success', 'no account'): logger('Fen Light Patched', trakt_service_string % ('Success. %s' % trakt_success_line_dict[status], next_update_string))
+					elif status == 'partial': logger('Fen Light Patched', trakt_service_string % ('Partial. Some Trakt data could not be fetched, retrying next update', next_update_string))
 					else: logger('Fen Light Patched', trakt_service_string % ('Success. No Changes Needed', next_update_string))# 'not needed'
 					if status == 'success' and get_setting('fenlight.trakt.refresh_widgets', 'false') == 'true': run_plugin({'mode': 'kodi_refresh'})
 			except Exception as e: logger('Fen Light Patched', trakt_service_string % ('Failed', 'The following Error Occured: %s' % str(e)))
