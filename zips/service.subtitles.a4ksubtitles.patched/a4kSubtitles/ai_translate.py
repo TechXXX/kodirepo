@@ -18,10 +18,13 @@ other two places that must agree.
 import threading
 
 from a4kSubtitles.ai_source_timing import start_source_verification
+from a4kSubtitles.embedded_translate import EMBEDDED_SOURCE, translate_embedded_live
 from a4kSubtitles.runtime_languages import language_code
 from a4kSubtitles.subtitle_sync import retime_srt, retime_srt_sections
+from a4kSubtitles.subtitle_positions import set_subtitles
 
 OPENAI_TRANSLATION_MODEL = 'gpt-6-luna'
+
 
 # The stop reason of a running translation whose source the background check replaced.
 SOURCE_REPLACED = 'a better-timed source was found'
@@ -330,7 +333,7 @@ def translate_and_attach_subfile(ctx, subfile, target_preferredlang, ai_provider
                     # The uncorrected live file stays selectable; the retimed copy is the one shown.
                     to_attach = timing_fix_path(core, live_partial_file, target_language, state.ai_timing_fix)
                     write_translation_copy(core, live_partial_file, to_attach, state.ai_timing_fix)
-                core.kodi.xbmc.Player().setSubtitles(to_attach)
+                set_subtitles(core, to_attach)
                 try:
                     core.kodi.xbmc.Player().showSubtitles(True)
                 except:
@@ -371,7 +374,7 @@ def translate_and_attach_subfile(ctx, subfile, target_preferredlang, ai_provider
             try:
                 fixed_file = timing_fix_path(core, current, target_language, fix)
                 write_translation_copy(core, current, fixed_file, fix)
-                core.kodi.xbmc.Player().setSubtitles(fixed_file)
+                set_subtitles(core, fixed_file)
                 try:
                     core.kodi.xbmc.Player().showSubtitles(True)
                 except:
@@ -390,6 +393,14 @@ def translate_and_attach_subfile(ctx, subfile, target_preferredlang, ai_provider
                 cleanup_live_partial_files()
             return True
         core.logger.debug('Restarting AI translation from the better-timed source: %s' % new_source)
+        if new_source == EMBEDDED_SOURCE:
+            handled = translate_embedded_live(
+                ctx, target_preferredlang, ai_provider, ai_api_key, ai_model,
+                "video's own English subtitle track (no downloaded subtitle fits)", 'ai_replaced_by_embedded',
+            )
+            if full_file:
+                cleanup_live_partial_files()
+            return handled
         handled = translate_and_attach_subfile(
             ctx, new_source, target_preferredlang, ai_provider, ai_api_key, ai_model,
             reason, 'ai_replaced_source', full_file,
@@ -472,7 +483,7 @@ def translate_and_attach_subfile(ctx, subfile, target_preferredlang, ai_provider
             except Exception as exc:
                 core.logger.debug('Final AI subtitle retimed copy skipped: %s' % exc)
 
-        core.kodi.xbmc.Player().setSubtitles(subtitle_to_attach)
+        set_subtitles(core, subtitle_to_attach)
         try:
             core.kodi.xbmc.Player().showSubtitles(True)
         except:
@@ -536,7 +547,7 @@ def translate_next_chunk(ctx, subfile, ai_provider, ai_api_key, ai_model):
 
         state.last_subfile = active_subfile
         core.logger.debug('Translated subtitles file: %s' % subfile_translated)
-        core.kodi.xbmc.Player().setSubtitles(subfile_translated)
+        set_subtitles(core, subfile_translated)
         state.ai_tries = 0
         return True
     except:

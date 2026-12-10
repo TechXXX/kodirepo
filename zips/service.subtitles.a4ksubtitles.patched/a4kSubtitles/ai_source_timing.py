@@ -10,15 +10,17 @@ or too little evidence, leaves the translation alone; a confirmed fixed offset
 is applied to the translated cues; a source that does not match is replaced by
 the best-timed of up to three other subtitles in the source language, or fitted
 per section (broadcast ad breaks) when nothing fits with one shift, and the
-translation restarts from it. The timing reads wait until
-`TIMING_READ_START_DELAY_SECONDS` after playback start. Embedded subtitle text
-is never extracted. Log lines start with `AI source timing`.
+translation restarts from it. When no downloaded subtitle fits at all, the
+video's own English text track is the new source (`EMBEDDED_SOURCE`, read
+and translated while the video plays by `embedded_translate`). The timing reads wait until `TIMING_READ_START_DELAY_SECONDS` after
+playback start. Log lines start with `AI source timing`.
 """
 
 import collections
 import threading
 
 from a4kSubtitles import selector_handoff as selector
+from a4kSubtitles.embedded_translate import EMBEDDED_SOURCE, embedded_track_available
 from a4kSubtitles.subtitle_sync import (
     MAX_READ_SECONDS,
     embedded_cue_candidates,
@@ -293,6 +295,9 @@ def check_ai_source(ctx, subfile, selected_result, language):
                 core.os.remove(path)
             except Exception:
                 pass
+    if embedded_track_available(ctx):
+        core.logger.debug('AI source timing: no downloaded subtitle matched; translating the video\'s own English track instead')
+        return SourceCheck(EMBEDDED_SOURCE, 'alternative')
     core.logger.info('AI source timing: no subtitle matched the embedded timing; translating the selected one anyway')
     return SourceCheck(subfile, 'unmatched')
 

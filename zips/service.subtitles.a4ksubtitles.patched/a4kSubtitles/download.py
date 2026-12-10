@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+from a4kSubtitles.subtitle_positions import set_subtitles
 subtitles_exts = ['.srt', '.sub']
 subtitles_exts_secondary = ['.smi', '.ssa', '.aqt', '.jss', '.ass', '.rt']
 subtitles_exts_all = subtitles_exts + subtitles_exts_secondary
@@ -235,7 +236,7 @@ def download(core, params, preserve_existing=False):
 
         manual_subtitle = core.utils.persist_manual_subtitle(filepath)
         core.logger.debug('Setting manually selected subtitles: %s' % manual_subtitle)
-        core.kodi.xbmc.Player().setSubtitles(manual_subtitle)
+        set_subtitles(core, manual_subtitle)
         listitem = core.kodi.xbmcgui.ListItem(label=manual_subtitle, offscreen=True)
         core.kodi.xbmcplugin.addDirectoryItem(
             handle=core.handle,

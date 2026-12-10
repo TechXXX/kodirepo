@@ -288,9 +288,31 @@ evidence, or nothing matches, the translation is left as it is. The check runs i
 the background after the first translated cues are on screen: a fixed offset shifts the
 translated cues, and a better-timed source restarts the translation from it.
 Translated cues keep the source timing, so this is where the Dutch timing is
-decided. a4k never extracts the embedded text itself: an unused ffmpeg-based
-extraction path was removed, because Android devices have no ffmpeg (see
-`docs/service-structure.md`). Log lines start with `AI source timing`.
+decided. Log lines start with `AI source timing`.
+
+When no downloaded subtitle fits the video, a4k translates the video's own
+English text subtitle track (`a4kSubtitles/embedded_text.py`). That happens in
+three places: the English source check finds no matching English subtitle (the
+running translation stops and the own track takes over); background sync finds
+no Dutch subtitle and no timing-confirmed English subtitle that fits; or no
+Dutch and no selector English subtitle was found at all. The Matroska Cue index
+must list every line of that track with its position in the Cluster (mkvmerge
+and FFmpeg write such an index); each line is then one small range read.
+
+A remote line read is a seek in the video file (about 0.5 s on the TorBox CDN),
+and reading a whole track in a burst got the MacBook refused by the CDN. So
+`a4kSubtitles/embedded_translate.py` reads only the lines from just behind to
+four minutes ahead of the playhead, over at most two connections and four
+requests a second, translates each new run of lines (10 at first, then 40) and
+refreshes one live file, `embedded <video>.translated.live.nld.srt`. Its chunk
+files are kept in `embedded_work/` in the profile folder, because a4k clears
+`temp/` the moment playback stops. Lines are
+timed to this exact file, so there is no source check. Image tracks (PGS,
+VobSub) and files whose index leaves the subtitle lines out (for example the
+mkv2rls Californication releases) keep the downloaded subtitle. No binary such
+as ffmpeg is used, because Android devices have none. Log lines start with
+`Embedded English`. `EMBEDDED_ENGLISH_SOURCE` in `embedded_translate.py` turns
+it off.
 
 Fresh installs ship with AI subtitle translation off. The API key field remains
 editable while AI is off, and the service disables any stale saved
@@ -324,8 +346,10 @@ Dutch rather than English. When the translated fallback is attached, a4k shows
 a notification naming the model, for example `GPT-6 Luna Translated`
 (`GPT-6 Luna live vertaald` in Dutch).
 
-The slow remote-embedded-subtitle extraction experiment is intentionally not a
-runtime fallback anymore.
+The old slow extraction of a whole remote embedded subtitle track is
+intentionally not a runtime fallback anymore; the video's own English track is
+only read line by line around the playhead (`embedded_translate.py`, above),
+and only when no downloaded subtitle fits.
 
 That behavior must stay aligned with patched Fenlight's goal:
 

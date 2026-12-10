@@ -19,7 +19,9 @@
 
 from a4kSubtitles import selector_handoff as selector
 from a4kSubtitles.ai_translate import translate_and_attach_subfile
+from a4kSubtitles.embedded_translate import translate_embedded_live
 from a4kSubtitles.background_sync import start_background_subtitle_sync
+from a4kSubtitles.subtitle_positions import set_subtitles
 from a4kSubtitles.runtime_languages import (
     language_code,
     normalize_language_list,
@@ -154,7 +156,7 @@ def download_and_attach_result(ctx, result, preferredlang, preferredlang_preai, 
         subfile = prepare_runtime_attach_subfile(core, subfile)
         state.last_subfile = subfile
         core.logger.debug('Setting subtitles: %s' % subfile)
-        core.kodi.xbmc.Player().setSubtitles(subfile)
+        set_subtitles(core, subfile)
         state.attached_subtitle_active = True
         start_background_subtitle_sync(ctx, subfile, result)
         return True
@@ -410,4 +412,9 @@ def attach_runtime_subtitle(ctx, use_ai, ai_provider, ai_api_key, ai_model):
         return
 
     if use_ai:
+        if translate_embedded_live(
+            ctx, preferredlang_preai, ai_provider, ai_api_key, ai_model,
+            "video's own English subtitle track (no other subtitle found)",
+        ):
+            return
         core.logger.debug('AI fallback skipped after runtime search: external English subtitle fallback is selected before playback')

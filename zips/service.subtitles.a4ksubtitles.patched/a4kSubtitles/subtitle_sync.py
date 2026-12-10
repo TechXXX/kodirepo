@@ -494,6 +494,33 @@ def _reference_track_tiers(tracks):
     return grouped
 
 
+def read_matroska_header(reader):
+    """Return (header, segment_data, seek_positions) for a Matroska file, or None.
+
+    `segment_data` is the absolute offset of the Segment payload; every Seek
+    and Cue position in the file is relative to it.
+    """
+    header = reader.read(0, INITIAL_READ_BYTES)
+    if not header or header[:4] != b'\x1aE\xdf\xa3':
+        return None
+    segment = _first(header, 0x18538067)
+    if not segment:
+        return None
+    segment_data, _, _ = segment
+    return header, segment_data, _seek_positions(segment_data, header)
+
+
+def read_top_level_element(reader, header, segment_data, positions, element_id):
+    """Return (data, start) holding a top-level element such as Tracks or Cues.
+
+    The header range is used when it already contains the element; otherwise
+    the element is read at its Seek position.
+    """
+    if _first(header, element_id, segment_data) or positions.get(element_id) is None:
+        return header, segment_data
+    return _read_element(reader, positions[element_id]), 0
+
+
 def embedded_cue_candidates(source, max_seconds=MAX_READ_SECONDS):
     """Return bounded timing samples for the video's best embedded subtitle tracks.
 
@@ -510,29 +537,15 @@ def embedded_cue_candidates(source, max_seconds=MAX_READ_SECONDS):
     shorter max_seconds.
     """
     reader = RangeReader(source, max_seconds=max_seconds)
-    header = reader.read(0, INITIAL_READ_BYTES)
-    if not header or header[:4] != b'\x1aE\xdf\xa3':
+    opened = read_matroska_header(reader)
+    if not opened:
         return []
-    segment = _first(header, 0x18538067)
-    if not segment:
-        return []
-    segment_data, _, _ = segment
-    positions = _seek_positions(segment_data, header)
-    tracks_data = header
-    tracks_position = positions.get(0x1654AE6B)
-    tracks_start = segment_data if tracks_data is header else 0
-    if not _first(tracks_data, 0x1654AE6B, tracks_start) and tracks_position is not None:
-        tracks_data = _read_element(reader, tracks_position)
-        tracks_start = 0
+    header, segment_data, positions = opened
+    tracks_data, tracks_start = read_top_level_element(reader, header, segment_data, positions, 0x1654AE6B)
     tracks = _tracks(tracks_data, tracks_start)
     if not tracks:
         return []
-    cues_data = header
-    cues_position = positions.get(0x1C53BB6B)
-    cues_start = segment_data if cues_data is header else 0
-    if not _first(cues_data, 0x1C53BB6B, cues_start) and cues_position is not None:
-        cues_data = _read_element(reader, cues_position)
-        cues_start = 0
+    cues_data, cues_start = read_top_level_element(reader, header, segment_data, positions, 0x1C53BB6B)
     scale = _timecode_scale(header, segment_data)
     first_tier_candidates = None
     for tier, tier_tracks in _reference_track_tiers(tracks):

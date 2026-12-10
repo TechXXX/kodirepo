@@ -1,0 +1,66 @@
+# -*- coding: utf-8 -*-
+"""Centre the position tags of an SRT subtitle before Kodi shows it.
+
+Subtitles made from broadcast captions (PBS, BBC) put a `{\\an1}` (bottom left) or `{\\an7}`
+(top left) in front of most lines, to sit near the speaker. Kodi obeys those tags, so the
+lines end up in a corner, and an AI translation copies them. Lines keep their height
+(bottom, middle or top) but are centred: an1-an3 lose the tag (Kodi's default is bottom
+centre), an4-an6 become an5 and an7-an9 become an8. ASS/SSA files are left alone: their
+positions are real typesetting.
+"""
+
+import re
+
+POSITION_TAG = re.compile(r'\\an([1-9])')
+TAG_BLOCK = re.compile(r'\{([^{}\n]*)\}')
+CENTRED_EXTENSIONS = ('.srt',)
+
+
+def _centred(number):
+    number = int(number)
+    if number <= 3:
+        return ''
+    return '\\an5' if number <= 6 else '\\an8'
+
+
+def _block(match):
+    inner = match.group(1)
+    if not POSITION_TAG.search(inner):
+        return match.group(0)
+    inner = POSITION_TAG.sub(lambda tag: _centred(tag.group(1)), inner)
+    return '{%s}' % inner if inner else ''
+
+
+def centre_text(text):
+    """The text with every position tag centred; other tags and text are kept."""
+    if '\\an' not in text:
+        return text
+    return TAG_BLOCK.sub(_block, text)
+
+
+def centre_positions(path):
+    """Rewrite an SRT file with centred position tags. Returns how many tags changed."""
+    if not path or not str(path).lower().endswith(CENTRED_EXTENSIONS):
+        return 0
+    try:
+        with open(path, 'rb') as handle:
+            raw = handle.read()
+    except (IOError, OSError):
+        return 0
+    # surrogateescape keeps any non-UTF-8 byte (cp1252 downloads) exactly as it was.
+    text = raw.decode('utf-8', 'surrogateescape')
+    centred = centre_text(text)
+    if centred == text:
+        return 0
+    changed = sum(1 for tag in POSITION_TAG.finditer(text) if tag.group(1) not in '258')
+    with open(path, 'wb') as handle:
+        handle.write(centred.encode('utf-8', 'surrogateescape'))
+    return changed
+
+
+def set_subtitles(core, path):
+    """Attach a subtitle to the playing video, with its position tags centred first."""
+    changed = centre_positions(path)
+    if changed:
+        core.logger.debug('Centred %s subtitle position tags | file=%s' % (changed, path))
+    core.kodi.xbmc.Player().setSubtitles(path)

@@ -9,10 +9,24 @@ from unittest import mock
 
 from service_fakes import embedded, make_ctx, result, srt, timeline
 
-from a4kSubtitles import ai_source_timing, subtitle_attach
+from a4kSubtitles import ai_source_timing, ai_translate, embedded_translate, subtitle_attach
 from a4kSubtitles.ai_translate import translate_and_attach_subfile, translate_next_chunk
 
 PLAYING = timeline(seed=1)
+
+
+_no_network = mock.patch.object(
+    embedded_translate, 'open_english_track',
+    return_value=(None, {'reason': 'not read in tests', 'seconds': 0.0}))
+
+
+def setUpModule():
+    # The fake playback URL is not reachable; tests that need a track patch this again.
+    _no_network.start()
+
+
+def tearDownModule():
+    _no_network.stop()
 
 
 class FakeTranslator(object):
@@ -310,6 +324,33 @@ class BackgroundAiEnglishFallbackTest(unittest.TestCase):
         self.assertEqual('Dutch', args[2])
         self.assertEqual(('background_english_full', True), args[7:9])
 
+    def test_videos_own_english_track_is_translated_when_no_dutch_or_english_subtitle_fits(self):
+        fixture = self.king_of_queens()
+        ctx = self.by_language(make_ctx(
+            files={'english-other': srt(fixture['nordic_webdl_start_ms'])},
+            results=[result('selected', 'Dutch'), result('english-other', 'English')]))
+        subfile = write(ctx, 'selected.nld.srt', [start + 20000 for start in fixture['nordic_webdl_start_ms']])
+        from a4kSubtitles import background_sync
+        with mock.patch.object(background_sync, 'translate_embedded_live', return_value=True) as live:
+            translate = self.run_sync(ctx, subfile, embedded(fixture['embedded_start_ms']), result('selected', 'Dutch'))
+        log = ctx.core.logger.text()
+        self.assertIn("found no English subtitle that fits; trying the video's own English track", log)
+        translate.assert_not_called()
+        live.assert_called_once()
+        self.assertEqual('Dutch', live.call_args[0][1])
+        self.assertEqual('background_embedded_english_live', live.call_args[0][6])
+
+    def test_original_is_kept_when_neither_a_subtitle_nor_the_embedded_track_fits(self):
+        fixture = self.king_of_queens()
+        ctx = self.by_language(make_ctx(results=[result('selected', 'Dutch')]))
+        ctx.core.utils.gptsubtrans = EchoTranslator()
+        subfile = write(ctx, 'selected.nld.srt', [start + 20000 for start in fixture['nordic_webdl_start_ms']])
+        translate = self.run_sync(ctx, subfile, embedded(fixture['embedded_start_ms']), result('selected', 'Dutch'))
+        log = ctx.core.logger.text()
+        self.assertIn('Embedded English subtitle not usable: not read in tests', log)
+        self.assertIn('Background subtitle AI fallback found no English subtitle that fits; keeping the original', log)
+        translate.assert_not_called()
+
     def test_no_ai_translation_when_ai_is_off(self):
         fixture = self.king_of_queens()
         ctx = self.by_language(make_ctx(settings={'use_ai': False},
@@ -464,6 +505,20 @@ class TranslateFirstVerifyLaterTest(unittest.TestCase):
         ctx = self.run_translation(timeline(seed=99), embedded(PLAYING))
         self.assertEqual(1, len(ctx.core.utils.gptsubtrans.calls))
         self.assertIn('kept the running translation | kind=unmatched', ctx.core.logger.text())
+
+    def test_the_videos_own_english_track_replaces_a_source_that_fits_nowhere(self):
+        with mock.patch.object(ai_source_timing, 'embedded_track_available', return_value=True), \
+                mock.patch.object(ai_translate, 'translate_embedded_live', return_value=True) as live:
+            ctx = self.run_translation(timeline(seed=99), embedded(PLAYING))
+        log = ctx.core.logger.text()
+        self.assertIn("no downloaded subtitle matched; translating the video's own English track instead", log)
+        live.assert_called_once()
+        self.assertEqual(('Dutch', 'OpenAI', 'sk-test', 'gpt-6-luna'), live.call_args[0][1:5])
+        self.assertEqual('ai_replaced_by_embedded', live.call_args[0][6])
+        # The downloaded source's translation stopped before its next batch; its live files are gone.
+        self.assertEqual(1, len(ctx.core.utils.gptsubtrans.calls))
+        self.assertFalse(os.path.exists(os.path.join(ctx.core.utils.temp_dir, 'Show.translated.live.nld.srt')))
+        self.assertEqual(1, log.count('AI source timing probe'))
 
     def test_a_better_alternative_restarts_the_translation_from_it(self):
         ctx = self.run_translation(
@@ -636,6 +691,315 @@ class AttachTest(unittest.TestCase):
         download.assert_not_called()
         self.assertEqual(1, ctx.core.kodi.selected_stream)
 
+    def _selector_english_ctx(self):
+        import json
+        from a4kSubtitles import selector_handoff as selector
+        key = 'Show.S01E01.1080p.WEB-DL-GRP|Show S01E01'
+        return make_ctx(properties={
+            selector.selector_source_key_prop: key,
+            selector.selector_payload_prop: json.dumps({
+                'source_key': key, 'requires_ai_translation': True, 'matched_subtitle': result('Show.S01E01.eng')}),
+        })
+
+    def test_selector_english_subtitle_is_downloaded_before_the_embedded_track_is_considered(self):
+        ctx = self._selector_english_ctx()
+        with mock.patch.object(subtitle_attach, 'translate_embedded_live') as embedded_ai, \
+                mock.patch.object(subtitle_attach, 'download_and_attach_result', return_value=True) as download:
+            subtitle_attach.attach_runtime_subtitle(ctx, True, 'OpenAI', 'k', 'm')
+        download.assert_called_once()
+        self.assertEqual('English', download.call_args[0][2])
+        embedded_ai.assert_not_called()
+
+    def test_embedded_english_track_is_the_last_resort_when_nothing_else_was_found(self):
+        ctx = make_ctx()
+        with mock.patch.object(subtitle_attach, 'translate_embedded_live', return_value=False) as embedded_ai:
+            subtitle_attach.attach_runtime_subtitle(ctx, True, 'OpenAI', 'k', 'm')
+        embedded_ai.assert_called_once()
+        self.assertEqual(('Dutch', 'OpenAI', 'k', 'm'), embedded_ai.call_args[0][1:5])
+        self.assertIn('no other subtitle found', embedded_ai.call_args[0][5])
+        self.assertIn('AI fallback skipped after runtime search', ctx.core.logger.text())
+        ctx = make_ctx()
+        with mock.patch.object(subtitle_attach, 'translate_embedded_live') as embedded_ai:
+            subtitle_attach.attach_runtime_subtitle(ctx, False, '', '', '')
+        embedded_ai.assert_not_called()
+
+
+
+class FakeTrack(object):
+    """Indexed English lines every 3 s; records which lines were asked for."""
+
+    def __init__(self, count=200, empty=()):
+        self.entries = [{'start_ms': 3000 * index, 'duration_ms': 1500} for index in range(count)]
+        self.empty = set(empty)
+        self.asked = []
+        self.blocked = ''
+        self.reader = types.SimpleNamespace(requests=0, bytes_read=0, failures=0)
+
+    def indices_between(self, start_ms, end_ms):
+        return [index for index, entry in enumerate(self.entries) if start_ms <= entry['start_ms'] < end_ms]
+
+    def read_lines(self, indices, should_stop=None):
+        self.asked.append(list(indices))
+        self.reader.requests += len(indices)
+        return {index: (self.entries[index]['start_ms'], self.entries[index]['start_ms'] + 1500,
+                        '' if index in self.empty else 'Line %d' % index) for index in indices}
+
+
+class EchoTranslator(object):
+    """Writes each input line back with a Dutch marker."""
+
+    def __init__(self):
+        self.calls = []
+
+    def translate(self, **kwargs):
+        self.calls.append(kwargs)
+        with open(kwargs['input_file'], encoding='utf-8') as handle:
+            text = handle.read()
+        with open(kwargs['output_file'], 'w', encoding='utf-8') as handle:
+            handle.write(text.replace('Line ', 'Regel '))
+        return None
+
+
+class PlaybackClock(object):
+    """A monitor whose every wait moves the playhead on; playback ends at `end_seconds`."""
+
+    def __init__(self, kodi, step_seconds=30, end_seconds=400):
+        self.kodi, self.step, self.end = kodi, step_seconds, end_seconds
+        self.waits = 0
+
+    def abortRequested(self):
+        return False
+
+    def waitForAbort(self, _seconds):
+        self.waits += 1
+        self.kodi.playhead += self.step
+        if self.kodi.playhead >= self.end:
+            self.kodi.playing = False
+        return self.waits > 500
+
+
+class EmbeddedLiveTranslationTest(unittest.TestCase):
+    def run_live(self, track, playhead=120.0, end_seconds=400, translator=None):
+        class InlineThread(object):
+            def __init__(self, target, name=''):
+                self.target = target
+                self.daemon = True
+
+            def start(self):
+                self.target()
+        ctx = make_ctx()
+        ctx.core.kodi.playhead = playhead
+        ctx.monitor = PlaybackClock(ctx.core.kodi, end_seconds=end_seconds)
+        ctx.core.utils.gptsubtrans = translator or EchoTranslator()
+        with mock.patch.object(embedded_translate, 'open_english_track',
+                               return_value=(track, {'reason': 'ok', 'track': 3})), \
+                mock.patch.object(embedded_translate.threading, 'Thread', InlineThread):
+            started = embedded_translate.translate_embedded_live(ctx, 'Dutch', 'OpenAI', 'k', 'm', 'why')
+        return ctx, started
+
+    def test_lines_are_read_and_translated_a_few_minutes_ahead_of_the_playhead(self):
+        track = FakeTrack()
+        ctx, started = self.run_live(track)
+        self.assertTrue(started)
+        # The first chunk is small and starts just behind the playhead (120 s - 10 s).
+        self.assertEqual(list(range(37, 47)), track.asked[0])
+        self.assertEqual(40, len(track.asked[1]))
+        # Nothing is read before the window or beyond four minutes ahead of the latest playhead.
+        asked = [index for chunk in track.asked for index in chunk]
+        self.assertEqual(len(asked), len(set(asked)))
+        self.assertGreaterEqual(min(asked), 37)
+        self.assertLess(max(asked) * 3000, (400 + 240) * 1000)
+        live = os.path.join(ctx.core.utils.temp_dir, 'embedded Show S01E01 1080p WEB-DL-GRP.translated.live.nld.srt')
+        self.assertEqual(live, ctx.core.kodi.attached[0])
+        with open(live, encoding='utf-8') as handle:
+            text = handle.read()
+        self.assertIn('00:01:51,000 --> 00:01:52,500\nRegel 37\n', text)
+        self.assertNotIn('Line ', text)
+        self.assertEqual(['Translated by m'], ctx.core.kodi.notifications)
+        self.assertTrue(ctx.state.attached_subtitle_active)
+        self.assertIn('Embedded English translation ended: playback stopped | translated_lines=%s/200' % len(asked), ctx.core.logger.text())
+
+    def test_lines_without_text_are_skipped_and_not_asked_again(self):
+        track = FakeTrack(empty=(40, 41))
+        ctx, _started = self.run_live(track)
+        asked = [index for chunk in track.asked for index in chunk]
+        self.assertEqual(1, asked.count(40))
+        with open(ctx.core.kodi.attached[-1], encoding='utf-8') as handle:
+            text = handle.read()
+        self.assertNotIn('00:02:00,000', text)
+
+    def test_a_blocked_server_ends_the_translation(self):
+        track = FakeTrack()
+        original = track.read_lines
+
+        def read_then_block(indices, should_stop=None):
+            found = original(indices, should_stop)
+            track.blocked = 'connection refused'
+            return found
+        track.read_lines = read_then_block
+        ctx, _started = self.run_live(track)
+        self.assertEqual(1, len(track.asked))
+        self.assertIn('the video server stopped answering (connection refused)', ctx.core.logger.text())
+
+    def test_the_temp_folder_is_kept_from_the_start(self):
+        # The poll loop deletes a4k's temp folder unless a subtitle is marked active.
+        track = FakeTrack()
+        seen = {}
+        translator = EchoTranslator()
+        original = translator.translate
+
+        def record(**kwargs):
+            seen.setdefault('active', ctx_holder['ctx'].state.attached_subtitle_active)
+            return original(**kwargs)
+        translator.translate = record
+        ctx_holder = {}
+        ctx = make_ctx()
+        ctx_holder['ctx'] = ctx
+        ctx.core.kodi.playhead = 120.0
+        ctx.monitor = PlaybackClock(ctx.core.kodi)
+        ctx.core.utils.gptsubtrans = translator
+
+        class InlineThread(object):
+            def __init__(self, target, name=''):
+                self.target = target
+                self.daemon = True
+
+            def start(self):
+                self.target()
+        with mock.patch.object(embedded_translate, 'open_english_track', return_value=(track, {'reason': 'ok'})), \
+                mock.patch.object(embedded_translate.threading, 'Thread', InlineThread):
+            embedded_translate.translate_embedded_live(ctx, 'Dutch', 'OpenAI', 'k', 'm', 'why')
+        self.assertTrue(seen['active'])
+
+    def test_another_video_or_a_reset_stops_it(self):
+        track = FakeTrack()
+        translator = EchoTranslator()
+        original = translator.translate
+
+        def translate_then_reset(**kwargs):
+            result_ = original(**kwargs)
+            ctx_holder['ctx'].state.reset()
+            return result_
+        translator.translate = translate_then_reset
+        ctx_holder = {}
+        original_make = make_ctx
+
+        ctx = original_make()
+        ctx_holder['ctx'] = ctx
+        ctx.core.kodi.playhead = 120.0
+        ctx.monitor = PlaybackClock(ctx.core.kodi)
+        ctx.core.utils.gptsubtrans = translator
+
+        class InlineThread(object):
+            def __init__(self, target, name=''):
+                self.target = target
+                self.daemon = True
+
+            def start(self):
+                self.target()
+        with mock.patch.object(embedded_translate, 'open_english_track', return_value=(track, {'reason': 'ok'})), \
+                mock.patch.object(embedded_translate.threading, 'Thread', InlineThread):
+            embedded_translate.translate_embedded_live(ctx, 'Dutch', 'OpenAI', 'k', 'm', 'why')
+        self.assertEqual(1, len(track.asked))
+        self.assertEqual([], ctx.core.kodi.attached)
+        self.assertIn('playback changed or another translation took over', ctx.core.logger.text())
+
+    def test_stopping_mid_chunk_is_not_logged_as_a_failure(self):
+        # On stop a4k resets its state and clears temp_dir while a chunk is still translating.
+        import shutil as _shutil
+        track = FakeTrack()
+        translator = EchoTranslator()
+        original = translator.translate
+        ctx = make_ctx()
+
+        def stop_mid_chunk(**kwargs):
+            ctx.state.reset()
+            _shutil.rmtree(ctx.core.utils.temp_dir)
+            return original(**kwargs)
+        translator.translate = stop_mid_chunk
+        ctx.core.kodi.playhead = 120.0
+        ctx.monitor = PlaybackClock(ctx.core.kodi)
+        ctx.core.utils.gptsubtrans = translator
+
+        class InlineThread(object):
+            def __init__(self, target, name=''):
+                self.target = target
+                self.daemon = True
+
+            def start(self):
+                self.target()
+        with mock.patch.object(embedded_translate, 'open_english_track', return_value=(track, {'reason': 'ok'})), \
+                mock.patch.object(embedded_translate.threading, 'Thread', InlineThread):
+            embedded_translate.translate_embedded_live(ctx, 'Dutch', 'OpenAI', 'k', 'm', 'why')
+        log = ctx.core.logger.text()
+        self.assertNotIn('chunk failed', log)
+        self.assertNotIn('No such file', log)
+        self.assertIn('Embedded English translation ended: playback changed or another translation took over', log)
+        self.assertEqual([], ctx.core.kodi.attached)
+        # The chunk files are cleaned up and nothing was put back into the cleared temp folder.
+        self.assertEqual([], os.listdir(ctx.core.utils.embedded_work_dir))
+        self.assertFalse(os.path.exists(ctx.core.utils.temp_dir))
+
+    def test_a_failed_chunk_during_playback_is_still_logged_as_failed(self):
+        track = FakeTrack()
+        translator = EchoTranslator()
+        original = translator.translate
+        calls = {'count': 0}
+
+        def fail_once(**kwargs):
+            calls['count'] += 1
+            if calls['count'] == 1:
+                raise IOError('disk full')
+            return original(**kwargs)
+        translator.translate = fail_once
+        ctx, _started = self.run_live(track, translator=translator)
+        self.assertIn('Embedded English chunk failed: disk full', ctx.core.logger.text())
+
+    def test_a_missing_temp_folder_is_created_and_a_failed_chunk_does_not_end_the_run(self):
+        import shutil as _shutil
+        track = FakeTrack()
+        translator = EchoTranslator()
+        original = translator.translate
+        calls = {'count': 0}
+
+        def fail_once(**kwargs):
+            calls['count'] += 1
+            if calls['count'] == 1:
+                raise RuntimeError('provider down')
+            return original(**kwargs)
+        translator.translate = fail_once
+        ctx = make_ctx()
+        _shutil.rmtree(ctx.core.utils.temp_dir)
+        ctx.core.kodi.playhead = 120.0
+        ctx.monitor = PlaybackClock(ctx.core.kodi)
+        ctx.core.utils.gptsubtrans = translator
+
+        class InlineThread(object):
+            def __init__(self, target, name=''):
+                self.target = target
+                self.daemon = True
+
+            def start(self):
+                self.target()
+        with mock.patch.object(embedded_translate, 'open_english_track', return_value=(track, {'reason': 'ok'})), \
+                mock.patch.object(embedded_translate.threading, 'Thread', InlineThread):
+            embedded_translate.translate_embedded_live(ctx, 'Dutch', 'OpenAI', 'k', 'm', 'why')
+        log = ctx.core.logger.text()
+        self.assertIn('Embedded English chunk failed: provider down', log)
+        self.assertTrue(ctx.core.kodi.attached)
+        # The failed first chunk is asked once more.
+        self.assertEqual(list(range(37, 47)), track.asked[1])
+
+    def test_no_track_means_no_thread_and_nothing_attached(self):
+        ctx = make_ctx()
+        ctx.core.utils.gptsubtrans = EchoTranslator()
+        self.assertFalse(embedded_translate.translate_embedded_live(ctx, 'Dutch', 'OpenAI', 'k', 'm', 'why'))
+        self.assertEqual([], ctx.core.kodi.attached)
+        self.assertIn('Embedded English subtitle not usable: not read in tests', ctx.core.logger.text())
+        with mock.patch.object(embedded_translate, 'EMBEDDED_ENGLISH_SOURCE', False), \
+                mock.patch.object(embedded_translate, 'open_english_track') as opened:
+            self.assertFalse(embedded_translate.translate_embedded_live(ctx, 'Dutch', 'OpenAI', 'k', 'm', 'why'))
+        opened.assert_not_called()
 
 
 class ServiceLoopTest(unittest.TestCase):

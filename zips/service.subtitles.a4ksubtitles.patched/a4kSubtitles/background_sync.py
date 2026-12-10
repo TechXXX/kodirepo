@@ -22,6 +22,8 @@ import threading
 from a4kSubtitles import selector_handoff as selector
 from a4kSubtitles.ai_source_timing import best_timed_alternative_source
 from a4kSubtitles.ai_translate import ai_settings, translate_and_attach_subfile
+from a4kSubtitles.embedded_translate import translate_embedded_live
+from a4kSubtitles.subtitle_positions import set_subtitles
 from a4kSubtitles.subtitle_sync import (
     embedded_cue_candidates,
     find_best_section_offsets,
@@ -261,7 +263,7 @@ def start_background_subtitle_sync(ctx, subfile, selected_result=None):
         if not playback_is_current():
             core.logger.debug('Background subtitle fallback cancelled: playback changed before attach')
             return False
-        core.kodi.xbmc.Player().setSubtitles(output_file)
+        set_subtitles(core, output_file)
         try:
             core.kodi.xbmc.Player().showSubtitles(True)
         except:
@@ -320,7 +322,7 @@ def start_background_subtitle_sync(ctx, subfile, selected_result=None):
         if not playback_is_current():
             core.logger.debug('Background subtitle section fallback cancelled: playback changed before attach')
             return False
-        core.kodi.xbmc.Player().setSubtitles(output_file)
+        set_subtitles(core, output_file)
         try:
             core.kodi.xbmc.Player().showSubtitles(True)
         except:
@@ -359,6 +361,14 @@ def start_background_subtitle_sync(ctx, subfile, selected_result=None):
             'Background subtitle AI fallback: no %s subtitle fits the video timing; looking for a timing-confirmed English subtitle' % target_language
         )
         english_file = best_timed_alternative_source(ctx, reference_candidates, None, 'English')
+        if not english_file and playback_is_current():
+            core.logger.debug("Background subtitle AI fallback found no English subtitle that fits; trying the video's own English track")
+            if translate_embedded_live(
+                ctx, target_language, ai_provider, ai_api_key, ai_model,
+                "video's own English subtitle track (no %s or English subtitle fits)" % target_language,
+                'background_embedded_english_live',
+            ):
+                return True
         if not english_file:
             core.logger.debug('Background subtitle AI fallback found no English subtitle that fits; keeping the original')
             return False
@@ -471,7 +481,7 @@ def start_background_subtitle_sync(ctx, subfile, selected_result=None):
             # Recheck after writing, because range probing is asynchronous.
             if not playback_is_current():
                 return
-            core.kodi.xbmc.Player().setSubtitles(output_file)
+            set_subtitles(core, output_file)
             try:
                 core.kodi.xbmc.Player().showSubtitles(True)
             except:

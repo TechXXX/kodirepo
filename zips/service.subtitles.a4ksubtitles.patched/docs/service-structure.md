@@ -16,18 +16,23 @@ move, add or remove a function.
 | --- | --- | --- |
 | `service.py` | The poll loop only: settings checks, playback-change detection, fast polling while a selector payload waits, then hands off. | `start(api)` |
 | `service_state.py` | All per-playback state and the context passed everywhere. | `PlaybackState`, `ServiceContext` |
-| `subtitle_attach.py` | One pass per video: existing stream, Fen selector pick, runtime search. Direct attach starts background sync; the English AI fallback is timing-checked, then translated. | `attach_runtime_subtitle`, `download_and_attach_result`, `update_sub_stream`, `prepare_runtime_attach_subfile` |
+| `subtitle_attach.py` | One pass per video: existing stream, Fen selector pick, runtime search. Direct attach starts background sync; the English AI fallback is translated at once and timing-checked in the background. With nothing found at all, the video's own English text track is the last resort. | `attach_runtime_subtitle`, `download_and_attach_result`, `update_sub_stream`, `prepare_runtime_attach_subfile` |
 | `selector_handoff.py` | Fen Light Patched selector window properties, and checks that a payload belongs to the video playing now. | `forced_subtitle_result`, `payload_requires_ai_translation`, `direct_playback_url`, `current_playing_url`, `result_identity`, `matched_subtitle_name` |
-| `ai_translate.py` | AI settings, the `gpt-6-luna` pin, full-file translation with live partial attach and stop on playback end, and the older chunked mode. A full-file translation with a `source_check` starts the background source verification after its first partial attach, retimes its cues for a fixed offset or a per-section fit of the source (live file, later refreshes, final file) and restarts from a better other source (`SOURCE_REPLACED` stop reason; after the translator finished, on the worker thread). A per-call token keeps a late result of an older translation from touching a newer one. | `ai_settings`, `pinned_ai_model`, `disable_ai_without_api_key`, `translate_and_attach_subfile`, `write_translation_copy`, `retimed_text`, `translate_next_chunk` |
-| `ai_source_timing.py` | Check of the English source against the embedded timing, with the same full probe as background sync: aligned, a fixed offset, a better-timed alternative, or a per-section fit. Runs in the background beside a full-file translation (it no longer delays it). Logs start with `AI source timing`. | `check_ai_source`, `start_source_verification`, `best_timed_alternative_source`, `best_sectioned_source` |
-| `background_sync.py` | Daemon thread that checks a directly attached subtitle against the embedded timing, retimes it or replaces it; as a last resort fits a subtitle per section, and when nothing fits AI-translates a timing-confirmed English subtitle. Logs start with `Background subtitle`. | `start_background_subtitle_sync` |
+| `ai_translate.py` | AI settings, the `gpt-6-luna` pin, full-file translation with live partial attach and stop on playback end, and the older chunked mode. A full-file translation with a `source_check` starts the background source verification after its first partial attach, retimes its cues for a fixed offset or a per-section fit of the source (live file, later refreshes, final file) and restarts from a better other source (`SOURCE_REPLACED` stop reason; after the translator finished, on the worker thread); `embedded_translate.EMBEDDED_SOURCE` as that source starts the live translation of the video's own English track instead. A per-call token keeps a late result of an older translation from touching a newer one. | `ai_settings`, `pinned_ai_model`, `disable_ai_without_api_key`, `translate_and_attach_subfile`, `write_translation_copy`, `retimed_text`, `translate_next_chunk` |
+| `ai_source_timing.py` | Check of the English source against the embedded timing, with the same full probe as background sync: aligned, a fixed offset, a better-timed alternative, or a per-section fit; when no downloaded subtitle fits, the video's own English text track (`EMBEDDED_SOURCE`, when `embedded_translate.embedded_track_available`). Runs in the background beside a full-file translation (it no longer delays it). Logs start with `AI source timing`. | `check_ai_source`, `start_source_verification`, `best_timed_alternative_source`, `best_sectioned_source` |
+| `background_sync.py` | Daemon thread that checks a directly attached subtitle against the embedded timing, retimes it or replaces it; as a last resort fits a subtitle per section, and when nothing fits AI-translates a timing-confirmed English subtitle, or else the video's own English text track. Logs start with `Background subtitle`. | `start_background_subtitle_sync` |
 | `timing_rules.py` | Thresholds and decisions shared by both timing checks. | `best_embedded_match`, `fallback_match_is_confirmed`, `fallback_match_rank`, `pick_confirmed_candidate`, `is_hearing_impaired_result`, `normal_is_nearly_as_strong`, `offset_to_apply`, `autosync_path`, `describe_reference`, `section_autosync_path`, `describe_sections` |
 | `runtime_languages.py` | Language-code helpers. | `language_code`, `normalize_language_list`, `subtitle_result_matches_languages`, `remove_english_search_languages_for_ai` |
-| `subtitle_sync.py` | Reads embedded cue start times from the Matroska Cue index over bounded HTTP range reads, picks the reference tracks by tier (English text, English image, other languages), and matches cue timelines, with one offset or per section. | `embedded_cue_candidates`, `find_best_offset`, `find_best_section_offsets`, `subtitle_starts`, `retime_srt`, `retime_srt_sections` |
+| `embedded_text.py` | Opens an English text subtitle track (UTF-8, ASS/SSA, WebVTT; zlib or header-stripped) whose lines the Cue index lists with a CueRelativePosition (at least 100), and reads the lines it is asked for: one small range read each, at most 2 kept-alive connections and 4 requests a second, `blocked` for good after a refused connection or 4 failed reads in a row. | `open_english_track`, `EnglishTrack`, `ParallelRangeReader`, `lines_to_srt` |
+| `embedded_translate.py` | Translates the video's own English track while it plays, on its own thread: reads the lines from 10 s behind to 4 min ahead of the playhead (first chunk 10 lines, then 40), translates each chunk as a small SRT and refreshes one live file `embedded <video>.translated.live.nld.srt`. Stops on playback stop or change (`state.reset()` clears its token), a blocked server, or Kodi shutdown. `EMBEDDED_ENGLISH_SOURCE` turns the fallback off. Logs start with `Embedded English`. | `translate_embedded_live`, `embedded_track_available`, `EMBEDDED_SOURCE` |
+| `subtitle_positions.py` | The one way a4k attaches a subtitle: centres the position tags of an SRT (broadcast captions put `{\an1}` bottom left before most lines; the height is kept) and calls `setSubtitles`. ASS/SSA are left alone. Imports nothing from a4k, so every module may use it. | `set_subtitles`, `centre_positions`, `centre_text` |
+| `subtitle_sync.py` | Reads embedded cue start times from the Matroska Cue index over bounded HTTP range reads, picks the reference tracks by tier (English text, English image, other languages), and matches cue timelines, with one offset or per section. | `read_matroska_header`, `read_top_level_element`, `embedded_cue_candidates`, `find_best_offset`, `find_best_section_offsets`, `subtitle_starts`, `retime_srt`, `retime_srt_sections` |
 
 Imports only go down this table: `service` → `subtitle_attach` → (`ai_translate`,
 `ai_source_timing`, `background_sync`) → (`selector_handoff`, `timing_rules`,
-`runtime_languages`) → `subtitle_sync`. Within the middle group,
+`runtime_languages`) → `subtitle_sync`. `ai_translate`, `ai_source_timing`, `background_sync` and
+`subtitle_attach` also import `embedded_translate`, which imports `embedded_text` (→ `subtitle_sync`),
+`selector_handoff` and `runtime_languages`, never the modules above it. Within the middle group,
 `background_sync` imports `ai_source_timing` and `ai_translate` for its AI last
 resort; those two never import `background_sync`. Nothing imports `service.py`, and no
 module imports Kodi directly: everything goes through `ctx.core`, which is what
@@ -77,7 +82,9 @@ more than `core` take `ctx` as their first argument. `PlaybackState` fields
      `ai_translate.translate_and_attach_subfile(..., full_file=True, source_check=...)`;
      its source timing is verified in the background (see step 4).
    - Otherwise a runtime search in the preferred languages
-     (`keep_translated=True`, it never AI-translates).
+     (`keep_translated=True`, it never AI-translates). When that finds nothing
+     and AI is on, the video's own English text track is the last resort
+     (`embedded_translate.translate_embedded_live`).
 3. Both timing checks read the video's timing no earlier than
    `timing_rules.TIMING_READ_START_DELAY_SECONDS` (5 s) after playback start,
    so the reads (tens of MB) do not compete with Kodi buffering the start of
@@ -96,7 +103,14 @@ more than `core` take `ctx` as their first argument. `PlaybackState` fields
    `Subtitle timing corrected: ±N ms` / `Subtitle timing corrected per section`). A better other subtitle (an
    alternative, possibly fitted per section) stops the translation before its next batch and
    restarts it from that source, not verified again; if the translator already finished, the
-   worker translates the better source itself.
+   worker translates the better source itself. When no downloaded subtitle fits at all, the
+   video's own English text track is that better source: the running translation stops and
+   `embedded_translate` translates the track while the video plays.
+   The own track is only used after downloaded subtitles failed: every line is a seek in the
+   remote file (about 0.5 s on the TorBox CDN), so it is read a few minutes ahead of the
+   playhead, never all at once. Logs: `Embedded English subtitle track found | …`,
+   `Embedded English subtitle not usable: <reason> | …`, `Embedded English chunk translated |
+   lines=… | from=… | to=… | total=…`, `Embedded English translation ended: <reason> | …`.
 5. The full-file translation stops before the next batch when playback stops or
    another video plays, and the loop resets.
 
@@ -113,12 +127,17 @@ more than `core` take `ctx` as their first argument. `PlaybackState` fields
   Dutch subtitle; a source found to be wrong costs the batches translated meanwhile.
 
 - An embedded subtitle track in the preferred language is always preferred.
-- a4k never extracts embedded subtitle text. Timing comes from the Matroska Cue
-  index (`subtitle_sync.py`), which works on every device. An ffmpeg/ffprobe
-  extraction path existed but was never called and was removed in the first
-  refactor step; Android TV devices such as the Shield have no ffmpeg. Do not
-  bring it back. If the embedded English text is ever needed, it has to come
-  from a pure-Python reader, not a binary.
+- Embedded subtitle text is only read by `embedded_text.py`, a pure-Python
+  reader, and only for an English text track whose lines the Cue index lists.
+  Timing checks still use start times only (`subtitle_sync.py`). An
+  ffmpeg/ffprobe extraction path existed but was never called and was removed in
+  the first refactor step; Android TV devices such as the Shield have no
+  ffmpeg. Do not bring it back. Do not scan Clusters for unindexed subtitle
+  lines either: over a remote stream that reads most of the video.
+- Never read the embedded track in bursts. On 2026-12-09 a 45-second read of all 1,079 lines
+  of Miss Scarlet S02E01 (BTN) with 8 connections, followed by a 32-connection speed test, got
+  this Mac refused by every `tb-cdn.st` host. Keep `embedded_text`'s 2 connections, 4 requests a
+  second and stop-on-refusal, and read only the minutes ahead of the playhead.
 - Automatic (API mode) searches drop other sites' AI/machine translations when
   a4k can translate itself (`search.__drop_translated_results`); the runtime
   search passes `keep_translated=True` because it never AI-translates.
@@ -162,7 +181,10 @@ helpers. `tests/test_service_modules.py` covers state, selector hand-off,
 languages and AI settings; `tests/test_service_flow.py` covers the timing check
 outcomes, full-file and chunked translation, attach paths and one run of the
 real poll loop; `tests/test_embedded_wait.py` covers the early end of the
-embedded-track wait, the TS/M2TS exception and the timing-read delay. Run `python3 -m unittest discover -s tests` from the addon folder.
+embedded-track wait, the TS/M2TS exception and the timing-read delay;
+`tests/test_embedded_text.py` builds small Matroska files in memory and covers
+the text extraction (codecs, compression, unindexed tracks, SDH choice, failed
+reads, stop). Run `python3 -m unittest discover -s tests` from the addon folder.
 
 ## Refactor history
 

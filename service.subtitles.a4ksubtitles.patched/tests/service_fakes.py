@@ -148,6 +148,7 @@ def make_core(settings=None, properties=None):
         utils=types.SimpleNamespace(
             get_lang_id=get_lang_id, temp_dir=temp_dir, gptsubtrans=None,
             suspend_service_file=os.path.join(temp_dir, 'suspend'), get_subfile_from_temp_dir=lambda: None,
+            embedded_work_dir=tempfile.mkdtemp(prefix='a4k-work-'),
         ),
         os=os,
         shutil=shutil,

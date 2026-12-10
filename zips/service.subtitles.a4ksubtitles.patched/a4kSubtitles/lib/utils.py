@@ -56,6 +56,9 @@ py3 = not py2
 
 temp_dir = os.path.join(kodi.addon_profile, 'temp')
 data_dir = os.path.join(kodi.addon_profile, 'data')
+# Work files of the embedded-track translation. Kept out of temp_dir, which a4k
+# clears the moment playback stops, while a chunk may still be in flight.
+embedded_work_dir = os.path.join(kodi.addon_profile, 'embedded_work')
 suspend_service_file = os.path.join(kodi.addon_profile, 'suspend_service')
 manual_subtitles_dir = os.path.join(kodi.addon_profile, 'manual_subtitles')
 
