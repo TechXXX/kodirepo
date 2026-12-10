@@ -19,6 +19,13 @@ FALLBACK_MIN_MATCHED_CUES = 8
 FALLBACK_MAX_RESIDUAL_MS = 250
 MIN_RETIME_MS = 150
 SMALL_OFFSET_RANGE_MS = 400
+# A 150-399 ms shift is often a difference in timing style (for example English
+# CC that lags the dialogue) rather than a real desync, and newer Dutch subs are
+# frequently timed better than the embedded reference. Only move them on
+# strong, well-sampled evidence that zero is clearly worse.
+SMALL_OFFSET_MIN_MATCHED_CUES = 50
+SMALL_OFFSET_ZERO_MATCH_RATIO = 0.6
+SMALL_OFFSET_MIN_RESIDUAL_GAIN_MS = 125
 
 # Reading the embedded timing can pull tens of megabytes. Do not start it until
 # this many seconds after the video started, so it does not compete with Kodi
@@ -133,12 +140,16 @@ def offset_to_apply(result):
     # zero. A small shift is trustworthy only when zero has substantially
     # fewer ordered matches or appreciably worse timing residuals.
     best_matches = result.get('matched_cues', 0)
+    if best_matches < SMALL_OFFSET_MIN_MATCHED_CUES:
+        return 0
     zero_matches = result.get('zero_offset_matches')
-    if zero_matches is not None and zero_matches <= best_matches * 0.75:
+    if zero_matches is not None and zero_matches <= best_matches * SMALL_OFFSET_ZERO_MATCH_RATIO:
         return offset_ms
     zero_residual = result.get('zero_offset_mean_abs_residual_ms')
     best_residual = result.get('mean_abs_residual_ms')
-    if zero_residual is not None and best_residual is not None and zero_residual - best_residual >= 75:
+    # The residual gain must also be at least half the shift itself.
+    required_gain = max(SMALL_OFFSET_MIN_RESIDUAL_GAIN_MS, abs(offset_ms) // 2)
+    if zero_residual is not None and best_residual is not None and zero_residual - best_residual >= required_gain:
         return offset_ms
     return 0
 

@@ -1,6 +1,13 @@
 > Maintainer note: Read `README.md` first for the current file map and shipped
 > behavior. This file is release history only.
 
+* v3.23.74:
+  * Pickier 150-399 ms autosync (`timing_rules.offset_to_apply`): a small shift now needs at least 50 matched cues (`SMALL_OFFSET_MIN_MATCHED_CUES`) and zero offset clearly worse: at most 60% as many ordered matches (`SMALL_OFFSET_ZERO_MATCH_RATIO`, was 75%), or a mean residual worse by at least 125 ms and at least half the shift (`SMALL_OFFSET_MIN_RESIDUAL_GAIN_MS`, was a flat 75 ms). Below 150 ms and from 400 ms nothing changed. Shared by background sync and the AI source check.
+  * Why: uploaded logs from 2026-11-25 to 12-10 had 22 of 63 applied corrections in this band, nearly all +/-200 or 300 ms on new WEB-DL and MeGusta releases (MobLand, Dutton Ranch, Tulsa King, Tracker), where the Dutch subtitle was often timed better than the embedded English track; Ray Donovan S01E01 was moved -300 ms on 11-13 matched cues.
+  * The sync log lines `applied` and `subtitle already aligned` now include `matched_cues`, `zero_offset_matches`, `residual_ms` and `zero_offset_residual_ms`, so small-shift decisions can be checked from uploaded logs.
+  * Live on the MacBook: Chicago Med S10E02 (AMZN WEB-DL, Dutch SRT) was shifted -300 ms by 3.23.73 (505 vs 412 matches, residual 127 vs 224 ms); it now stays unshifted and looked in sync.
+  * Tests: 166 (`test_small_offset_is_picky_about_sample_size_and_gain`).
+
 * v3.23.73:
   * Centre subtitle position tags. Subtitles made from broadcast captions (the BTN/PBS English subtitle for Miss Scarlet S02E02 has `{\an1}`, bottom left, on 565 of its lines) showed in a corner, and AI translations copied the tags. `subtitle_positions.set_subtitles` now attaches every subtitle a4k shows (all ten former `setSubtitles` calls): in an SRT, an1-an3 lose the tag (bottom centre), an4-an6 become an5 and an7-an9 an8, other tags kept, non-UTF-8 bytes kept; ASS/SSA files untouched. Log: `Centred N subtitle position tags`.
   * Translate the video's own English text subtitle track when no downloaded subtitle fits: the English source check finds no matching English subtitle (`check_ai_source` returns `embedded_translate.EMBEDDED_SOURCE`, the running translation restarts into it); background sync finds no Dutch and no timing-confirmed English subtitle (`try_ai_english_fallback`, source `background_embedded_english_live`); or nothing was found at all (`subtitle_attach`). A downloaded subtitle that fits still wins.

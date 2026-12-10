@@ -464,8 +464,9 @@ def start_background_subtitle_sync(ctx, subfile, selected_result=None):
             offset_ms = offset_to_apply(result)
             if not offset_ms:
                 core.logger.debug(
-                    'Background subtitle sync: subtitle already aligned | detected_offset_ms=%s | zero_offset_matches=%s | subtitle=%s' % (
-                        detected_offset_ms, result.get('zero_offset_matches'), subfile,
+                    'Background subtitle sync: subtitle already aligned | detected_offset_ms=%s | matched_cues=%s | zero_offset_matches=%s | residual_ms=%s | zero_offset_residual_ms=%s | subtitle=%s' % (
+                        detected_offset_ms, result.get('matched_cues'), result.get('zero_offset_matches'),
+                        result.get('mean_abs_residual_ms'), result.get('zero_offset_mean_abs_residual_ms'), subfile,
                     )
                 )
                 return
@@ -488,8 +489,10 @@ def start_background_subtitle_sync(ctx, subfile, selected_result=None):
                 pass
             core.kodi.notification('Subtitle timing corrected: %+d ms' % offset_ms, time=5000)
             core.logger.debug(
-                'Background subtitle sync applied | offset_ms=%s | method=%s | votes=%s | matched_cues=%s | track=%s | track_name=%s | sdh=%s | subtitle=%s' % (
-                    offset_ms, result.get('method', 'unknown'), result['votes'], result['matched_cues'], result['track_number'], result['track_name'], result['is_sdh'], output_file,
+                'Background subtitle sync applied | offset_ms=%s | method=%s | votes=%s | matched_cues=%s | zero_offset_matches=%s | residual_ms=%s | zero_offset_residual_ms=%s | track=%s | track_name=%s | sdh=%s | subtitle=%s' % (
+                    offset_ms, result.get('method', 'unknown'), result['votes'], result['matched_cues'], result.get('zero_offset_matches'),
+                    result.get('mean_abs_residual_ms'), result.get('zero_offset_mean_abs_residual_ms'),
+                    result['track_number'], result['track_name'], result['is_sdh'], output_file,
                 )
             )
         except Exception as exc:

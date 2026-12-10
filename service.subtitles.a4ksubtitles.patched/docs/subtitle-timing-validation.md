@@ -62,8 +62,11 @@ must leave Kodi's current subtitle in place.
    legacy histogram result is diagnostic only; it cannot change Kodi's
    subtitle.
 4. A detected shift below 150 ms is ignored. From 150 to 399 ms, retiming
-   requires a material gain over zero offset: zero has at most 75% as many
-   ordered matches, or its mean absolute residual is at least 75 ms worse.
+   needs at least 50 matched cues and a clear gain over zero offset: zero has
+   at most 60% as many ordered matches, or its mean absolute residual is worse
+   by at least 125 ms and at least half the shift (150 ms for a 300 ms shift).
+   Small shifts are often a difference in timing style between the embedded
+   English track and the subtitle, not a real desync.
    Shifts of 400 ms or more still require the strong match in step 3. The
    400 ms **pairing window** is separate from this retiming decision.
    Generated filenames use `autosync.minus600ms` for a negative offset (cues

@@ -417,9 +417,37 @@ class SubtitleSyncTest(unittest.TestCase):
             'zero_offset_matches': 18, 'zero_offset_mean_abs_residual_ms': 185,
         }))
         self.assertEqual(250, _offset_to_apply({
-            'offset_ms': 250, 'matched_cues': 20, 'mean_abs_residual_ms': 40,
-            'zero_offset_matches': 19, 'zero_offset_mean_abs_residual_ms': 240,
+            'offset_ms': 250, 'matched_cues': 60, 'mean_abs_residual_ms': 40,
+            'zero_offset_matches': 57, 'zero_offset_mean_abs_residual_ms': 240,
         }))
+
+    def test_small_offset_is_picky_about_sample_size_and_gain(self):
+        # Too few matched cues: a 300 ms nudge on 13 lines is noise.
+        self.assertEqual(0, _offset_to_apply({
+            'offset_ms': -300, 'matched_cues': 13, 'mean_abs_residual_ms': 30,
+            'zero_offset_matches': 5, 'zero_offset_mean_abs_residual_ms': 290,
+        }))
+        # The residual gain must be at least half the shift (150 ms for 300 ms).
+        self.assertEqual(0, _offset_to_apply({
+            'offset_ms': 300, 'matched_cues': 400, 'mean_abs_residual_ms': 100,
+            'zero_offset_matches': 390, 'zero_offset_mean_abs_residual_ms': 240,
+        }))
+        self.assertEqual(300, _offset_to_apply({
+            'offset_ms': 300, 'matched_cues': 400, 'mean_abs_residual_ms': 80,
+            'zero_offset_matches': 390, 'zero_offset_mean_abs_residual_ms': 240,
+        }))
+        # Gains that used to be enough (75 ms, or zero keeping 75% of matches) no longer are.
+        self.assertEqual(0, _offset_to_apply({
+            'offset_ms': 200, 'matched_cues': 300, 'mean_abs_residual_ms': 100,
+            'zero_offset_matches': 225, 'zero_offset_mean_abs_residual_ms': 200,
+        }))
+        self.assertEqual(200, _offset_to_apply({
+            'offset_ms': 200, 'matched_cues': 300, 'mean_abs_residual_ms': 100,
+            'zero_offset_matches': 180, 'zero_offset_mean_abs_residual_ms': 120,
+        }))
+        # Outside the small band nothing changed.
+        self.assertEqual(0, _offset_to_apply({'offset_ms': 100, 'matched_cues': 500}))
+        self.assertEqual(400, _offset_to_apply({'offset_ms': 400, 'matched_cues': 10}))
 
     def test_srt_retime_preserves_body_and_moves_cues(self):
         source = '1\n00:00:07,133 --> 00:00:08,000\nTest line\n'
