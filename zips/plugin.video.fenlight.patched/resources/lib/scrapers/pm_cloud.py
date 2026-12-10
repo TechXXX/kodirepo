@@ -20,6 +20,7 @@ class source:
 			if not enabled_debrids_check('pm'): return internal_results(self.scrape_provider, self.sources)
 			filter_title = filter_by_name(self.scrape_provider)
 			self.media_type, title, self.year, self.season, self.episode = info.get('media_type'), info.get('title'), int(info.get('year')), info.get('season'), info.get('episode')
+			self.premiered = info.get('premiered') if info.get('media_type') == 'episode' else None
 			self.folder_query = clean_title(normalize(title))
 			self._scrape_cloud()
 			if not self.scrape_results: return internal_results(self.scrape_provider, self.sources)
@@ -28,7 +29,7 @@ class source:
 				for item in self.scrape_results:
 					try:
 						file_name = normalize(item['name'])
-						if filter_title and not check_title(title, file_name, aliases, self.year, self.season, self.episode): continue
+						if filter_title and not check_title(title, file_name, aliases, self.year, self.season, self.episode, premiered=self.premiered): continue
 						display_name = clean_file_name(file_name).replace('html', ' ').replace('+', ' ').replace('-', ' ')
 						path, file_dl = item['path'], item['id']
 						size = round(float(item['size'])/1073741824, 2)
@@ -59,7 +60,7 @@ class source:
 			if not self.folder_query in folder_name: continue
 			if self.media_type == 'movie':
 				if not any(x in normalized for x in year_query_list): continue
-			elif not seas_ep_filter(self.season, self.episode, normalized): continue
+			elif not seas_ep_filter(self.season, self.episode, normalized, premiered=self.premiered): continue
 			append(item)
 
 	def _year_query_list(self):

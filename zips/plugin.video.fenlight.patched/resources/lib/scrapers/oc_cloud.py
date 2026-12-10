@@ -24,6 +24,7 @@ class source:
 			filter_title = filter_by_name(self.scrape_provider)
 			self.media_type, title = info.get('media_type'), info.get('title')
 			self.year, self.season, self.episode = int(info.get('year')), info.get('season'), info.get('episode')
+			self.premiered = info.get('premiered') if info.get('media_type') == 'episode' else None
 			self.folder_query, self.year_query_list = clean_title(normalize(title)), tuple(map(str, range(self.year - 1, self.year + 2)))
 			self._scrape_cloud()
 			if not self.scrape_results: return internal_results(self.scrape_provider, self.sources)
@@ -32,7 +33,7 @@ class source:
 				for item in self.scrape_results:
 					try:
 						file_name = item['filename']
-						if filter_title and not check_title(title, file_name, self.aliases, self.year, self.season, self.episode): continue
+						if filter_title and not check_title(title, file_name, self.aliases, self.year, self.season, self.episode, premiered=self.premiered): continue
 						display_name = clean_file_name(file_name).replace('html', ' ').replace('+', ' ').replace('-', ' ')
 						file_dl, size = Offcloud.requote_uri(item['url']), 0
 						video_quality, details = get_file_info(name_info=release_info_format(file_name))
@@ -65,7 +66,7 @@ class source:
 					filename = clean_title(normalized)
 					if self.media_type == 'movie':
 						if any(x in filename for x in self.year_query_list) and self.folder_query in filename: match = True
-					elif seas_ep_filter(self.season, self.episode, normalized): match = True
+					elif seas_ep_filter(self.season, self.episode, normalized, premiered=self.premiered): match = True
 					if match: results_append({'filename': normalized, 'url': Offcloud.build_url(item['server'], item['requestId'], item['fileName'])})
 			[i.start() for i in threads]
 			[i.join() for i in threads]
@@ -83,7 +84,7 @@ class source:
 					filename = clean_title(normalized)
 					if self.media_type == 'movie':
 						if any(x in filename for x in self.year_query_list) and self.folder_query in filename: match = True
-					elif seas_ep_filter(self.season, self.episode, normalized): match = True
+					elif seas_ep_filter(self.season, self.episode, normalized, premiered=self.premiered): match = True
 					if match: results_append({'filename': normalized, 'url': item})
 				except: continue
 		except: return

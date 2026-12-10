@@ -33,7 +33,7 @@ class TorBoxCleanupTests(unittest.TestCase):
 					 'get_setting': lambda *args: '0',
 					 'supported_video_extensions': lambda: ('.mkv',),
 					 'EXTRAS': (),
-					 'seas_ep_filter': lambda *args: True,
+					 'seas_ep_filter': lambda *args, **kwargs: True,
 					 'is_multi_episode': lambda *args, **kwargs: False}
 		exec(compile(ast.Module(body=[node], type_ignores=[]), str(SOURCE), 'exec'), cls.namespace)
 		cls.api_class = cls.namespace['TorBoxAPI']

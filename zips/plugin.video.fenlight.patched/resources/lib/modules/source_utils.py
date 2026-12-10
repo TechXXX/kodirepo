@@ -154,7 +154,7 @@ def is_multi_episode(release_title, release=False):
 	"""
 	return multi_episode_span(release_title, release) is not None
 
-def seas_ep_filter(season, episode, release_title, split=False, return_match=False):
+def seas_ep_filter(season, episode, release_title, split=False, return_match=False, premiered=None):
 	str_season, str_episode = string(season), string(episode)
 	season_fill, episode_fill = str_season.zfill(2), str_episode.zfill(2)
 	str_ep_plus_1, str_ep_minus_1 = string(episode+1), string(episode-1)
@@ -175,6 +175,27 @@ def seas_ep_filter(season, episode, release_title, split=False, return_match=Fal
 				int(marker_season) == wanted_season and int(first) == wanted_episode for marker_season, first, _ in markers):
 			if split or return_match: raise ValueError('explicit episode marker names another episode')
 			return False
+	# Daily and weekly shows are released by air date (The.Daily.Show.2026.12.09...). With no
+	# SxxEyy marker, a date in the file name names the episode that aired that day: it matches
+	# only when it equals `premiered`, the requested episode's own TMDb air date (never the
+	# show's premiere). Without that date it matches nothing. A date in a parent folder decides
+	# nothing. Dates are then removed, because the loose patterns below read "2026.12.09" as
+	# episode 12 or 9 of any season. Same approach as Umbrella 6.7.95 and CocoScrapers 1.0.45.
+	date_pattern = r'(?<!\d)(\d{4})[.-](\d{2})[.-](\d{2})(?!\d)'
+	if not markers and re.search(date_pattern, file_name) and not re.search(r'(?:s\d+[.-]?e\d|\d+x\d+|episode[.-]?\d+)', file_name):
+		from datetime import date
+		try: wanted = date(*(int(i) for i in re.fullmatch(r'(\d{4})[-.](\d{2})[-.](\d{2})', string(premiered or '').strip()[:10]).groups()))
+		except: wanted = None
+		for found in re.finditer(date_pattern, file_name):
+			try: found_date = date(*(int(i) for i in found.groups()))
+			except: continue
+			if wanted is None or found_date != wanted: continue
+			if split: return release_title.rsplit(found.group(), 1)[1]
+			if return_match: return found.group()
+			return True
+		if split or return_match: raise ValueError('dated file name names another day')
+		return False
+	release_title = re.sub(date_pattern, '', release_title)
 	string1 = r'(s<<S>>[.-]?e[p]?[.-]?<<E>>[.-])'
 	string2 = r'(season[.-]?<<S>>[.-]?episode[.-]?<<E>>[.-])|([s]?<<S>>[x.]<<E>>[.-])'
 	string3 = r'(s<<S>>e<<E1>>[.-]?e?<<E2>>[.-])'
@@ -218,7 +239,7 @@ def find_season_in_release_title(release_title):
 		except: pass
 	return match
 
-def check_title(title, release_title, aliases, year, season, episode):
+def check_title(title, release_title, aliases, year, season, episode, premiered=None):
 	try:
 		all_titles = [title]
 		if aliases: all_titles += aliases
@@ -241,7 +262,7 @@ def check_title(title, release_title, aliases, year, season, episode):
 		if season:
 			if season == 'pack': hdlr = ''
 			else:
-				try: hdlr = seas_ep_filter(season, episode, release_title, return_match=True)
+				try: hdlr = seas_ep_filter(season, episode, release_title, return_match=True, premiered=premiered)
 				except: return False
 		else: hdlr = year
 		if hdlr:

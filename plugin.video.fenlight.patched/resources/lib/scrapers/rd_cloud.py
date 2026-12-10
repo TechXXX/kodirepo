@@ -23,6 +23,7 @@ class source:
 			filter_title = filter_by_name(self.scrape_provider)
 			self.media_type, title, self.tmdb_id = info.get('media_type'), info.get('title'), info.get('tmdb_id')
 			self.year, self.season, self.episode = int(info.get('year')), info.get('season'), info.get('episode')
+			self.premiered = info.get('premiered') if info.get('media_type') == 'episode' else None
 			self.folder_query = clean_title(normalize(title))
 			self._scrape_downloads()
 			self._scrape_cloud()
@@ -32,7 +33,7 @@ class source:
 				for item in self.scrape_results:
 					try:
 						file_name = self._get_filename(item['path'])
-						if filter_title and not check_title(title, file_name, aliases, self.year, self.season, self.episode): continue
+						if filter_title and not check_title(title, file_name, aliases, self.year, self.season, self.episode, premiered=self.premiered): continue
 						display_name = clean_file_name(file_name).replace('html', ' ').replace('+', ' ').replace('-', ' ')
 						file_dl, size = item['url_link'], round(float(item['bytes'])/1073741824, 2)
 						direct_debrid_link = item.get('direct_debrid_link', False)
@@ -85,7 +86,7 @@ class source:
 			contents.sort(key=lambda k: k['path'])
 			for item in contents:
 				normalized = normalize(item['path'])
-				if self.media_type == 'episode' and not seas_ep_filter(self.season, self.episode, normalized): continue
+				if self.media_type == 'episode' and not seas_ep_filter(self.season, self.episode, normalized, premiered=self.premiered): continue
 				if item['path'].replace('/', '').lower() not in [d['path'].replace('/', '').lower() for d in self.scrape_results]:
 					scrape_results_append(item)
 		except: pass
@@ -102,7 +103,7 @@ class source:
 				if not self.folder_query in folder_name: continue
 				if self.media_type == 'movie':
 					if not any(x in normalized for x in year_query_list): continue
-				elif not seas_ep_filter(self.season, self.episode, normalized): continue
+				elif not seas_ep_filter(self.season, self.episode, normalized, premiered=self.premiered): continue
 				item = self.make_downloads_item(item)
 				if item['path'].replace('/', '').lower() not in [d['path'].replace('/', '').lower() for d in self.scrape_results]: scrape_results_append(item)
 		except: pass

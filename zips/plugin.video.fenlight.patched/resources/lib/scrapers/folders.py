@@ -26,6 +26,7 @@ class source:
 			filter_title = filter_by_name('folders')
 			self.media_type, title, self.year = info.get('media_type'), info.get('title'), int(info.get('year'))
 			self.season, self.episode = info.get('season'), info.get('episode')
+			self.premiered = info.get('premiered') if info.get('media_type') == 'episode' else None
 			self.tmdb_id = info.get('tmdb_id')
 			self.title_query = clean_title(normalize(title))
 			self.folder_query = self._season_query_list() if self.media_type == 'episode' else self._year_query_list()
@@ -36,7 +37,7 @@ class source:
 				for item in self.scrape_results:
 					try:
 						file_name = normalize(item[0])
-						if filter_title and not check_title(title, file_name, aliases, self.year, self.season, self.episode): continue
+						if filter_title and not check_title(title, file_name, aliases, self.year, self.season, self.episode, premiered=self.premiered): continue
 						display_name = clean_file_name(file_name).replace('html', ' ').replace('+', ' ').replace('-', ' ')
 						file_dl = item[1]
 						try: size = item[2]
@@ -70,7 +71,7 @@ class source:
 			if file_type == 'file':
 				ext = os.path.splitext(urlparse(item[0]).path)[-1].lower()
 				if ext in extensions:
-					if self.media_type == 'episode' and not seas_ep_filter(self.season, self.episode, normalized): return
+					if self.media_type == 'episode' and not seas_ep_filter(self.season, self.episode, normalized, premiered=self.premiered): return
 					url_path = self.url_path(folder_name, item[0])
 					size = self._get_size(url_path)
 					scrape_results_append((item[0], url_path, size))

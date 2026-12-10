@@ -52,7 +52,7 @@ class TorBoxEpisodeFolderTests(unittest.TestCase):
 					   'filter_by_name': lambda provider: True,
 					   'get_aliases_titles': lambda aliases: aliases,
 					   'clean_file_name': lambda title: title,
-					   'check_title': lambda *args: False,
+					   'check_title': lambda *args, **kwargs: False,
 					   'get_file_info': lambda **kwargs: ('SD', ''),
 					   'release_info_format': lambda name: name,
 					   'internal_results': lambda *args: None,

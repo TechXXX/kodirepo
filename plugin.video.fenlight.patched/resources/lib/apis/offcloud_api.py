@@ -88,7 +88,7 @@ class OffcloudAPI:
 		except: response = {}
 		return response
 
-	def resolve_magnet(self, magnet_url, info_hash, store_to_cloud, title, season, episode):
+	def resolve_magnet(self, magnet_url, info_hash, store_to_cloud, title, season, episode, premiered=None):
 		try:
 			file_url, match, torrent_id = None, False, None
 			extensions = supported_video_extensions()
@@ -101,7 +101,7 @@ class OffcloudAPI:
 			torrent_files = [{'url': item, 'filename': item.split('/')[-1], 'size': 0} for item in torrent_files if item.lower().endswith(tuple(extensions))]
 			if not torrent_files: return None
 			if season:
-				torrent_files = [i for i in torrent_files if seas_ep_filter(season, episode, i['filename'])]
+				torrent_files = [i for i in torrent_files if seas_ep_filter(season, episode, i['filename'], premiered=premiered)]
 				if not torrent_files: return None
 			else:
 				if self._m2ts_check(torrent_files): self.delete_torrent(torrent_id) ; return None

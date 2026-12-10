@@ -29,6 +29,7 @@ class source:
 			self.title = title
 			self.episode_name = info.get('ep_name') or ''
 			self.year, self.season, self.episode = int(info.get('year')), info.get('season'), info.get('episode')
+			self.premiered = info.get('premiered') if info.get('media_type') == 'episode' else None
 			self.tmdb_id, self.imdb_id = info.get('tmdb_id'), info.get('imdb_id')
 			self.force_usenet_search = info.get('force_tb_usenet_search') in (True, 'true', 'True')
 			self.search_title = clean_file_name(title).replace('&', 'and')
@@ -51,7 +52,7 @@ class source:
 						if direct_debrid_link in ('usenet_search', 'aiostreams_usenet'):
 							if item.get('package'):
 								if not self._title_matches_pack(file_name): continue
-							elif not check_title(title, file_name, self.aliases, self.year, self.season, self.episode): continue
+							elif not check_title(title, file_name, self.aliases, self.year, self.season, self.episode, premiered=self.premiered): continue
 						elif filter_title and not (item.get('cloud_folder_title_match') or self._cloud_title_matches(title, file_name)): continue
 						display_name = clean_file_name(file_name).replace('html', ' ').replace('+', ' ').replace('-', ' ')
 						source_label = ''
@@ -286,7 +287,7 @@ class source:
 				episodes = [int(value) for value in match.groups()[1:] if value is not None]
 				if season != int(self.season) or int(self.episode) not in episodes: continue
 				if not title_check: return True
-				if check_title(self.title, file_name, self.aliases, self.year, self.season, self.episode): return True
+				if check_title(self.title, file_name, self.aliases, self.year, self.season, self.episode, premiered=self.premiered): return True
 				title_prefix = clean_title(normalize(file_name[:match.start()]))
 				if not title_prefix or title_prefix in self._cloud_title_queries(): return True
 		if explicit_marker: return False
@@ -294,7 +295,7 @@ class source:
 		# A bare number such as "UFC.13" is only trusted as the episode when the file names the show or the folder names this season.
 		loose_number_ok = not title_check or not folder_name or self._file_has_title(file_name) or \
 						bool(season_match and int(season_match.group(1)) == int(self.season))
-		if loose_number_ok and seas_ep_filter(self.season, self.episode, file_name): return True
+		if loose_number_ok and seas_ep_filter(self.season, self.episode, file_name, premiered=self.premiered): return True
 		if not title_check or not folder_name: return False
 		if season_match and int(season_match.group(1)) != int(self.season): return False
 		stem = re.sub(r'\.[^.]+$', '', file_name.rsplit('/', 1)[-1].rsplit('\\', 1)[-1])
@@ -361,7 +362,7 @@ class source:
 		return bool(re.search(r'(^|[^a-z0-9])(early[^a-z0-9]*prelims?|prelims?|preliminary)([^a-z0-9]|$)', file_name))
 
 	def _cloud_title_matches(self, title, file_name):
-		if check_title(title, file_name, self.aliases, self.year, self.season, self.episode): return True
+		if check_title(title, file_name, self.aliases, self.year, self.season, self.episode, premiered=self.premiered): return True
 		for query in self._cloud_title_queries():
 			if len(query) > 5 and self._title_phrase_in(query, file_name): return True
 		file_name = clean_title(normalize(file_name or ''))
@@ -409,7 +410,7 @@ class source:
 
 	def _episode_result_type(self, file_name):
 		if not self._title_matches_pack(file_name): return ''
-		if seas_ep_filter(self.season, self.episode, file_name): return 'episode'
+		if seas_ep_filter(self.season, self.episode, file_name, premiered=self.premiered): return 'episode'
 		if self._episode_in_range(file_name): return 'season'
 		if self._has_wrong_single_episode(file_name): return ''
 		if self._has_season_marker(file_name): return 'season'
@@ -431,7 +432,16 @@ class source:
 		for marker in split_markers:
 			if marker in release:
 				return clean_title(release.split(marker, 1)[0])
+		# A release named by air date (The.Daily.Show.2026.12.09...) has its title before the date.
+		airdate = self._airdate_marker()
+		if airdate and airdate in release: return clean_title(release.split(airdate, 1)[0])
 		return ''
+
+	def _airdate_marker(self):
+		try:
+			year, month, day = (int(i) for i in re.fullmatch(r'(\d{4})[-.](\d{2})[-.](\d{2})', str(self.premiered or '').strip()[:10]).groups())
+			return '.%04d.%02d.%02d.' % (year, month, day)
+		except: return ''
 
 	def _has_season_marker(self, file_name):
 		release = '.%s.' % re.sub(r'[^a-z0-9]+', '.', normalize(file_name).lower()).strip('.')

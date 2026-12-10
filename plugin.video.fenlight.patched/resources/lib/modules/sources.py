@@ -889,6 +889,13 @@ class Sources():
 		except: season = None
 		return season
 
+	def get_episode_premiered(self):
+		try:
+			if (getattr(self, 'media_type', None) or (getattr(self, 'meta', None) or {}).get('media_type')) != 'episode': return None
+			search_info = getattr(self, 'search_info', None) or {}
+			return search_info.get('premiered') or getattr(self, 'episode_premiered', None)
+		except: return None
+
 	def get_episode(self):
 		episode = self.meta.get('custom_episode', None) or self.meta.get('episode')
 		try: episode = int(episode)
@@ -937,6 +944,7 @@ class Sources():
 		return cached + uncached
 
 	def get_meta(self):
+		self.episode_premiered = None
 		if self.media_type == 'movie': self.meta = metadata.movie_meta('tmdb_id', self.tmdb_id, tmdb_api_key(), mpaa_region(), get_datetime())
 		else:
 			try:
@@ -946,6 +954,9 @@ class Sources():
 				episode_data = [i for i in episodes_data if i['episode'] == self.episode][0]
 				ep_thumb = episode_data.get('thumb', None) or self.meta.get('fanart') or ''
 				episode_type = episode_data.get('episode_type', '')
+				# The episode's own air date, for releases named by date. Kept apart from meta['premiered'],
+				# which holds the show's first air date whenever this lookup fails.
+				self.episode_premiered = episode_data.get('premiered') or None
 				self.meta.update({'season': episode_data['season'], 'episode': episode_data['episode'], 'premiered': episode_data['premiered'], 'episode_type': episode_type,
 								'ep_name': episode_data['title'], 'ep_thumb': ep_thumb, 'plot': episode_data['plot'], 'tvshow_plot': self.meta['plot'],
 								'custom_season': self.custom_season, 'custom_episode': self.custom_episode})
@@ -958,7 +969,8 @@ class Sources():
 		expiry_times = get_cache_expiry(self.media_type, self.meta, self.season)
 		self.search_info = {'media_type': self.media_type, 'title': title, 'year': year, 'tmdb_id': self.tmdb_id, 'imdb_id': self.meta.get('imdb_id'), 'aliases': aliases,
 							'season': self.get_season(), 'episode': self.get_episode(), 'tvdb_id': self.meta.get('tvdb_id'), 'ep_name': ep_name, 'expiry_times': expiry_times,
-							'total_seasons': self.meta.get('total_seasons', 1), 'force_tb_usenet_search': self.force_tb_usenet_search}
+							'total_seasons': self.meta.get('total_seasons', 1), 'force_tb_usenet_search': self.force_tb_usenet_search,
+							'premiered': self.get_episode_premiered()}
 
 	def _get_module(self, module_type, function):
 		if module_type == 'external': module = function.source(*self.external_args)
@@ -1319,37 +1331,39 @@ class Sources():
 						title, season, episode, pack = self.search_info['title'], self.search_info['season'], self.search_info['episode'], 'package' in item
 					else: title, season, episode, pack = self.get_ep_name(), self.get_season(), self.get_episode(), 'package' in item
 				else: title, season, episode, pack = self.get_search_title(), None, None, False
-				if cache_provider in debrid_providers: url = self.resolve_cached(cache_provider, item['url'], item['hash'], title, season, episode, pack, download, item)
+				if cache_provider in debrid_providers: url = self.resolve_cached(cache_provider, item['url'], item['hash'], title, season, episode, pack, download, item,
+																				premiered=self.get_episode_premiered())
 			elif item.get('scrape_provider', None) in default_internal_scrapers:
 				if self.meta['media_type'] == 'episode':
 					if hasattr(self, 'search_info'): title, season, episode = self.search_info['title'], self.search_info['season'], self.search_info['episode']
 					else: title, season, episode = self.get_search_title(), self.get_season(), self.get_episode()
 				else: title, season, episode = self.get_search_title(), None, None
-				url = self.resolve_internal(item['scrape_provider'], item['id'], item['url_dl'], item.get('direct_debrid_link', False), title, season, episode)
+				url = self.resolve_internal(item['scrape_provider'], item['id'], item['url_dl'], item.get('direct_debrid_link', False), title, season, episode,
+											premiered=self.get_episode_premiered())
 			else: url = item['url']
 		except: pass
 		return url
 
-	def resolve_cached(self, debrid_provider, item_url, _hash, title, season, episode, pack, download=False, item=None):
+	def resolve_cached(self, debrid_provider, item_url, _hash, title, season, episode, pack, download=False, item=None, premiered=None):
 		debrid_function = self.debrid_importer(debrid_provider)
 		store_to_cloud = True if download and debrid_provider == 'TorBox' else store_resolved_to_cloud(debrid_provider, pack)
 		try:
 			debrid = debrid_function()
 			if download and debrid_provider == 'TorBox':
-				url = debrid.resolve_magnet(item_url, _hash, store_to_cloud, title, season, episode, temporary_download=True)
+				url = debrid.resolve_magnet(item_url, _hash, store_to_cloud, title, season, episode, temporary_download=True, premiered=premiered)
 				if item is not None: item['_torbox_download_id'] = debrid.temporary_download_id
-			else: url = debrid.resolve_magnet(item_url, _hash, store_to_cloud, title, season, episode)
+			else: url = debrid.resolve_magnet(item_url, _hash, store_to_cloud, title, season, episode, premiered=premiered)
 		except: url = None
 		return url
 
-	def resolve_internal(self, scrape_provider, item_id, url_dl, direct_debrid_link=False, title='', season=None, episode=None):
+	def resolve_internal(self, scrape_provider, item_id, url_dl, direct_debrid_link=False, title='', season=None, episode=None, premiered=None):
 		url = None
 		try:
 			if scrape_provider == 'tb_cloud' and direct_debrid_link == 'usenet_search':
 				logger('Fen Light Patched', 'TorBox Usenet Search source resolve start | item_id=%s | title=%s | season=%s | episode=%s' % (
 					item_id, title, season, episode))
 				debrid_function = self.debrid_importer(scrape_provider)()
-				url = debrid_function.resolve_usenet_search(url_dl, item_id, title, season, episode)
+				url = debrid_function.resolve_usenet_search(url_dl, item_id, title, season, episode, premiered=premiered)
 				logger('Fen Light Patched', 'TorBox Usenet Search source resolve done | success=%s' % bool(url))
 			elif scrape_provider == 'tb_cloud' and direct_debrid_link in ('usenet', 'webdl'):
 				logger('Fen Light Patched', 'TorBox Cloud source resolve start | direct=%s | item_id=%s' % (direct_debrid_link, item_id))

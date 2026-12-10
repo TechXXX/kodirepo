@@ -23,6 +23,7 @@ class source:
 			filter_title = filter_by_name(self.scrape_provider)
 			self.media_type, title = info.get('media_type'), info.get('title')
 			self.year, self.season, self.episode = int(info.get('year')), info.get('season'), info.get('episode')
+			self.premiered = info.get('premiered') if info.get('media_type') == 'episode' else None
 			self.tmdb_id = info.get('tmdb_id')
 			self.folder_query = clean_title(normalize(title))
 			self._scrape_cloud()
@@ -32,7 +33,7 @@ class source:
 				for item in self.scrape_results:
 					try:
 						file_name = normalize(item['filename'])
-						if filter_title and not check_title(title, file_name, self.aliases, self.year, self.season, self.episode): continue
+						if filter_title and not check_title(title, file_name, self.aliases, self.year, self.season, self.episode, premiered=self.premiered): continue
 						display_name = clean_file_name(file_name).replace('html', ' ').replace('+', ' ').replace('-', ' ')
 						file_dl, size = item['link'], round(float(int(item['size']))/1073741824, 2)
 						video_quality, details = get_file_info(name_info=release_info_format(file_name))
@@ -79,7 +80,7 @@ class source:
 			links = [i for i in links if i['filename'].lower().endswith(tuple(extensions))]
 			for item in links:
 				normalized = normalize(item['filename'])
-				if self.media_type == 'episode' and not seas_ep_filter(self.season, self.episode, normalized): continue
+				if self.media_type == 'episode' and not seas_ep_filter(self.season, self.episode, normalized, premiered=self.premiered): continue
 				append(item)
 		except: return
 

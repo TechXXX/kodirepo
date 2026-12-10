@@ -19,6 +19,7 @@ class source:
 			filter_lang, lang_filters = easynews_language_filter()
 			filter_title = filter_by_name('easynews')
 			self.media_type, title, self.year, self.season, self.episode = info.get('media_type'), info.get('title'), int(info.get('year')), info.get('season'), info.get('episode')
+			self.premiered = info.get('premiered') if info.get('media_type') == 'episode' else None
 			self.search_title = clean_file_name(title).replace('&', 'and')
 			files = EasyNews.search(self._search_name(), info.get('expiry_times')[0])
 			if not files: return internal_results(self.scrape_provider, self.sources)
@@ -29,7 +30,7 @@ class source:
 						if item.get('short_vid', False): continue
 						file_name = normalize(item['name'])
 						if any(x in file_name.lower() for x in extras): continue
-						if filter_title and not check_title(title, file_name, self.aliases, self.year, self.season, self.episode): continue
+						if filter_title and not check_title(title, file_name, self.aliases, self.year, self.season, self.episode, premiered=self.premiered): continue
 						if filter_lang and not any(i in lang_filters for i in item['language']) : continue
 						display_name = clean_file_name(file_name).replace('html', ' ').replace('+', ' ').replace('-', ' ')
 						url_dl, size = item['url_dl'], round(float(int(item['rawSize']))/1073741824, 2)

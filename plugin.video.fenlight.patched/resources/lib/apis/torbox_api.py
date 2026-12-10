@@ -228,7 +228,7 @@ class TorBoxAPI:
 		if isinstance(data, int): return data
 		return data.get('usenet_id') or data.get('usenetdownload_id') or data.get('usenetdownloadId') or data.get('id') or ''
 
-	def resolve_usenet_search(self, link, name, title, season, episode):
+	def resolve_usenet_search(self, link, name, title, season, episode, premiered=None):
 		file_url, usenet_id = None, None
 		keep_in_cloud = get_setting('fenlight.store_resolved_to_cloud.torbox', '0') == '1'
 		try:
@@ -248,7 +248,7 @@ class TorBoxAPI:
 				return None
 			if season:
 				pre_filter_count = len(selected_files)
-				selected_files = [i for i in selected_files if seas_ep_filter(season, episode, i['filename'])]
+				selected_files = [i for i in selected_files if seas_ep_filter(season, episode, i['filename'], premiered=premiered)]
 				selected_files = [i for i in selected_files if not any(x in i['filename'].lower() for x in extras_filtering_list)]
 				# A single-episode file beats a bigger multi-episode one (it starts at an earlier episode).
 				selected_files.sort(key=lambda k: (is_multi_episode(k['filename']), -k['size']))
@@ -339,7 +339,7 @@ class TorBoxAPI:
 			if attempt < attempts: sleep(delay)
 		return None, attempts, reason
 
-	def resolve_magnet(self, magnet_url, info_hash, store_to_cloud, title, season, episode, temporary_download=False):
+	def resolve_magnet(self, magnet_url, info_hash, store_to_cloud, title, season, episode, temporary_download=False, premiered=None):
 		step = 'start'
 		try:
 			self.temporary_download_id = None
@@ -369,7 +369,7 @@ class TorBoxAPI:
 				logger('Fen Light Patched', 'TorBox resolve rejected transfer | reason=no_video_files | torrent_id=%s | title=%s' % (torrent_id, title))
 				return None
 			if season:
-				selected_files = [i for i in selected_files if seas_ep_filter(season, episode, i['filename'])]
+				selected_files = [i for i in selected_files if seas_ep_filter(season, episode, i['filename'], premiered=premiered)]
 				selected_files = [i for i in selected_files if not any(x in i['filename'].lower() for x in extras_filtering_list)]
 				# A single-episode file beats a bigger multi-episode one (it starts at an earlier episode).
 				selected_files.sort(key=lambda k: (is_multi_episode(k['filename']), -k['size']))

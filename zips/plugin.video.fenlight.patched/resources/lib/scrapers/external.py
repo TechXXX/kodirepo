@@ -63,6 +63,8 @@ class source:
 				self.show_divider = int(self.meta['total_aired_eps'])
 				self.data = {'imdb': info['imdb_id'], 'tvdb': info['tvdb_id'], 'tvshowtitle': self.title, 'aliases': aliases,'year': self.year,
 							'title': ep_name, 'season': str(self.season), 'episode': str(self.episode), 'debrid_service': self.debrid_service, 'debrid_token': self.debrid_token}
+				# The episode's air date lets CocoScrapers 1.0.45+ also search and accept releases named by date.
+				if info.get('premiered'): self.data['premiered'] = info['premiered']
 		except: return []
 		return self.get_sources()
 
