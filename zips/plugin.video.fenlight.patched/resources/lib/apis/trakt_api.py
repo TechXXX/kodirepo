@@ -259,7 +259,7 @@ def trakt_revoke_authentication(dummy=''):
 def trakt_movies_trending(page_no):
 	string = 'trakt_movies_trending_%s' % page_no
 	params = {'path': 'movies/trending/%s', 'params': {'limit': 20}, 'page_no': page_no}
-	return lists_cache_object(get_trakt, string, params)
+	return lists_cache_object(get_trakt, string, params, expiration=24)
 
 def trakt_movies_trending_recent(page_no):
 	current_year = get_datetime().year
@@ -292,7 +292,7 @@ def trakt_recommendations(media_type):
 def trakt_tv_trending(page_no):
 	string = 'trakt_tv_trending_%s' % page_no
 	params = {'path': 'shows/trending/%s', 'params': {'limit': 20}, 'page_no': page_no}
-	return lists_cache_object(get_trakt, string, params)
+	return lists_cache_object(get_trakt, string, params, expiration=24)
 
 def trakt_tv_trending_recent(page_no):
 	current_year = get_datetime().year

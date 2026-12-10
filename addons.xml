@@ -244,7 +244,7 @@ v0.1.0
 INFO: For latest changes see Changelog within Tools of add-on.</news>
         </extension>
     </addon>
-    <addon id="plugin.video.fenlight.patched" name="Fen Light Patched" provider-name="DutchTech" version="2.0.166">
+    <addon id="plugin.video.fenlight.patched" name="Fen Light Patched" provider-name="DutchTech" version="2.0.167">
         <requires>
             <import addon="xbmc.python" version="3.0.0" />
             <import addon="script.module.requests" version="2.19.1" />
@@ -268,7 +268,10 @@ INFO: For latest changes see Changelog within Tools of add-on.</news>
                 <icon>resources/media/baslite_icon_blue.png</icon>
                 <fanart>resources/media/fenlight_fanart2.jpg</fanart>
             </assets>
-            <news>[v2.0.166]:
+            <news>[v2.0.167]:
+  * Trakt Trending (Movies and TV Shows) now refreshes every 24 hours instead of every 48.
+
+[v2.0.166]:
   * New: Omgwtf Today and Omgwtf Week in the Movies and TV Shows menus, under Trending. They list what is popular on OMGWTFNZBS in the last 24 hours and this week.
   * The lists need a private feed link in Settings &gt; Accounts &gt; OMGWTF Trends. The Kodi Setup Kit fills it in for you.
 
