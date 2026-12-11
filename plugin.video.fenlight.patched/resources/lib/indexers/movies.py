@@ -53,7 +53,11 @@ class Movies:
 
 	def fetch_list(self):
 		handle = int(sys.argv[1])
-		if not self.prefetch: set_property('fenlight.last_activity', str(time()))
+		if not self.prefetch:
+			# A home row that started just before you opened a show: still skip it if it has not been built yet.
+			from modules.widget_gate import skip_if_focusing
+			if skip_if_focusing(): return
+			set_property('fenlight.last_activity', str(time()))
 		try:
 			try: page_no = int(self.params_get('new_page', '1'))
 			except: page_no = self.params_get('new_page')
@@ -156,6 +160,8 @@ class Movies:
 			if self.prefetch or self.is_home or not self.new_page or self.widget_hide_next_page: return
 			sleep(3000)
 			if kodi_utils.getCurrentWindowId() != 10025: return
+			# Only for the list on screen: a home row Kodi built after you left the home screen (into a show, say) is not.
+			if 'action=%s' % self.action not in kodi_utils.get_infolabel('Container.FolderPath'): return
 			params = dict(self.params)
 			params.update(self.new_page)
 			params['prefetch'] = 'true'

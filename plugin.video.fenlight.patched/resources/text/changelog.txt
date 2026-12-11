@@ -1,3 +1,107 @@
+[COLOR dodgerblue][B]Version 2.0.169[/B][/COLOR]
+- Opening a show from a home screen widget no longer waits behind the other widget rows. Right after playback, Kodi reloads every home row, and the season's episode row had to queue behind them (up to 35 seconds on a Shield). While the show jumps to your next episode, rows still waiting are now skipped, and they load again when you are back on the home screen.
+- The background widget prefetch and the widget refresh after a Trakt sync now wait until the show has found its episode, and the prefetch also waits a minute after playback ends.
+- A home row that finishes loading after you have left the home screen no longer prefetches its next page.
+
+[COLOR dodgerblue][B]Version 2.0.168[/B][/COLOR]
+- Episodes released by air date instead of SxxEyy, such as The.Daily.Show.2026.12.09, are now found and played. A dated file matches only the episode that aired that day, in external scrapers, cloud and TorBox Usenet results, and when picking the file to play.
+- A date in a release name is no longer read as episode 9 or 12 of another season.
+
+[COLOR dodgerblue][B]Version 2.0.167[/B][/COLOR]
+- Trakt Trending (Movies and TV Shows) now refreshes every 24 hours instead of every 48.
+
+[COLOR dodgerblue][B]Version 2.0.166[/B][/COLOR]
+- New: Omgwtf Today and Omgwtf Week in the Movies and TV Shows menus, under Trending. They list what is popular on OMGWTFNZBS in the last 24 hours and this week.
+- The lists need a private feed link in Settings > Accounts > OMGWTF Trends. The Kodi Setup Kit fills it in for you.
+
+[COLOR dodgerblue][B]Version 2.0.165[/B][/COLOR]
+- Fixes ported from FenLight+ 2.5.3-2.5.5.
+- Searching for a title with "&" or "#" in it (Fast & Furious, Will & Grace) now finds it.
+- Downloads: a cancelled or failed download no longer leaves a partial file behind, and a download that stops short is no longer reported as successful.
+- Downloaded files are named after the release you picked, with the right extension, instead of a random TorBox link ID.
+- Trakt sync: watched and progress data are rewritten in one step, so an interrupted sync can no longer empty them. A sync that fails partway is retried at the next update instead of being skipped, and only one sync runs at a time.
+- In Progress: the last film or episode you finish now leaves the list.
+- Playback no longer fails for a title without a release year.
+- Mark show or season watched: if the episode list cannot be loaded, nothing is marked and the progress bar closes.
+- Trakt list search shows results again, Next Page works on every page, and Next Page on Popular lists stays on Popular.
+- Extras: More Like This, Reviews, Trivia, Blunders, Parents Guide and actor trivia load again through IMDb's own data service, after IMDb started blocking the old method.
+
+[COLOR dodgerblue][B]Version 2.0.164[/B][/COLOR]
+- Coming back from an episode no longer throws you back to the season the show card pointed at when you opened it. The season list now keeps your place when it reloads after playback, and opening a show from a card still jumps to the next episode as before.
+
+[COLOR dodgerblue][B]Version 2.0.163[/B][/COLOR]
+- Better source choice for subtitles. A source whose release group is an abbreviation of the subtitle's group (NGP and NOGRP) now counts as a match when the episode and resolution are the same, so it is played first instead of a bigger season pack of another version that the subtitle does not fit.
+- When sources still match the subtitle equally well, the one that shares more of the subtitle's release name now wins before file size is compared.
+
+[COLOR dodgerblue][B]Version 2.0.162[/B][/COLOR]
+- Faster startup with the Fuse 3 skin. When the home screen loads, only the four most important rows (TV Trending and In Progress, Movies Trending and In Progress) load first. As soon as they are on screen, this add-on tells the skin to release the other rows, so the startup screen ends much sooner.
+
+[COLOR dodgerblue][B]Version 2.0.161[/B][/COLOR]
+- Database protection. A new service checks the add-on databases 25 seconds after start and every 6 hours. A damaged cache database (metadata, lists, search results) is rebuilt automatically. The settings, watched, favourites, menu and Trakt databases are backed up once a day (the last 3 copies are kept in database_backups), and a damaged one is restored from the newest good backup. A database that is only busy is never touched.
+- Widgets read your watched and bookmark data once and share it between widgets that load at the same time, instead of reading the database again for every widget. Changes to your watched data show up immediately.
+
+[COLOR dodgerblue][B]Version 2.0.160[/B][/COLOR]
+- Faster TV Shows and Movies widgets. A background service now loads the first two pages of every home and Movies hub widget into the cache after startup, in this order: TV Trending and In Progress, Movies Trending and In Progress, then the rest of the section you are in, then the other section. It waits while you are browsing, while a video plays and while the device sleeps.
+- Opening the next page of a list yourself now loads the page after it in the background, so paging forward stays instant.
+- In Progress (TV) only checks your 40 most recently watched shows instead of your whole watch history, which made its next page very slow.
+- Opening a show from a widget now reliably focuses the episode to continue, however long the episode list takes to load. When there is no newer episode it focuses the last episode you watched.
+- Show and season lists load faster after a cache warm-up of the seasons of the shows in your widgets.
+- Diagnostics: widget load times and prefetch passes are written to kodi.log.
+
+[COLOR dodgerblue][B]Version 2.0.159[/B][/COLOR]
+- Diagnostics: every Trakt watched or unwatched mark is now written to kodi.log with the episode, what was playing, the playback time and what asked for it. No change in behaviour.
+
+[COLOR dodgerblue][B]Version 2.0.158[/B][/COLOR]
+- New Trakt logo (the current violet Trakt mark) as the Trakt rating icon in Fen Light's own windows.
+
+[COLOR dodgerblue][B]Version 2.0.157[/B][/COLOR]
+- Shows missing from lists such as In Progress (for example The Gilded Age) after a failed TMDb lookup: a timeout, rate limit or outage is no longer remembered for a day as "show not found". TMDb requests are retried, and only a real "not found" is cached.
+
+[COLOR dodgerblue][B]Version 2.0.156[/B][/COLOR]
+- Fix Trakt lists that opened empty (Trending, Popular, Liked and My Lists, and their random versions). Trakt no longer gives its official lists a slug, so lists are now opened by their ID. Like, Unlike and Delete list work by ID too.
+
+[COLOR dodgerblue][B]Version 2.0.155[/B][/COLOR]
+- Show the genre names (Actie, Avontuur, Muziek, Oorlog, ...) in Dutch in the Genres lists and widgets. Comedy stays Comedy.
+
+[COLOR dodgerblue][B]Version 2.0.154[/B][/COLOR]
+- Pass the Dutch Kijkwijzer content descriptors from TMDB (violence, fear, sex, discrimination, drugs, coarse language) to the skin, so DutchTech Fuse 3 can show their icons next to the age rating. Titles cached earlier are fetched from TMDB once more.
+
+[COLOR dodgerblue][B]Version 2.0.153[/B][/COLOR]
+- Play the right episode from a season pack: an audio tag such as "DDP5.1" no longer counts as season 5 episode 1, so a pack no longer plays its largest episode instead.
+- A file holding several episodes (S01E01E02) only counts for its first one and is played last, unless TMDB lists those episodes as one (Abbott Elementary "Career Day").
+
+[COLOR dodgerblue][B]Version 2.0.152[/B][/COLOR]
+- Give the source details on the playback screen one more line, so a long release name that wraps to a fourth line is no longer cut off.
+
+[COLOR dodgerblue][B]Version 2.0.151[/B][/COLOR]
+- Read the release group of source names that end in a stray dot after the extension, such as "...REMUX-FraMeSToR.mkv.", so they match their own subtitle again.
+
+[COLOR dodgerblue][B]Version 2.0.150[/B][/COLOR]
+- When TorBox briefly has no file list or download link for a cached torrent, retry for a moment before skipping to the next source.
+- Log which TorBox resolve step failed and why, instead of skipping sources silently.
+
+[COLOR dodgerblue][B]Version 2.0.149[/B][/COLOR]
+- Shorten the next-episode dialog's "Aftiteling kijken" button to "Aftiteling" so the label fits without scrolling.
+
+[COLOR dodgerblue][B]Version 2.0.148[/B][/COLOR]
+- Match TorBox cloud folders and files on whole words of the show title, so a pack ending in "OKQTrackers" no longer counts as "Tracker".
+- Only treat a bare number such as "UFC.13" as the episode when the file names the show or its folder names the season.
+
+[COLOR dodgerblue][B]Version 2.0.147[/B][/COLOR]
+- Rename the next-episode dialog's "Na afloop" button to "Aftiteling kijken" so it says what it does.
+
+[COLOR dodgerblue][B]Version 2.0.146[/B][/COLOR]
+- Add Check for Kodi Updates to the movie and TV show context menus, and move Add to favourites to the top.
+
+[COLOR dodgerblue][B]Version 2.0.145[/B][/COLOR]
+- Focus season 1, episode 1 when every season of a show is unwatched.
+
+[COLOR dodgerblue][B]Version 2.0.144[/B][/COLOR]
+- Highlight episode 1 even when an unwatched single-season show opens from an older widget link.
+
+[COLOR dodgerblue][B]Version 2.0.143[/B][/COLOR]
+- Highlight episode 1 when opening a new, unwatched single-season show.
+
 [COLOR dodgerblue][B]Version 2.0.142[/B][/COLOR]
 - Label the next-episode dialog's deferred action "Na afloop" and cancel it when playback is stopped before the end.
 
@@ -194,8 +298,6 @@
 
 [COLOR dodgerblue][B]Version 2.0.42[/B][/COLOR]
 - Skip autoplay sources whose detected audio streams are Russian-only, Ukrainian-only, or Chinese-only unless the selected title metadata already expects that spoken language.
-
-[COLOR darkgoldenrod]GOD BLESS HIM AND KEEP HIM SAFE.[/COLOR]
 
 [COLOR dodgerblue][B]Version 2.0.41[/B][/COLOR]
 - Added an explicit Trakt authorization status row to the settings window so expired or incomplete auth is visible even when a stale username is still stored.
@@ -402,7 +504,6 @@ NOTE: THERE ARE NO FIXES IN THIS RELEASE FOR REAL DEBRID INTEGRATION.
 [COLOR dodgerblue][B]Version 1.0.76[/B][/COLOR]
 - More fine tuning of random widgets, mainly concerning the shortcuts folder. This is quickly becoming messy code though, which I'm not a fan of.
 - Other changes/fixes.
-- God Bless him and keep him safe.
 
 [COLOR dodgerblue][B]Version 1.0.75[/B][/COLOR]
 - Couple more adjustments to random widgets functions.

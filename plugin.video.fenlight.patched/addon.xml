@@ -1,4 +1,4 @@
-<addon id="plugin.video.fenlight.patched" name="Fen Light Patched" provider-name="DutchTech" version="2.0.168">
+<addon id="plugin.video.fenlight.patched" name="Fen Light Patched" provider-name="DutchTech" version="2.0.169">
     <requires>
         <import addon="xbmc.python" version="3.0.0"/>
         <import addon="script.module.requests" version="2.19.1"/>
@@ -22,7 +22,11 @@
             <icon>resources/media/baslite_icon_blue.png</icon>
             <fanart>resources/media/fenlight_fanart2.jpg</fanart>
         </assets>
-        <news>[v2.0.168]:
+        <news>[v2.0.169]:
+  * Opening a show from a home screen widget no longer waits behind the other widget rows. While the show jumps to your next episode, rows still waiting are skipped, and they load again when you are back on the home screen.
+  * The widget prefetch and the refresh after a Trakt sync wait until the show has found its episode.
+
+[v2.0.168]:
   * Episodes released by air date instead of SxxEyy, such as The.Daily.Show.2026.12.09, are now found and played. A dated file matches only the episode that aired that day, in external scrapers, cloud and TorBox Usenet results, and when picking the file to play.
   * A date in a release name is no longer read as episode 9 or 12 of another season.
 

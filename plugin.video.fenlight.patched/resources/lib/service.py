@@ -15,6 +15,15 @@ default_aiostreams_midnight_url = 'https://aiostreamsfortheweebsstable.midnighti
 def logger(heading, function):
 	xbmc.log('###%s###: %s' % (heading, function), 1)
 
+host_windows = (10000, 1101, 1102, 1103, 1104)
+
+def focusing_episode(window):
+	# True while a show you just opened is still focusing its episode (set by the season list, at most 75 seconds).
+	try:
+		from time import time
+		return 0 <= time() - float(window.getProperty('fenlight.focusing') or 0) <= 75
+	except ValueError: return False
+
 class SetAddonConstants:
 	def run(self):
 		logger('Fen Light Patched', 'SetAddonConstants Service Starting')
@@ -228,7 +237,13 @@ class TraktMonitor:
 					if status in ('success', 'no account'): logger('Fen Light Patched', trakt_service_string % ('Success. %s' % trakt_success_line_dict[status], next_update_string))
 					elif status == 'partial': logger('Fen Light Patched', trakt_service_string % ('Partial. Some Trakt data could not be fetched, retrying next update', next_update_string))
 					else: logger('Fen Light Patched', trakt_service_string % ('Success. No Changes Needed', next_update_string))# 'not needed'
-					if status == 'success' and get_setting('fenlight.trakt.refresh_widgets', 'false') == 'true': run_plugin({'mode': 'kodi_refresh'})
+					if status == 'success' and get_setting('fenlight.trakt.refresh_widgets', 'false') == 'true':
+						# A refresh now would reload the show you are opening and queue every home row ahead of its episodes.
+						waited = 0
+						while focusing_episode(window) and waited < 80 and not monitor.abortRequested():
+							wait_for_abort(1)
+							waited += 1
+						run_plugin({'mode': 'kodi_refresh'})
 			except Exception as e: logger('Fen Light Patched', trakt_service_string % ('Failed', 'The following Error Occured: %s' % str(e)))
 			wait_for_abort(wait_time)
 		try: del monitor
@@ -349,7 +364,13 @@ class Prefetcher:
 		return queue, priority_count
 
 	def busy(self):
-		return self.player.isPlayingVideo() or self.window.getProperty(pause_services_prop) == 'true'
+		from time import time
+		if self.player.isPlayingVideo():
+			self.played_at = time()
+			return True
+		# After playback Kodi reloads every home row; let those (and a show you open next) go first.
+		if time() - getattr(self, 'played_at', 0) < 60: return True
+		return self.window.getProperty(pause_services_prop) == 'true' or focusing_episode(self.window)
 
 	def run_pass(self):
 		from time import time
@@ -395,6 +416,24 @@ class Prefetcher:
 				logger('Fen Light Patched', 'Prefetcher gave up on batch "%s" after %ds' % (', '.join(i[0] for i in batch), self.request_timeout))
 				return True
 		return True
+
+class WidgetRecovery:
+	# Home rows answered with a placeholder while a show was focusing its episode (see modules/widget_gate.py) are reloaded
+	# as soon as you are back on the home screen or a hub.
+	def run(self):
+		monitor, player, window = xbmc.Monitor(), xbmc.Player(), xbmcgui.Window(10000)
+		while not monitor.waitForAbort(0.5):
+			try:
+				if window.getProperty('fenlight.widgets_skipped') != 'true': continue
+				# Kodi reloads every home row itself when playback starts or stops, placeholders included.
+				if player.isPlaying():
+					window.clearProperty('fenlight.widgets_skipped')
+					continue
+				if focusing_episode(window) or xbmcgui.getCurrentWindowId() not in host_windows: continue
+				window.clearProperty('fenlight.widgets_skipped')
+				logger('Fen Light Patched', 'Back on the home screen: reloading the rows skipped while focusing an episode')
+				xbmc.executebuiltin('UpdateLibrary(video,special://skin/foo)')
+			except: pass
 
 class DatabaseGuard:
 	# Checks the add-on databases, rebuilds damaged caches, backs up the data databases once a day and restores a damaged one.
@@ -447,6 +486,7 @@ class FenLightMonitor(xbmc.Monitor):
 		Thread(target=TraktMonitor().run).start()
 		Thread(target=WidgetRefresher().run).start()
 		Thread(target=Prefetcher().run).start()
+		Thread(target=WidgetRecovery().run).start()
 		Thread(target=DatabaseGuard().run).start()
 		AutoStart().run()
 
