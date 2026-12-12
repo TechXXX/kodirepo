@@ -14,6 +14,8 @@ If you detect errors in the input, correct them using the available context.
 
 If the input contains profanity, use equivalent profanity in the translation.
 
+If the input is written in ALL CAPS (common in TV broadcast captions), do not copy that: write the translation in normal sentence case, with capitals only where the target language uses them (the start of a sentence, names, titles and other proper nouns, acronyms such as FBI). A sentence often continues over several lines; only its first line starts with a capital. Write a speaker change marked with ">>" or ">>>" as a leading "- " instead.
+
 Add <summary> and <scene> tags with information about the translation:
 
 <summary>A one or two line synopsis of the current batch.</summary>

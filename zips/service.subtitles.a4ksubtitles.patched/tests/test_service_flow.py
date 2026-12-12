@@ -1093,6 +1093,50 @@ class ViewerSubtitleChoiceTest(unittest.TestCase):
         self.assertIn('Embedded English translation ended: the viewer chose another subtitle', ctx.core.logger.text())
 
 
+
+class AllCapsTranslationTest(unittest.TestCase):
+    """A translation that copied the source's capitals is shown in sentence case."""
+
+    def test_the_full_file_live_and_final_files_are_sentence_cased(self):
+        ctx = make_ctx()
+        ctx.core.utils.gptsubtrans = StagedTranslator(batches=2)  # echoes the all-caps source
+        subfile = os.path.join(ctx.core.utils.temp_dir, 'Show.eng.srt')
+        with open(subfile, 'w', encoding='utf-8') as handle:
+            handle.write('1\n00:00:01,000 --> 00:00:02,000\n>> IK DENK NIET DAT\n\n'
+                         '2\n00:00:02,000 --> 00:00:03,000\nHET WERKT.\n')
+        translate_and_attach_subfile(
+            ctx, subfile, 'Dutch', 'OpenAI', 'sk-test', 'gpt-6-luna', 'test', 'downloaded_english_full', True)
+        for path in set(ctx.core.kodi.attached):
+            with open(path, encoding='utf-8') as handle:
+                self.assertIn('- Ik denk niet dat\n\n2\n00:00:02,000 --> 00:00:03,000\nhet werkt.', handle.read())
+        self.assertIn('Calmed 2 all-caps subtitle lines', ctx.core.logger.text())
+
+    def test_the_embedded_live_file_is_sentence_cased(self):
+        class InlineThread(object):
+            def __init__(self, target, name=''):
+                self.target = target
+                self.daemon = True
+
+            def start(self):
+                self.target()
+
+        class ShoutingTrack(FakeTrack):
+            def read_lines(self, indices, should_stop=None):
+                found = FakeTrack.read_lines(self, indices, should_stop)
+                return {index: (start, end, text.upper()) for index, (start, end, text) in found.items()}
+        ctx = make_ctx()
+        ctx.core.kodi.playhead = 120.0
+        ctx.monitor = PlaybackClock(ctx.core.kodi)
+        ctx.core.utils.gptsubtrans = EchoTranslator()
+        with mock.patch.object(embedded_translate, 'open_english_track', return_value=(ShoutingTrack(), {'reason': 'ok'})), \
+                mock.patch.object(embedded_translate.threading, 'Thread', InlineThread):
+            embedded_translate.translate_embedded_live(ctx, 'Dutch', 'OpenAI', 'k', 'm', 'why')
+        with open(ctx.core.kodi.attached[-1], encoding='utf-8') as handle:
+            text = handle.read()
+        self.assertIn('\nLine 37\n', text)  # EchoTranslator only rewrites "Line ", so the caps stay: calmed here
+        self.assertNotIn('LINE', text)
+
+
 class ViewerChoiceRuleTest(unittest.TestCase):
     def setUp(self):
         self.ctx = make_ctx()

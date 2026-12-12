@@ -18,6 +18,7 @@ import re
 import threading
 
 from a4kSubtitles import selector_handoff as selector
+from a4kSubtitles.caption_case import calm_srt_text
 from a4kSubtitles.embedded_text import lines_to_srt, open_english_track
 from a4kSubtitles.runtime_languages import language_code
 from a4kSubtitles.subtitle_positions import set_subtitles
@@ -295,8 +296,11 @@ class LiveTranslation(object):
         folder = core.os.path.dirname(self.live_file)
         if not core.os.path.isdir(folder):
             core.os.makedirs(folder)
+        text, calmed = calm_srt_text(lines_to_srt(list(self.translated.values())))
+        if calmed:
+            core.logger.debug('Calmed %s all-caps subtitle lines | file=%s' % (calmed, self.live_file))
         with open(self.live_file, 'w', encoding='utf-8') as handle:
-            handle.write(lines_to_srt(list(self.translated.values())))
+            handle.write(text)
         if viewer_chose_other_subtitle(core, self.state):
             return
         set_subtitles(core, self.live_file)

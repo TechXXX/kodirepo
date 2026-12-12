@@ -1,6 +1,12 @@
 > Maintainer note: Read `README.md` first for the current file map and shipped
 > behavior. This file is release history only.
 
+* v3.23.76:
+  * All-caps sources no longer give all-caps translations. The translator's `instructions.txt` asks for normal sentence case (capitals for sentence starts, names, titles and acronyms; `>>`/`>>>` as a leading `- `). New `caption_case.py` is the safety net on a4k's own AI translations (full-file live and final file, embedded-track live file): a cue with at least 4 letters, 80% of them capitals, is lowercased with a capital at each sentence start (carried over cues), Dutch `IJ` and a short acronym list kept, `>>`/`>>>` turned into `- `. Downloaded subtitles are untouched (names would lose their capitals). Log: `Calmed N all-caps subtitle lines | file=…`.
+  * Why: Dateline S35E09 (US broadcast captions, 1,595 lines, all caps) was translated with the video's own English track on 2026-12-12 and the Dutch kept the capitals (`>> CHRISTIAN IS DOOD?`).
+  * Live on the MacBook: S35E09 showed normal case. The first 10-line chunk still came back from the AI in capitals and the safety net fixed all 10 (`Calmed 10 all-caps subtitle lines`), so the instruction alone is not enough for small chunks; names that do not start a sentence then stay lowercase.
+  * Tests: 183 (`CaptionCaseTest`, `AllCapsTranslationTest`).
+
 * v3.23.75:
   * A subtitle the viewer picks during a running AI translation stays picked (`viewer_choice.py`). Every live refresh called `setSubtitles` and `showSubtitles(True)`, so choosing the video's English track lasted until the next batch or chunk: on 2026-12-12 Dateline S35E10 (embedded-track translation, MacBook) switched back to Dutch 4.5 s after the viewer picked English; the Shield showed the same on the downloaded-English path.
   * Rule: once Kodi has shown a4k's subtitle (external stream, subtitles on; one wait of at most 2 s after the first attach), a later look that finds an embedded stream or subtitles off sets `state.viewer_chose_subtitle`. Checked before every live refresh, the timing-fix attach, the final attach and each embedded-track chunk. The translation then stops (`the viewer chose another subtitle`), does not restart from a better source, and keeps its files and the temp folder so the partial Dutch translation stays selectable. Switching between a4k's own external files (live translation vs `.autosync.` copy) is not a choice; a Kodi that does not answer keeps the old behaviour.

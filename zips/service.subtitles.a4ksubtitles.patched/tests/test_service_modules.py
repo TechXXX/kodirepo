@@ -212,3 +212,49 @@ class HearingImpairedDetectionTest(unittest.TestCase):
         self.assertTrue(is_hearing_impaired_result({'name': 'x', 'action_args': {'impaired': True}}))
         self.assertFalse(is_hearing_impaired_result({'name': 'Tracker.2024.S04E04.1080p.WEB.H264-CAKES', 'impaired': 'false'}))
         self.assertFalse(is_hearing_impaired_result({'name': 'The.Chi.S01E01.Hidden.Things'}))
+
+
+class CaptionCaseTest(unittest.TestCase):
+    """All-caps broadcast captions become sentence case in a4k's AI translations."""
+
+    def calm(self, texts):
+        from a4kSubtitles.caption_case import calm_cue_texts
+        return calm_cue_texts(texts)[0]
+
+    def test_a_sentence_rolled_over_cues_gets_one_capital(self):
+        self.assertEqual(
+            ['Ik denk niet dat we doorhadden hoe', 'donker het was.', 'Nee, dat kan niet waar zijn.'],
+            self.calm(['IK DENK NIET DAT WE DOORHADDEN HOE', 'DONKER HET WAS.', 'NEE, DAT KAN NIET WAAR ZIJN.']))
+
+    def test_speaker_markers_become_dashes_and_start_a_sentence(self):
+        self.assertEqual(['- Vanavond in "dateline" --', '- Op sociale media heb je'],
+                         self.calm(['>>> VANAVOND IN "DATELINE" --', '>> OP SOCIALE MEDIA HEB JE']))
+
+    def test_acronyms_dutch_ij_and_tags_are_kept(self):
+        self.assertEqual(['IJskoud, zei de FBI. <i>Echt</i> waar.'],
+                         self.calm(['IJSKOUD, ZEI DE FBI. <i>ECHT</i> WAAR.']))
+
+    def test_normal_lines_and_short_shouts_are_left_alone(self):
+        texts = ['Christian is dood?', 'OK', 'Ze kon niet ademen. NBC meldt het.']
+        self.assertEqual(texts, self.calm(texts))
+
+    def test_a_normal_line_still_tells_where_a_sentence_ends(self):
+        self.assertEqual(['Hij zei', 'het al.', 'Toen ging hij.'], self.calm(['Hij zei', 'HET AL.', 'TOEN GING HIJ.']))
+
+    def test_srt_text_keeps_numbers_timing_and_crlf(self):
+        from a4kSubtitles.caption_case import calm_srt_text
+        text = '1\r\n00:00:01,000 --> 00:00:02,000\r\n>> HALLO DAAR.\r\n\r\n2\r\n00:00:03,000 --> 00:00:04,000\r\nTWEE REGELS\r\nHIER.\r\n'
+        calmed, changed = calm_srt_text(text)
+        self.assertEqual(2, changed)
+        self.assertEqual('1\r\n00:00:01,000 --> 00:00:02,000\r\n- Hallo daar.\r\n\r\n'
+                         '2\r\n00:00:03,000 --> 00:00:04,000\r\nTwee regels\r\nhier.\r\n', calmed)
+        self.assertEqual(('1\n00:00:01,000 --> 00:00:02,000\nAl goed.\n', 0),
+                         calm_srt_text('1\n00:00:01,000 --> 00:00:02,000\nAl goed.\n'))
+
+    def test_the_translator_is_told_to_drop_all_caps(self):
+        import os
+        path = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'a4kSubtitles', 'lib', 'third_party',
+                            'gptsubtrans', 'instructions.txt')
+        with open(path, encoding='utf-8') as handle:
+            instructions = handle.read().split('### retry_instructions')[0]
+        self.assertIn('If the input is written in ALL CAPS', instructions)

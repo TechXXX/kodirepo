@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <addon id="service.subtitles.a4ksubtitles.patched"
        name="a4kSubtitles Patched"
-       version="3.23.75"
+       version="3.23.76"
        provider-name="DutchTech">
     <requires>
       <import addon="script.module.requests"/>
@@ -27,6 +27,9 @@ Supports: OpenSubtitles, BSPlayer, Podnadpisi.NET, SubDL, Addic7ed
             <screenshot>screenshot-03.png</screenshot>
         </assets>
         <news>
+[v3.23.76]:
+  * AI-translated subtitles are no longer shown in all capitals when the English source was (common in American TV captions such as Dateline). They now use normal sentence case, and ">>" before a new speaker becomes a dash.
+
 [v3.23.75]:
   * While a4k is translating subtitles with AI, picking another subtitle in Kodi (for example the video's own English one) or turning subtitles off now sticks. Before, the next translated part switched back to Dutch within seconds. The translation then stops for that video; the Dutch lines translated so far stay in the subtitle list.
 

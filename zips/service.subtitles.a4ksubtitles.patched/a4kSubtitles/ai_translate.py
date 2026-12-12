@@ -18,6 +18,7 @@ other two places that must agree.
 import threading
 
 from a4kSubtitles.ai_source_timing import start_source_verification
+from a4kSubtitles.caption_case import calm_srt_file
 from a4kSubtitles.embedded_translate import EMBEDDED_SOURCE, VIEWER_CHOSE_SUBTITLE, translate_embedded_live
 from a4kSubtitles.runtime_languages import language_code
 from a4kSubtitles.subtitle_sync import retime_srt, retime_srt_sections
@@ -334,6 +335,7 @@ def translate_and_attach_subfile(ctx, subfile, target_preferredlang, ai_provider
                 except:
                     pass
                 core.shutil.copyfile(output_file, live_partial_file)
+                calm_srt_file(core, live_partial_file)
                 to_attach = live_partial_file
                 if state.ai_timing_fix:
                     # The uncorrected live file stays selectable; the retimed copy is the one shown.
@@ -495,6 +497,8 @@ def translate_and_attach_subfile(ctx, subfile, target_preferredlang, ai_provider
                 core.logger.debug('Final AI subtitle live-file refresh skipped: %s' % exc)
         # The uncorrected translation; a source check that finishes later retimes a copy of it.
         uncorrected_file = subtitle_to_attach
+        if full_file:
+            calm_srt_file(core, uncorrected_file)
         if full_file and state.ai_timing_fix:
             try:
                 fixed_file = timing_fix_path(core, uncorrected_file, target_language, state.ai_timing_fix)
