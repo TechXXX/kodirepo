@@ -737,3 +737,77 @@ def media_extra_info_choice(params):
 
 def discover_choice(params):
 	open_window(('windows.discover', 'Discover'), 'discover.xml', media_type=params['media_type'])
+
+def context_menu_editor_choice(params={}):
+	from modules.context_menu_layout import SETTING_ID, EMPTY_LAYOUT, CATALOG_KEYS, CATALOG_WHERE, parse_layout, full_order
+	def _load():
+		return parse_layout(get_setting('fenlight.%s' % SETTING_ID, EMPTY_LAYOUT))
+	def _save(order, names):
+		data = {}
+		if order and order != list(CATALOG_KEYS): data['order'] = order
+		if names: data['names'] = names
+		set_setting(SETTING_ID, json.dumps(data, separators=(',', ':')) if data else EMPTY_LAYOUT)
+	def _display(key, names):
+		return names.get(key) or localize(key)
+	def _item_menu(key):
+		focus = 0
+		while True:
+			stored_order, names = _load()
+			order = full_order(stored_order)
+			position = order.index(key)
+			choices = [('Move Up', 'up'), ('Move Down', 'down'), ('Move to Top', 'top'), ('Move to Bottom', 'bottom'), ('Move to Position...', 'position'), ('Rename', 'rename')]
+			if key in names: choices.append(('Restore Original Name', 'unname'))
+			list_items = [{'line1': localize(i[0])} for i in choices]
+			heading = '%s  (%s %d/%d)' % (_display(key, names), localize('Position'), position + 1, len(order))
+			kwargs = {'items': json.dumps(list_items), 'heading': heading, 'narrow_window': 'true', 'focus_index': focus}
+			choice = select_dialog(choices, **kwargs)
+			if choice == None: return
+			action = choice[1]
+			focus = choices.index(choice)
+			if action in ('up', 'down', 'top', 'bottom', 'position'):
+				if action == 'up': new_position = max(position - 1, 0)
+				elif action == 'down': new_position = min(position + 1, len(order) - 1)
+				elif action == 'top': new_position = 0
+				elif action == 'bottom': new_position = len(order) - 1
+				else:
+					pos_items = [{'line1': '%02d. %s' % (count, _display(i, names))} for count, i in enumerate(order, 1)]
+					kwargs = {'items': json.dumps(pos_items), 'heading': localize('Move %s to Position...') % _display(key, names), 'narrow_window': 'true', 'focus_index': position}
+					new_position = select_dialog(list(range(len(order))), **kwargs)
+					if new_position == None: continue
+				if new_position == position: continue
+				order.insert(new_position, order.pop(position))
+				_save(order, names)
+			elif action == 'rename':
+				new_name = kodi_dialog().input(localize('Rename'), defaultt=_display(key, names))
+				if not new_name: continue
+				new_name = new_name.strip()
+				if new_name == localize(key) or new_name == key: names.pop(key, None)
+				else: names[key] = new_name
+				_save(stored_order, names)
+			elif action == 'unname':
+				names.pop(key, None)
+				_save(stored_order, names)
+				focus = 0
+	focus = 0
+	while True:
+		stored_order, names = _load()
+		order = full_order(stored_order)
+		choices, list_items = [], []
+		for count, key in enumerate(order, 1):
+			line1 = '%02d. %s' % (count, _display(key, names))
+			if key in names: line1 += '   [I](%s)[/I]' % localize(key)
+			choices.append(key)
+			list_items.append({'line1': line1, 'line2': ', '.join(localize(i) for i in CATALOG_WHERE[key].split(', '))})
+		choices.append('restore')
+		list_items.append({'line1': '[B]%s[/B]' % localize('Restore Context Menu to Default'), 'line2': localize('Original order and names')})
+		kwargs = {'items': json.dumps(list_items), 'heading': localize('Customise Context Menu'), 'multi_line': 'true', 'focus_index': focus}
+		choice = select_dialog(choices, **kwargs)
+		if choice == None: return
+		if choice == 'restore':
+			if not confirm_dialog(text=localize('Restore the original order and names of the context menu?')): continue
+			set_setting(SETTING_ID, EMPTY_LAYOUT)
+			notification('Success', 2000)
+			focus = 0
+			continue
+		_item_menu(choice)
+		focus = full_order(_load()[0]).index(choice)

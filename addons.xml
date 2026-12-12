@@ -247,7 +247,7 @@ v0.1.0
 INFO: For latest changes see Changelog within Tools of add-on.</news>
         </extension>
     </addon>
-    <addon id="plugin.video.fenlight.patched" name="Fen Light Patched" provider-name="DutchTech" version="2.0.169">
+    <addon id="plugin.video.fenlight.patched" name="Fen Light Patched" provider-name="DutchTech" version="2.0.170">
         <requires>
             <import addon="xbmc.python" version="3.0.0" />
             <import addon="script.module.requests" version="2.19.1" />
@@ -271,7 +271,10 @@ INFO: For latest changes see Changelog within Tools of add-on.</news>
                 <icon>resources/media/baslite_icon_blue.png</icon>
                 <fanart>resources/media/fenlight_fanart2.jpg</fanart>
             </assets>
-            <news>[v2.0.169]:
+            <news>[v2.0.170]:
+  * New: Settings &gt; Features &gt; Context Menu &gt; Customise Context Menu. Move the items of the movie, TV show, season and episode context menus up and down, and rename them.
+
+[v2.0.169]:
   * Opening a show from a home screen widget no longer waits behind the other widget rows. While the show jumps to your next episode, rows still waiting are skipped, and they load again when you are back on the home screen.
   * The widget prefetch and the refresh after a Trakt sync wait until the show has found its episode.
 

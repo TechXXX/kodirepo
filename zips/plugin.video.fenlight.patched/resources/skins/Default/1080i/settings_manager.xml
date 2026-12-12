@@ -613,6 +613,21 @@
                           <property name="setting_description">Choose this and the individual lists within the Extras window will each utilize a scrollbar when needed</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=extras.enable_scrollbars)</onclick>
                       </item>
+        <!-- Context Menu -->
+                      <item>
+                          <visible>Container(2000).HasFocus(20)</visible>
+                          <property name="setting_label">Context Menu</property>
+                          <property name="setting_type">separator</property>
+                          <onclick>noop</onclick>
+                      </item>
+                      <item>
+                          <visible>Container(2000).HasFocus(20)</visible>
+                          <property name="setting_label">Customise Context Menu</property>
+                          <property name="setting_type">action</property>
+                          <property name="setting_value">...</property>
+                          <property name="setting_description">Change the order of the items in the movie, TV show, season and episode context menus, and rename them. Lists that are already open show the new layout after they reload</property>
+                          <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=context_menu_editor_choice)</onclick>
+                      </item>
         <!-- Special Open Actions -->
                     <item>
                           <visible>Container(2000).HasFocus(20)</visible>

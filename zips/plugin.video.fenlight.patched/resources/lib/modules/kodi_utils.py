@@ -103,8 +103,17 @@ def localize_context_menu(cm_items):
 	except:
 		return cm_items
 
+def apply_context_menu_layout(cm_items):
+	raw = get_property('fenlight.context_menu.layout')
+	if not raw or raw == '{}': return cm_items
+	try:
+		from modules.context_menu_layout import apply_layout
+		return apply_layout(cm_items, raw)
+	except:
+		return cm_items
+
 def add_context_menu_items(listitem, cm_items, replace_items=False):
-	return listitem.addContextMenuItems(localize_context_menu(cm_items), replace_items)
+	return listitem.addContextMenuItems(localize_context_menu(apply_context_menu_layout(cm_items)), replace_items)
 
 def add_kodi_favourite(params):
 	name, target = params.get('name') or params.get('title') or 'Fen Light Patched', params.get('path')

@@ -17,6 +17,7 @@ class Select(BaseDialog):
 		self.multi_choice = self.kwargs.get('multi_choice', 'false')
 		self.multi_line = self.kwargs.get('multi_line', 'false')
 		self.preselect = self.kwargs.get('preselect', [])
+		self.focus_index = int(self.kwargs.get('focus_index', 0) or 0)
 		self.items = json.loads(self.kwargs['items'])
 		self.heading = self.kwargs.get('heading', '')
 		self.media_type = self.kwargs.get('media_type', '')
@@ -36,6 +37,9 @@ class Select(BaseDialog):
 				self.item_list[index].setProperty('check_status', 'checked')
 				self.chosen_indexes.append(index)
 		self.setFocusId(self.window_id)
+		if 0 < self.focus_index < len(self.item_list):
+			try: self.select_item(self.window_id, self.focus_index)
+			except: pass
 
 	def run(self):
 		self.doModal()

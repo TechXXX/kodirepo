@@ -1,3 +1,7 @@
+[COLOR dodgerblue][B]Version 2.0.170[/B][/COLOR]
+- New: Settings > Features > Context Menu > Customise Context Menu. Move the items of the movie, TV show, season and episode context menus up, down, to the top or bottom or to a set position, and rename them. Restore Context Menu to Default brings back the original order and names.
+- One order applies to every menu: each menu shows only its own items, in your order. Renaming alone does not change the order. Lists and widgets that are already open show the new layout after they reload.
+
 [COLOR dodgerblue][B]Version 2.0.169[/B][/COLOR]
 - Opening a show from a home screen widget no longer waits behind the other widget rows. Right after playback, Kodi reloads every home row, and the season's episode row had to queue behind them (up to 35 seconds on a Shield). While the show jumps to your next episode, rows still waiting are now skipped, and they load again when you are back on the home screen.
 - The background widget prefetch and the widget refresh after a Trakt sync now wait until the show has found its episode, and the prefetch also waits a minute after playback ends.
