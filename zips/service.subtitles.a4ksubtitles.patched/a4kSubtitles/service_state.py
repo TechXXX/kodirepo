@@ -51,6 +51,12 @@ class PlaybackState(object):
         # A better-timed English source found by the background source check; the
         # running translation stops before its next batch and restarts from it.
         self.ai_source_replacement = ''
+        # viewer_choice: Kodi has shown a4k's live translation (an external stream, subtitles on);
+        # the one-time wait for that after the first attach is spent; and the viewer then picked
+        # another stream or turned subtitles off, so no translation re-attaches for this video.
+        self.live_subtitle_seen = False
+        self.live_subtitle_wait_spent = False
+        self.viewer_chose_subtitle = False
 
 
 class ServiceContext(object):

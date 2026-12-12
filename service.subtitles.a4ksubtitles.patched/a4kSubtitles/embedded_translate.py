@@ -10,7 +10,8 @@ one live Dutch file, which stays attached and is refreshed after each chunk.
 
 The run lives on its own thread for as long as the video plays; it stops when
 playback stops or changes (`state.reset()` clears its token), on a CDN
-refusal, or when Kodi shuts down. Log lines start with `Embedded English`.
+refusal, when the viewer picks another subtitle (`viewer_choice`), or when Kodi
+shuts down. Log lines start with `Embedded English`.
 """
 
 import re
@@ -20,12 +21,15 @@ from a4kSubtitles import selector_handoff as selector
 from a4kSubtitles.embedded_text import lines_to_srt, open_english_track
 from a4kSubtitles.runtime_languages import language_code
 from a4kSubtitles.subtitle_positions import set_subtitles
+from a4kSubtitles.viewer_choice import confirm_live_subtitle_shown, viewer_chose_other_subtitle
 
 # Experiment: False turns the whole embedded-English fallback off.
 EMBEDDED_ENGLISH_SOURCE = True
 # Stands for the video's own English track where a source subtitle path is expected
 # (`ai_source_timing.check_ai_source` -> `ai_translate` restart).
 EMBEDDED_SOURCE = '<video English subtitle track>'
+# Stop reason once the viewer picked another subtitle stream: the translation is no longer watched.
+VIEWER_CHOSE_SUBTITLE = 'the viewer chose another subtitle'
 
 # Lines are read and translated from a little behind the playhead to this far ahead.
 LOOKAHEAD_MS = 240000
@@ -158,6 +162,8 @@ class LiveTranslation(object):
             return 'playback changed or another translation took over'
         if self.track.blocked:
             return 'the video server stopped answering (%s)' % self.track.blocked
+        if self.state.viewer_chose_subtitle:
+            return VIEWER_CHOSE_SUBTITLE
         try:
             player = self.core.kodi.xbmc.Player()
             if player.isPlayingVideo():
@@ -203,6 +209,10 @@ class LiveTranslation(object):
                         stop = 'Kodi is shutting down'
                         break
                     continue
+                # Not worth translating once the viewer moved to another subtitle.
+                if self.attached and viewer_chose_other_subtitle(core, self.state):
+                    stop = VIEWER_CHOSE_SUBTITLE
+                    break
                 try:
                     self.translate_chunk(chunk)
                 except Exception as exc:
@@ -287,11 +297,14 @@ class LiveTranslation(object):
             core.os.makedirs(folder)
         with open(self.live_file, 'w', encoding='utf-8') as handle:
             handle.write(lines_to_srt(list(self.translated.values())))
+        if viewer_chose_other_subtitle(core, self.state):
+            return
         set_subtitles(core, self.live_file)
         try:
             core.kodi.xbmc.Player().showSubtitles(True)
         except Exception:
             pass
+        confirm_live_subtitle_shown(core, self.state, self.monitor.waitForAbort)
         self.state.attached_subtitle_active = True
         self.state.last_subfile = self.live_file
         if not self.attached:

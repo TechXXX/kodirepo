@@ -18,10 +18,11 @@ other two places that must agree.
 import threading
 
 from a4kSubtitles.ai_source_timing import start_source_verification
-from a4kSubtitles.embedded_translate import EMBEDDED_SOURCE, translate_embedded_live
+from a4kSubtitles.embedded_translate import EMBEDDED_SOURCE, VIEWER_CHOSE_SUBTITLE, translate_embedded_live
 from a4kSubtitles.runtime_languages import language_code
 from a4kSubtitles.subtitle_sync import retime_srt, retime_srt_sections
 from a4kSubtitles.subtitle_positions import set_subtitles
+from a4kSubtitles.viewer_choice import confirm_live_subtitle_shown, viewer_chose_other_subtitle
 
 OPENAI_TRANSLATION_MODEL = 'gpt-6-luna'
 
@@ -227,6 +228,8 @@ def translate_and_attach_subfile(ctx, subfile, target_preferredlang, ai_provider
         """Checked before each AI batch: a reason to stop, or None to keep translating."""
         if monitor.abortRequested():
             return 'Kodi is shutting down'
+        if state.viewer_chose_subtitle:
+            return VIEWER_CHOSE_SUBTITLE
         # Playback ending wins over a pending better source: nobody would see the restart.
         replacement = SOURCE_REPLACED if (state.ai_source_replacement and state.ai_translation_token is token) else None
         try:
@@ -297,6 +300,9 @@ def translate_and_attach_subfile(ctx, subfile, target_preferredlang, ai_provider
     def attach_partial_translation(output_file, batch_number, total_batches, coverage_seconds=None):
         if not full_file:
             return
+        # Looked at after every batch, so a switch stops the translation before the next one.
+        if viewer_chose_other_subtitle(core, state):
+            return
         try:
             coverage_seconds = float(coverage_seconds or 0.0)
         except:
@@ -342,6 +348,7 @@ def translate_and_attach_subfile(ctx, subfile, target_preferredlang, ai_provider
             live_partial_state['attached_coverage_seconds'] = coverage_seconds
             live_partial_state['attached_playhead_seconds'] = playhead
             live_partial_state['attached_file'] = live_partial_file
+            confirm_live_subtitle_shown(core, state, monitor.waitForAbort)
             core.logger.debug(
                 'Refreshed live AI subtitle translation: batch=%s/%s coverage=%.1fs file=%s' % (
                     batch_number,
@@ -366,6 +373,8 @@ def translate_and_attach_subfile(ctx, subfile, target_preferredlang, ai_provider
         with attach_lock:
             if state.ai_translation_token is not token:
                 return False
+            if viewer_chose_other_subtitle(core, state):
+                return False
             state.ai_timing_fix = fix
             current = live_partial_state['attached_file']
             if not current or not subtitle_file_looks_usable(core, current):
@@ -387,6 +396,10 @@ def translate_and_attach_subfile(ctx, subfile, target_preferredlang, ai_provider
 
     def restart_from(new_source):
         reason = translation_stop_reason()
+        if reason == VIEWER_CHOSE_SUBTITLE:
+            # Keep the translated files: the viewer can still switch back to them.
+            core.logger.debug('Not restarting AI translation from the better-timed source: %s' % reason)
+            return True
         if reason and reason != SOURCE_REPLACED:
             core.logger.debug('Not restarting AI translation from the better-timed source: %s' % reason)
             if full_file:
@@ -453,6 +466,13 @@ def translate_and_attach_subfile(ctx, subfile, target_preferredlang, ai_provider
     if pending and stop_reason in (None, SOURCE_REPLACED):
         return restart_from(pending)
 
+    if stop_reason == VIEWER_CHOSE_SUBTITLE:
+        # The video still plays with the viewer's own pick. The partial translation stays in
+        # Kodi's subtitle list, so its files are kept (the service clears temp otherwise).
+        core.logger.debug('AI subtitle translation stopped early: %s' % stop_reason)
+        state.attached_subtitle_active = bool(live_partial_state['attached_file'])
+        return True
+
     if stop_reason:
         # Nobody is watching this video any more: do not attach, and hand the
         # service loop back so it can reset or handle the next video.
@@ -483,11 +503,14 @@ def translate_and_attach_subfile(ctx, subfile, target_preferredlang, ai_provider
             except Exception as exc:
                 core.logger.debug('Final AI subtitle retimed copy skipped: %s' % exc)
 
-        set_subtitles(core, subtitle_to_attach)
-        try:
-            core.kodi.xbmc.Player().showSubtitles(True)
-        except:
-            pass
+        if viewer_chose_other_subtitle(core, state):
+            core.logger.debug('Final AI subtitle not attached: %s' % VIEWER_CHOSE_SUBTITLE)
+        else:
+            set_subtitles(core, subtitle_to_attach)
+            try:
+                core.kodi.xbmc.Player().showSubtitles(True)
+            except:
+                pass
         live_partial_state['attached_file'] = uncorrected_file
     notify_ai_translated_subtitle_selected()
     if full_file:

@@ -9,7 +9,7 @@ from unittest import mock
 
 from service_fakes import embedded, make_ctx, result, srt, timeline
 
-from a4kSubtitles import ai_source_timing, ai_translate, embedded_translate, subtitle_attach
+from a4kSubtitles import ai_source_timing, ai_translate, embedded_translate, subtitle_attach, viewer_choice
 from a4kSubtitles.ai_translate import translate_and_attach_subfile, translate_next_chunk
 
 PLAYING = timeline(seed=1)
@@ -1000,6 +1000,132 @@ class EmbeddedLiveTranslationTest(unittest.TestCase):
                 mock.patch.object(embedded_translate, 'open_english_track') as opened:
             self.assertFalse(embedded_translate.translate_embedded_live(ctx, 'Dutch', 'OpenAI', 'k', 'm', 'why'))
         opened.assert_not_called()
+
+
+EMBEDDED_ENGLISH = {'index': 0, 'language': 'eng', 'name': 'Original | English (United States)',
+                    'isdefault': False, 'isforced': False, 'isimpaired': False}
+
+
+class ViewerSubtitleChoiceTest(unittest.TestCase):
+    """A refreshing AI translation must not undo the viewer's own pick in Kodi's subtitle list."""
+
+    def full_file_translation(self, viewer_action, batches=4):
+        """Run a full-file translation; `viewer_action(kodi)` runs right after the first partial attach."""
+        ctx = make_ctx()
+        ctx.core.kodi.models_subtitle_choice = True
+        staged = StagedTranslator(batches=batches)
+        original = staged.translate
+
+        def translate(**kwargs):
+            callback = kwargs['partial_callback']
+
+            def callback_then_viewer(output_file, batch, total, coverage):
+                callback(output_file, batch, total, coverage)
+                if batch == 1:
+                    viewer_action(ctx.core.kodi)
+            kwargs['partial_callback'] = callback_then_viewer
+            return original(**kwargs)
+        staged.translate = translate
+        ctx.core.utils.gptsubtrans = staged
+        subfile = write(ctx, 'Show.eng.srt', PLAYING)
+        translate_and_attach_subfile(
+            ctx, subfile, 'Dutch', 'OpenAI', 'sk-test', 'gpt-6-luna', 'test', 'downloaded_english_full', True)
+        return ctx
+
+    def test_picking_the_embedded_english_track_sticks_and_stops_the_translation(self):
+        ctx = self.full_file_translation(lambda kodi: kodi.viewer_picks(EMBEDDED_ENGLISH))
+        live = os.path.join(ctx.core.utils.temp_dir, 'Show.translated.live.nld.srt')
+        self.assertEqual([live], ctx.core.kodi.attached)
+        self.assertEqual(EMBEDDED_ENGLISH, ctx.core.kodi.current_subtitle)
+        log = ctx.core.logger.text()
+        self.assertIn('Live AI subtitle is on screen | enabled=True | index=9', log)
+        self.assertIn('Viewer chose another subtitle; the AI translation stops replacing it | enabled=True | index=0 | language=eng', log)
+        self.assertIn('AI subtitle translation stopped early: the viewer chose another subtitle', log)
+        # Stopped after the batch that noticed the switch, not at the end of the file.
+        self.assertNotIn('batch=3/4', log)
+        # The partial translation stays selectable: its file is kept and the temp folder protected.
+        self.assertTrue(os.path.exists(live))
+        self.assertTrue(ctx.state.attached_subtitle_active)
+
+    def test_turning_subtitles_off_also_sticks(self):
+        ctx = self.full_file_translation(lambda kodi: kodi.viewer_picks(kodi.current_subtitle, enabled=False))
+        self.assertEqual(1, len(ctx.core.kodi.attached))
+        self.assertFalse(ctx.core.kodi.subtitle_enabled)
+        self.assertIn('Viewer chose another subtitle', ctx.core.logger.text())
+
+    def test_without_a_switch_every_refresh_and_the_final_file_are_attached(self):
+        ctx = self.full_file_translation(lambda kodi: None, batches=3)
+        # Live refreshes (some throttled) and then the final file, all attached as before.
+        self.assertGreaterEqual(len(ctx.core.kodi.attached), 3)
+        self.assertIn('Refreshed partial AI subtitle stream with final translation', ctx.core.logger.text())
+        self.assertNotIn('Final AI subtitle not attached', ctx.core.logger.text())
+        self.assertFalse(ctx.state.viewer_chose_subtitle)
+        self.assertNotIn('Viewer chose', ctx.core.logger.text())
+
+    def test_the_embedded_live_translation_stops_after_the_viewer_picks_english(self):
+        class InlineThread(object):
+            def __init__(self, target, name=''):
+                self.target = target
+                self.daemon = True
+
+            def start(self):
+                self.target()
+        ctx = make_ctx()
+        ctx.core.kodi.models_subtitle_choice = True
+        ctx.core.kodi.playhead = 120.0
+        ctx.monitor = PlaybackClock(ctx.core.kodi, end_seconds=4000)
+        translator = EchoTranslator()
+        original = translator.translate
+
+        def translate(**kwargs):
+            if translator.calls:  # the first chunk is on screen: the viewer switches now
+                ctx.core.kodi.viewer_picks(EMBEDDED_ENGLISH)
+            return original(**kwargs)
+        translator.translate = translate
+        ctx.core.utils.gptsubtrans = translator
+        track = FakeTrack(count=2000)
+        with mock.patch.object(embedded_translate, 'open_english_track', return_value=(track, {'reason': 'ok'})), \
+                mock.patch.object(embedded_translate.threading, 'Thread', InlineThread):
+            embedded_translate.translate_embedded_live(ctx, 'Dutch', 'OpenAI', 'k', 'm', 'why')
+        self.assertEqual(1, len(ctx.core.kodi.attached))
+        self.assertEqual(EMBEDDED_ENGLISH, ctx.core.kodi.current_subtitle)
+        self.assertEqual(2, len(translator.calls))  # the chunk in flight finishes; no further chunk starts
+        self.assertIn('Embedded English translation ended: the viewer chose another subtitle', ctx.core.logger.text())
+
+
+class ViewerChoiceRuleTest(unittest.TestCase):
+    def setUp(self):
+        self.ctx = make_ctx()
+        self.kodi = self.ctx.core.kodi
+        self.kodi.models_subtitle_choice = True
+
+    def chose(self):
+        return viewer_choice.viewer_chose_other_subtitle(self.ctx.core, self.ctx.state)
+
+    def test_an_embedded_stream_before_a4k_attached_anything_is_no_choice(self):
+        self.kodi.viewer_picks(EMBEDDED_ENGLISH, enabled=False)
+        self.assertFalse(self.chose())
+        self.assertFalse(self.ctx.state.viewer_chose_subtitle)
+
+    def test_switching_between_a4k_own_external_files_is_no_choice(self):
+        self.kodi.xbmc.Player().setSubtitles('/tmp/Show.translated.live.autosync.plus2000ms.nld.srt')
+        self.assertFalse(self.chose())
+        self.kodi.viewer_picks({'index': 8, 'language': 'dut', 'name': 'Show.translated.live.nld.srt (extern)'})
+        self.assertFalse(self.chose())
+
+    def test_no_answer_from_kodi_keeps_refreshing(self):
+        self.kodi.xbmc.Player().setSubtitles('/tmp/Show.translated.live.nld.srt')
+        self.assertFalse(self.chose())
+        self.kodi.get_kodi_player_subtitles = lambda: None
+        self.assertFalse(self.chose())
+
+    def test_the_first_attach_waits_once_for_kodi_to_show_it(self):
+        waits = []
+        viewer_choice.confirm_live_subtitle_shown(self.ctx.core, self.ctx.state, lambda s: waits.append(s) or False)
+        self.assertEqual(8, len(waits))  # never shown: gave up after 2 s
+        viewer_choice.confirm_live_subtitle_shown(self.ctx.core, self.ctx.state, lambda s: waits.append(s) or False)
+        self.assertEqual(8, len(waits))  # later attaches only look once
+        self.assertFalse(self.ctx.state.live_subtitle_seen)
 
 
 class ServiceLoopTest(unittest.TestCase):

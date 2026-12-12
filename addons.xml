@@ -1616,7 +1616,7 @@ v0.1.0
 - Initial log uploader with manual uploads, startup uploads, error-triggered uploads, redaction, and a stdlib VPS receiver.</news>
         </extension>
     </addon>
-    <addon id="service.subtitles.a4ksubtitles.patched" name="a4kSubtitles Patched" version="3.23.74" provider-name="DutchTech">
+    <addon id="service.subtitles.a4ksubtitles.patched" name="a4kSubtitles Patched" version="3.23.75" provider-name="DutchTech">
         <requires>
             <import addon="script.module.requests" />
             <import addon="vfs.libarchive" optional="true" />
@@ -1641,6 +1641,9 @@ Supports: OpenSubtitles, BSPlayer, Podnadpisi.NET, SubDL, Addic7ed
                 <screenshot>screenshot-03.png</screenshot>
             </assets>
             <news>
+[v3.23.75]:
+  * While a4k is translating subtitles with AI, picking another subtitle in Kodi (for example the video's own English one) or turning subtitles off now sticks. Before, the next translated part switched back to Dutch within seconds. The translation then stops for that video; the Dutch lines translated so far stay in the subtitle list.
+
 [v3.23.74]:
   * Subtitles are no longer nudged by a small amount (150 to 400 ms) unless the evidence is strong. Many Dutch subtitles, especially for newer titles, were already timed better than the English track they were compared with, and got shifted by 200 or 300 ms for no gain.
 

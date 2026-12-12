@@ -25,6 +25,7 @@ move, add or remove a function.
 | `runtime_languages.py` | Language-code helpers. | `language_code`, `normalize_language_list`, `subtitle_result_matches_languages`, `remove_english_search_languages_for_ai` |
 | `embedded_text.py` | Opens an English text subtitle track (UTF-8, ASS/SSA, WebVTT; zlib or header-stripped) whose lines the Cue index lists with a CueRelativePosition (at least 100), and reads the lines it is asked for: one small range read each, at most 2 kept-alive connections and 4 requests a second, `blocked` for good after a refused connection or 4 failed reads in a row. | `open_english_track`, `EnglishTrack`, `ParallelRangeReader`, `lines_to_srt` |
 | `embedded_translate.py` | Translates the video's own English track while it plays, on its own thread: reads the lines from 10 s behind to 4 min ahead of the playhead (first chunk 10 lines, then 40), translates each chunk as a small SRT and refreshes one live file `embedded <video>.translated.live.nld.srt`. Stops on playback stop or change (`state.reset()` clears its token), a blocked server, or Kodi shutdown. `EMBEDDED_ENGLISH_SOURCE` turns the fallback off. Logs start with `Embedded English`. | `translate_embedded_live`, `embedded_track_available`, `EMBEDDED_SOURCE` |
+| `viewer_choice.py` | Keeps a refreshing AI translation (full-file live attach, its timing-fix copy and final file, and the embedded-track translation) from undoing the viewer's pick: once Kodi has shown a4k's subtitle (an external stream, subtitles on), a later look that finds an embedded stream or subtitles off sets `state.viewer_chose_subtitle`; nothing re-attaches for the rest of the video and the translation stops (stop reason `the viewer chose another subtitle`), keeping its files so the viewer can switch back. Switching between a4k's own external files is not a choice. Imports nothing from a4k. Logs: `Live AI subtitle is on screen`, `Viewer chose another subtitle`. | `viewer_chose_other_subtitle`, `confirm_live_subtitle_shown`, `is_external_subtitle` |
 | `subtitle_positions.py` | The one way a4k attaches a subtitle: centres the position tags of an SRT (broadcast captions put `{\an1}` bottom left before most lines; the height is kept) and calls `setSubtitles`. ASS/SSA are left alone. Imports nothing from a4k, so every module may use it. | `set_subtitles`, `centre_positions`, `centre_text` |
 | `subtitle_sync.py` | Reads embedded cue start times from the Matroska Cue index over bounded HTTP range reads, picks the reference tracks by tier (English text, English image, other languages), and matches cue timelines, with one offset or per section. | `read_matroska_header`, `read_top_level_element`, `embedded_cue_candidates`, `find_best_offset`, `find_best_section_offsets`, `subtitle_starts`, `retime_srt`, `retime_srt_sections` |
 
@@ -56,6 +57,7 @@ more than `core` take `ctx` as their first argument. `PlaybackState` fields
 - `ai_translation_token`: the full-file translation that owns the next two fields; set per call.
 - `ai_timing_fix`: timing fix the source verification applied to the running full-file translation, `('offset', ms)` or `('sections', sections)`; None when a translation starts.
 - `ai_source_replacement`: a better-timed English source found by the verification; the running translation stops before its next batch and restarts from it.
+- `live_subtitle_seen`, `live_subtitle_wait_spent`, `viewer_chose_subtitle`: `viewer_choice`; Kodi showed a4k's live translation, the one-time 2 s wait for that after the first attach is spent, and the viewer then picked another stream or turned subtitles off.
 - `last_subfile`: kept across `reset()` on purpose.
 
 `state.reset()` runs when playback stops or the video changes.
@@ -125,6 +127,11 @@ more than `core` take `ctx` as their first argument. `PlaybackState` fields
   appear within seconds (a play measured 67 s when the 60 s probe ran first, and it only found the
   source already aligned). The check runs beside it with the same steps as background sync for a
   Dutch subtitle; a source found to be wrong costs the batches translated meanwhile.
+
+- A subtitle the viewer picks during a running AI translation stays picked. Every refresh used
+  to call `setSubtitles` and `showSubtitles(True)`, so on 2026-12-12 (Dateline S35E10, the
+  embedded-track translation) choosing the video's English track lasted 4.5 s. Check
+  `viewer_choice.viewer_chose_other_subtitle` before any new re-attach in these paths.
 
 - An embedded subtitle track in the preferred language is always preferred.
 - Embedded subtitle text is only read by `embedded_text.py`, a pure-Python

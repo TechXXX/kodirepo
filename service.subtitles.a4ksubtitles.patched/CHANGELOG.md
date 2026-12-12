@@ -1,6 +1,14 @@
 > Maintainer note: Read `README.md` first for the current file map and shipped
 > behavior. This file is release history only.
 
+* v3.23.75:
+  * A subtitle the viewer picks during a running AI translation stays picked (`viewer_choice.py`). Every live refresh called `setSubtitles` and `showSubtitles(True)`, so choosing the video's English track lasted until the next batch or chunk: on 2026-12-12 Dateline S35E10 (embedded-track translation, MacBook) switched back to Dutch 4.5 s after the viewer picked English; the Shield showed the same on the downloaded-English path.
+  * Rule: once Kodi has shown a4k's subtitle (external stream, subtitles on; one wait of at most 2 s after the first attach), a later look that finds an embedded stream or subtitles off sets `state.viewer_chose_subtitle`. Checked before every live refresh, the timing-fix attach, the final attach and each embedded-track chunk. The translation then stops (`the viewer chose another subtitle`), does not restart from a better source, and keeps its files and the temp folder so the partial Dutch translation stays selectable. Switching between a4k's own external files (live translation vs `.autosync.` copy) is not a choice; a Kodi that does not answer keeps the old behaviour.
+  * Logs: `Live AI subtitle is on screen | enabled=… | index=… | language=… | name=…`, `Viewer chose another subtitle; the AI translation stops replacing it | …`.
+  * Live on the MacBook: the embedded-track translation showed as `… translated live (extern)`; picking `Original | English (United States)` stuck and the translation ended at 50/616 lines.
+  * `is_external_subtitle` moved from `subtitle_attach` to `viewer_choice` (still importable from `subtitle_attach`).
+  * Tests: 174 (`ViewerSubtitleChoiceTest`, `ViewerChoiceRuleTest`).
+
 * v3.23.74:
   * Pickier 150-399 ms autosync (`timing_rules.offset_to_apply`): a small shift now needs at least 50 matched cues (`SMALL_OFFSET_MIN_MATCHED_CUES`) and zero offset clearly worse: at most 60% as many ordered matches (`SMALL_OFFSET_ZERO_MATCH_RATIO`, was 75%), or a mean residual worse by at least 125 ms and at least half the shift (`SMALL_OFFSET_MIN_RESIDUAL_GAIN_MS`, was a flat 75 ms). Below 150 ms and from 400 ms nothing changed. Shared by background sync and the AI source check.
   * Why: uploaded logs from 2026-11-25 to 12-10 had 22 of 63 applied corrections in this band, nearly all +/-200 or 300 ms on new WEB-DL and MeGusta releases (MobLand, Dutton Ranch, Tulsa King, Tracker), where the Dutch subtitle was often timed better than the embedded English track; Ray Donovan S01E01 was moved -300 ms on 11-13 matched cues.

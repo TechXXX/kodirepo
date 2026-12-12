@@ -51,6 +51,13 @@ class Player(object):
 
     def setSubtitles(self, path):
         self.kodi.attached.append(path)
+        if self.kodi.models_subtitle_choice:
+            # Kodi adds the file as an external stream and makes it the active one.
+            self.kodi.current_subtitle = {
+                'index': 9, 'language': 'dut', 'name': os.path.basename(path) + ' (External)',
+                'isdefault': False, 'isforced': False, 'isimpaired': False,
+            }
+            self.kodi.subtitle_enabled = True
 
     def showSubtitles(self, _visible):
         pass
@@ -82,6 +89,11 @@ class Kodi(object):
         self.player_subtitles = []
         self.audio_streams = []
         self.selected_stream = None
+        # Off: the subtitle list below is all the player reports (no active stream, no on/off).
+        # On: setSubtitles makes the file the active external stream, and a test can play the viewer.
+        self.models_subtitle_choice = False
+        self.current_subtitle = None
+        self.subtitle_enabled = False
         self.kodi_settings = {'locale.subtitlelanguage': 'Dutch', 'subtitles.languages': 'Dutch'}
         self.xbmc = types.SimpleNamespace(
             Player=lambda: Player(self),
@@ -132,8 +144,16 @@ class Kodi(object):
         return value
 
     def get_kodi_player_subtitles(self):
+        if self.models_subtitle_choice:
+            return {'subtitles': self.player_subtitles, 'currentsubtitle': self.current_subtitle,
+                    'subtitleenabled': self.subtitle_enabled}
         current = self.player_subtitles[0] if self.player_subtitles else None
         return {'subtitles': self.player_subtitles, 'currentsubtitle': current}
+
+    def viewer_picks(self, subtitle, enabled=True):
+        """The viewer selects `subtitle` in Kodi's subtitle list (or turns subtitles off)."""
+        self.current_subtitle = subtitle
+        self.subtitle_enabled = enabled
 
 
 def get_lang_id(value, _format):

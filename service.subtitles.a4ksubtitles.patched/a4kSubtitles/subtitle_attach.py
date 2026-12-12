@@ -22,6 +22,7 @@ from a4kSubtitles.ai_translate import translate_and_attach_subfile
 from a4kSubtitles.embedded_translate import translate_embedded_live
 from a4kSubtitles.background_sync import start_background_subtitle_sync
 from a4kSubtitles.subtitle_positions import set_subtitles
+from a4kSubtitles.viewer_choice import is_external_subtitle
 from a4kSubtitles.runtime_languages import (
     language_code,
     normalize_language_list,
@@ -33,11 +34,6 @@ from a4kSubtitles.runtime_languages import (
 # MPEG-TS style containers have no track header: Kodi finds their tracks while
 # reading the stream, so a subtitle track can be listed after the audio.
 LATE_TRACK_EXTENSIONS = ('.ts', '.m2ts', '.mts', '.m2t')
-
-
-def is_external_subtitle(subtitle):
-    name = (subtitle.get('name') or '').lower()
-    return subtitle.get('isexternal') is True or name.endswith((' (extern)', ' (external)'))
 
 
 def tracks_can_appear_late(core):
