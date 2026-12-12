@@ -25,7 +25,7 @@
             </assets>
         </extension>
     </addon>
-    <addon id="plugin.program.famyt" name="Kodi Setup Kit" version="0.9.27" provider-name="DutchTech">
+    <addon id="plugin.program.famyt" name="Kodi Setup Kit" version="0.9.28" provider-name="DutchTech">
         <requires>
             <import addon="xbmc.python" version="3.0.0" />
             <import addon="script.fenlight.quickrescrape" version="0.0.5" />
@@ -44,7 +44,10 @@
             <platform>all</platform>
             <license>MIT</license>
             <source>https://github.com/TechXXX/kodirepo</source>
-            <news>v0.9.27
+            <news>v0.9.28
+- The bundled Fen Light settings preset turns on the widget refresh timer, every 11.5 hours, so home widgets such as Omgwtf Today pick up new lists without a restart or a play (it also catches up right after waking from standby)
+
+v0.9.27
 - The TorBox step (part of Install everything) also fills in the private Omgwtf trends link for Fen Light Patched, and restoring a Fen Light settings preset keeps it
 
 v0.9.26

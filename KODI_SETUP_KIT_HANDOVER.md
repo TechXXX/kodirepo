@@ -200,6 +200,11 @@ Source:
 `plugin.program.famyt/resources/fenlightsettings/presets/macbook/`
 
 The current bundled Fen Light preset contains non-secret profile preferences.
+Since 0.9.28 it sets the Widget Refresh Timer to every 11.5 hours
+(`widget_refresh_timer=690`, `widget_refresh_timer_name=Every 11.5 Hours`, the
+longest choice Fen's menu offers), so home widgets such as Omgwtf Today pick up
+the bridge's new feeds without a restart; the timer also fires right after
+waking from standby once the interval has passed. Fen's default is Off.
 It also contains TorBox rows with empty placeholders:
 
 - `tb.token=empty_setting`
