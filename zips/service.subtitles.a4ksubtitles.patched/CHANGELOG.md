@@ -1,6 +1,13 @@
 > Maintainer note: Read `README.md` first for the current file map and shipped
 > behavior. This file is release history only.
 
+* v3.23.77:
+  * All-caps English is sentence-cased before the AI reads it (`caption_case`): a full-file translation gets a sentence-cased copy in `embedded_work_dir` (`calmed_source_copy`; the downloaded file and the temp folder untouched), the embedded-track translation sentence-cases each chunk, continuing a sentence from the line before the chunk when that line was read. Only the AI can tell names apart, so it now gives them their capitals back; the 3.23.76 instruction alone was ignored on a 10-line chunk and the safety net then lowercased names. The safety net after the translation stays. Log: `English source in all caps: sentence-cased N lines before translating`.
+  * `Calmed N all-caps subtitle lines` now logs the start of the first such line (`first=…`).
+  * `viewer_choice`: an empty current subtitle (the player just closed) is no viewer choice; a chunk finishing right after playback stopped logged `Viewer chose another subtitle`.
+  * Live on the MacBook: Dateline S35E09, every chunk reached the AI sentence-cased (216/1,595 lines); the safety net still fixed one line per refresh from the fourth chunk on.
+  * Tests: 188.
+
 * v3.23.76:
   * All-caps sources no longer give all-caps translations. The translator's `instructions.txt` asks for normal sentence case (capitals for sentence starts, names, titles and acronyms; `>>`/`>>>` as a leading `- `). New `caption_case.py` is the safety net on a4k's own AI translations (full-file live and final file, embedded-track live file): a cue with at least 4 letters, 80% of them capitals, is lowercased with a capital at each sentence start (carried over cues), Dutch `IJ` and a short acronym list kept, `>>`/`>>>` turned into `- `. Downloaded subtitles are untouched (names would lose their capitals). Log: `Calmed N all-caps subtitle lines | file=…`.
   * Why: Dateline S35E09 (US broadcast captions, 1,595 lines, all caps) was translated with the video's own English track on 2026-12-12 and the Dutch kept the capitals (`>> CHRISTIAN IS DOOD?`).

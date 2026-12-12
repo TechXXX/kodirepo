@@ -18,7 +18,7 @@ other two places that must agree.
 import threading
 
 from a4kSubtitles.ai_source_timing import start_source_verification
-from a4kSubtitles.caption_case import calm_srt_file
+from a4kSubtitles.caption_case import calm_srt_file, calmed_source_copy
 from a4kSubtitles.embedded_translate import EMBEDDED_SOURCE, VIEWER_CHOSE_SUBTITLE, translate_embedded_live
 from a4kSubtitles.runtime_languages import language_code
 from a4kSubtitles.subtitle_sync import retime_srt, retime_srt_sections
@@ -441,8 +441,10 @@ def translate_and_attach_subfile(ctx, subfile, target_preferredlang, ai_provider
         restart_from(path)
         return True
 
+    # All-caps broadcast captions: the AI reads them sentence-cased and restores the names' capitals.
+    translator_input = calmed_source_copy(core, subfile, core.utils.embedded_work_dir) if full_file else subfile
     stop_reason = translator.translate(
-        input_file=subfile,
+        input_file=translator_input,
         target_language=target_language,
         output_file=subfile_translated,
         moviename=moviename,

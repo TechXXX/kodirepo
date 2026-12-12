@@ -3,10 +3,17 @@
 
 US broadcast captions are often written entirely in capitals, with `>>` (and
 `>>>`) marking a speaker change, and one sentence rolled over several short
-cues. The AI translator is told to write normal capitals (`instructions.txt`);
-this is the safety net for the lines where it copied the capitals anyway. It
-only runs on a4k's own AI translations, never on downloaded subtitles: without
-the AI, names cannot be told apart and lose their capitals too ("christian").
+cues. Two uses:
+
+- Before an AI translation, the English source is sentence-cased
+  (`calmed_source_copy`, and `calm_srt_text` for the embedded-track chunks).
+  The AI then reads normal English and, as it corrects its input, gives names
+  their capitals back ("Christian", "Dateline"); the instruction in
+  `instructions.txt` alone was ignored on a 10-line chunk.
+- After it, the same pass is the safety net for lines that still come back in
+  capitals. It only runs on a4k's own AI translations, never on downloaded
+  subtitles shown as they are: without the AI, names cannot be told apart and
+  lose their capitals too ("christian").
 
 A cue counts as shouting when it has at least 4 letters and at least 80% of them
 are capitals. Shouting cues are lowercased, with a capital at the start of each
@@ -87,11 +94,14 @@ def _calm_line(line, capitalize_next):
     return ''.join(out), capitalize_next
 
 
-def calm_cue_texts(texts):
-    """Sentence-case the shouting cues of `texts` (in playback order). Returns (texts, changed count)."""
+def calm_cue_texts(texts, capitalize_first=True):
+    """Sentence-case the shouting cues of `texts` (in playback order). Returns (texts, changed count).
+
+    `capitalize_first` False: the first cue continues a sentence from before `texts`.
+    """
     result = []
     changed = 0
-    capitalize_next = True
+    capitalize_next = capitalize_first
     for text in texts:
         if is_shouting(text):
             lines = []
@@ -108,7 +118,25 @@ def calm_cue_texts(texts):
     return result, changed
 
 
-def calm_srt_text(text):
+def ends_sentence(text):
+    """True when the cue text ends a sentence (or is empty), so the next cue starts with a capital."""
+    return _ends_sentence(text)
+
+
+def first_shouting_sample(text, limit=60):
+    """The first all-caps cue text of an SRT document, on one line and cut short, for the log."""
+    for block in re.split(r'(?:\r?\n){2,}', text):
+        lines = block.splitlines()
+        timing = next((i for i, line in enumerate(lines) if _TIMING.match(line)), None)
+        if timing is None:
+            continue
+        cue = ' / '.join(lines[timing + 1:])
+        if is_shouting(cue):
+            return cue[:limit]
+    return ''
+
+
+def calm_srt_text(text, capitalize_first=True):
     """Sentence-case the shouting cues of an SRT document. Returns (text, changed count)."""
     newline = '\r\n' if '\r\n' in text else '\n'
     blocks = re.split(r'(?:\r?\n){2,}', text.strip('\r\n'))
@@ -122,7 +150,7 @@ def calm_srt_text(text):
             continue
         heads.append(lines[:timing + 1])
         texts.append('\n'.join(lines[timing + 1:]))
-    calmed, changed = calm_cue_texts([t for t in texts if t is not None])
+    calmed, changed = calm_cue_texts([t for t in texts if t is not None], capitalize_first)
     if not changed:
         return text, 0
     calmed_iter = iter(calmed)
@@ -149,5 +177,32 @@ def calm_srt_file(core, path):
     if changed:
         with open(path, 'wb') as handle:
             handle.write((b'\xef\xbb\xbf' if bom else b'') + calmed.encode('utf-8', 'surrogateescape'))
-        core.logger.debug('Calmed %s all-caps subtitle lines | file=%s' % (changed, path))
+        core.logger.debug('Calmed %s all-caps subtitle lines | first=%s | file=%s' % (changed, first_shouting_sample(text), path))
     return changed
+
+
+def calmed_source_copy(core, path, folder):
+    """The subtitle to give the AI translator: `path`, or a sentence-cased copy in `folder` when it shouts.
+
+    The copy keeps the file name (the translator may use it as the title) and lives outside a4k's
+    temp folder, where the service would take it for a new subtitle.
+    """
+    try:
+        with open(path, 'rb') as handle:
+            text = handle.read().decode('utf-8-sig', 'surrogateescape')
+    except (IOError, OSError):
+        return path
+    calmed, changed = calm_srt_text(text)
+    if not changed:
+        return path
+    try:
+        if not core.os.path.isdir(folder):
+            core.os.makedirs(folder)
+        copy = core.os.path.join(folder, core.os.path.basename(path))
+        with open(copy, 'wb') as handle:
+            handle.write(calmed.encode('utf-8', 'surrogateescape'))
+    except (IOError, OSError) as exc:
+        core.logger.debug('All-caps English source kept as it is: %s' % exc)
+        return path
+    core.logger.debug('English source in all caps: sentence-cased %s lines before translating | file=%s' % (changed, copy))
+    return copy

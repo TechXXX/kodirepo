@@ -18,7 +18,7 @@ import re
 import threading
 
 from a4kSubtitles import selector_handoff as selector
-from a4kSubtitles.caption_case import calm_srt_text
+from a4kSubtitles.caption_case import calm_srt_text, ends_sentence, first_shouting_sample
 from a4kSubtitles.embedded_text import lines_to_srt, open_english_track
 from a4kSubtitles.runtime_languages import language_code
 from a4kSubtitles.subtitle_positions import set_subtitles
@@ -139,6 +139,7 @@ class LiveTranslation(object):
         self.track, self.token, self.translator = track, token, translator
         self.target_language, self.provider, self.api_key, self.model = target_language, provider, api_key, model
         self.translated = {}
+        self.english = {}
         self.attempts = {}
         self.attached = False
         try:
@@ -254,8 +255,16 @@ class LiveTranslation(object):
         folder = core.os.path.dirname(self.chunk_source)
         if not core.os.path.isdir(folder):
             core.os.makedirs(folder)
+        for index, _start, _end, text in english:
+            self.english[index] = text
+        # All-caps broadcast captions: the AI reads them sentence-cased and restores the names' capitals.
+        before = self.english.get(english[0][0] - 1)
+        source, calmed = calm_srt_text(lines_to_srt([line[1:] for line in english]),
+                                       capitalize_first=before is None or ends_sentence(before))
+        if calmed:
+            core.logger.debug('English source in all caps: sentence-cased %s lines before translating' % calmed)
         with open(self.chunk_source, 'w', encoding='utf-8') as handle:
-            handle.write(lines_to_srt([line[1:] for line in english]))
+            handle.write(source)
         try:
             core.os.remove(self.chunk_output)
         except Exception:
@@ -296,9 +305,11 @@ class LiveTranslation(object):
         folder = core.os.path.dirname(self.live_file)
         if not core.os.path.isdir(folder):
             core.os.makedirs(folder)
-        text, calmed = calm_srt_text(lines_to_srt(list(self.translated.values())))
+        raw = lines_to_srt(list(self.translated.values()))
+        text, calmed = calm_srt_text(raw)
         if calmed:
-            core.logger.debug('Calmed %s all-caps subtitle lines | file=%s' % (calmed, self.live_file))
+            core.logger.debug('Calmed %s all-caps subtitle lines | first=%s | file=%s' % (
+                calmed, first_shouting_sample(raw), self.live_file))
         with open(self.live_file, 'w', encoding='utf-8') as handle:
             handle.write(text)
         if viewer_chose_other_subtitle(core, self.state):

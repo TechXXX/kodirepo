@@ -1616,7 +1616,7 @@ v0.1.0
 - Initial log uploader with manual uploads, startup uploads, error-triggered uploads, redaction, and a stdlib VPS receiver.</news>
         </extension>
     </addon>
-    <addon id="service.subtitles.a4ksubtitles.patched" name="a4kSubtitles Patched" version="3.23.76" provider-name="DutchTech">
+    <addon id="service.subtitles.a4ksubtitles.patched" name="a4kSubtitles Patched" version="3.23.77" provider-name="DutchTech">
         <requires>
             <import addon="script.module.requests" />
             <import addon="vfs.libarchive" optional="true" />
@@ -1641,6 +1641,9 @@ Supports: OpenSubtitles, BSPlayer, Podnadpisi.NET, SubDL, Addic7ed
                 <screenshot>screenshot-03.png</screenshot>
             </assets>
             <news>
+[v3.23.77]:
+  * When the English subtitle is in all capitals, the AI now gets it in normal sentence case before translating, so names and titles (such as Dateline or Instagram) keep their capitals in the Dutch translation.
+
 [v3.23.76]:
   * AI-translated subtitles are no longer shown in all capitals when the English source was (common in American TV captions such as Dateline). They now use normal sentence case, and "&gt;&gt;" before a new speaker becomes a dash.
 

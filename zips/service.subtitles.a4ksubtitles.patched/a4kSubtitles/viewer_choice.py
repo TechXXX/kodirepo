@@ -52,8 +52,9 @@ def viewer_chose_other_subtitle(core, state):
     if state.viewer_chose_subtitle:
         return True
     props = _player_subtitles(core)
-    if 'currentsubtitle' not in props:
-        return False  # Kodi did not answer: keep refreshing as before
+    if not props.get('currentsubtitle'):
+        # Kodi did not answer, or the player just closed (no current stream): no choice was made.
+        return False
     if _a4k_subtitle_on_screen(props):
         _note_on_screen(core, state, props)
         return False

@@ -1095,23 +1095,68 @@ class ViewerSubtitleChoiceTest(unittest.TestCase):
 
 
 class AllCapsTranslationTest(unittest.TestCase):
-    """A translation that copied the source's capitals is shown in sentence case."""
+    """All-caps English is sentence-cased before the AI reads it; a shouting answer is calmed after."""
 
-    def test_the_full_file_live_and_final_files_are_sentence_cased(self):
+    SOURCE = ('1\n00:00:01,000 --> 00:00:02,000\n>> IK DENK NIET DAT\n\n'
+              '2\n00:00:02,000 --> 00:00:03,000\nHET WERKT.\n')
+    CALM = '- Ik denk niet dat\n\n2\n00:00:02,000 --> 00:00:03,000\nhet werkt.'
+
+    def full_file(self, translator):
         ctx = make_ctx()
-        ctx.core.utils.gptsubtrans = StagedTranslator(batches=2)  # echoes the all-caps source
+        ctx.core.utils.gptsubtrans = translator
         subfile = os.path.join(ctx.core.utils.temp_dir, 'Show.eng.srt')
         with open(subfile, 'w', encoding='utf-8') as handle:
-            handle.write('1\n00:00:01,000 --> 00:00:02,000\n>> IK DENK NIET DAT\n\n'
-                         '2\n00:00:02,000 --> 00:00:03,000\nHET WERKT.\n')
+            handle.write(self.SOURCE)
         translate_and_attach_subfile(
             ctx, subfile, 'Dutch', 'OpenAI', 'sk-test', 'gpt-6-luna', 'test', 'downloaded_english_full', True)
+        return ctx, subfile
+
+    def assert_attached_calm(self, ctx):
         for path in set(ctx.core.kodi.attached):
             with open(path, encoding='utf-8') as handle:
-                self.assertIn('- Ik denk niet dat\n\n2\n00:00:02,000 --> 00:00:03,000\nhet werkt.', handle.read())
-        self.assertIn('Calmed 2 all-caps subtitle lines', ctx.core.logger.text())
+                self.assertIn(self.CALM, handle.read())
 
-    def test_the_embedded_live_file_is_sentence_cased(self):
+    def test_the_ai_reads_a_sentence_cased_copy_of_the_full_file(self):
+        translator = StagedTranslator(batches=2)
+        ctx, subfile = self.full_file(translator)
+        given = translator.calls[0]['input_file']
+        self.assertEqual(os.path.join(ctx.core.utils.embedded_work_dir, 'Show.eng.srt'), given)
+        with open(given, encoding='utf-8') as handle:
+            self.assertIn(self.CALM, handle.read())
+        with open(subfile, encoding='utf-8') as handle:
+            self.assertEqual(self.SOURCE, handle.read())  # the downloaded file itself is not touched
+        self.assert_attached_calm(ctx)
+        log = ctx.core.logger.text()
+        self.assertIn('English source in all caps: sentence-cased 2 lines before translating', log)
+        self.assertNotIn('Calmed', log)  # the answer was already fine
+
+    def test_a_shouting_answer_is_still_calmed(self):
+        class ShoutingTranslator(StagedTranslator):
+            def translate(self, **kwargs):
+                callback = kwargs['partial_callback']
+
+                def shout_then_attach(output_file, batch, total, coverage):
+                    with open(output_file, encoding='utf-8') as handle:
+                        text = handle.read()
+                    with open(output_file, 'w', encoding='utf-8') as handle:
+                        handle.write(text.upper())
+                    callback(output_file, batch, total, coverage)
+                kwargs['partial_callback'] = shout_then_attach
+                return StagedTranslator.translate(self, **kwargs)
+        ctx, _subfile = self.full_file(ShoutingTranslator(batches=2))
+        self.assert_attached_calm(ctx)
+        self.assertIn('Calmed 2 all-caps subtitle lines | first=- IK DENK NIET DAT | file=', ctx.core.logger.text())
+
+    def test_a_normal_source_goes_to_the_ai_unchanged(self):
+        translator = StagedTranslator(batches=1)
+        ctx = make_ctx()
+        ctx.core.utils.gptsubtrans = translator
+        subfile = write(ctx, 'Show.eng.srt', PLAYING)
+        translate_and_attach_subfile(
+            ctx, subfile, 'Dutch', 'OpenAI', 'sk-test', 'gpt-6-luna', 'test', 'downloaded_english_full', True)
+        self.assertEqual(subfile, translator.calls[0]['input_file'])
+
+    def run_embedded(self, translator):
         class InlineThread(object):
             def __init__(self, target, name=''):
                 self.target = target
@@ -1123,18 +1168,47 @@ class AllCapsTranslationTest(unittest.TestCase):
         class ShoutingTrack(FakeTrack):
             def read_lines(self, indices, should_stop=None):
                 found = FakeTrack.read_lines(self, indices, should_stop)
-                return {index: (start, end, text.upper()) for index, (start, end, text) in found.items()}
+                return {index: (start, end, text.upper() + ('.' if index % 2 else ''))
+                        for index, (start, end, text) in found.items()}
         ctx = make_ctx()
         ctx.core.kodi.playhead = 120.0
         ctx.monitor = PlaybackClock(ctx.core.kodi)
-        ctx.core.utils.gptsubtrans = EchoTranslator()
+        ctx.core.utils.gptsubtrans = translator
+        sources = []
+        original = translator.translate
+
+        def record(**kwargs):
+            with open(kwargs['input_file'], encoding='utf-8') as handle:
+                sources.append(handle.read())
+            return original(**kwargs)
+        translator.translate = record
         with mock.patch.object(embedded_translate, 'open_english_track', return_value=(ShoutingTrack(), {'reason': 'ok'})), \
                 mock.patch.object(embedded_translate.threading, 'Thread', InlineThread):
             embedded_translate.translate_embedded_live(ctx, 'Dutch', 'OpenAI', 'k', 'm', 'why')
         with open(ctx.core.kodi.attached[-1], encoding='utf-8') as handle:
-            text = handle.read()
-        self.assertIn('\nLine 37\n', text)  # EchoTranslator only rewrites "Line ", so the caps stay: calmed here
-        self.assertNotIn('LINE', text)
+            return ctx, sources, handle.read()
+
+    def test_the_embedded_chunks_reach_the_ai_sentence_cased(self):
+        ctx, sources, live = self.run_embedded(EchoTranslator())
+        # Odd lines end with a full stop: line 38 starts a sentence, line 39 continues it.
+        self.assertIn('\nLine 37.\n', sources[0])
+        self.assertIn('\nLine 38\n', sources[0])
+        self.assertIn('\nline 39.\n', sources[0])
+        self.assertNotIn('LINE', ''.join(sources))
+        self.assertIn('\nRegel 37.\n', live)
+        self.assertIn('English source in all caps: sentence-cased 10 lines before translating', ctx.core.logger.text())
+
+    def test_a_shouting_embedded_answer_is_still_calmed(self):
+        class ShoutingEcho(EchoTranslator):
+            def translate(self, **kwargs):
+                EchoTranslator.translate(self, **kwargs)
+                with open(kwargs['output_file'], encoding='utf-8') as handle:
+                    text = handle.read()
+                with open(kwargs['output_file'], 'w', encoding='utf-8') as handle:
+                    handle.write(text.upper())
+        ctx, _sources, live = self.run_embedded(ShoutingEcho())
+        self.assertIn('\nRegel 37.\n', live)
+        self.assertNotIn('REGEL', live)
 
 
 class ViewerChoiceRuleTest(unittest.TestCase):
@@ -1162,6 +1236,13 @@ class ViewerChoiceRuleTest(unittest.TestCase):
         self.assertFalse(self.chose())
         self.kodi.get_kodi_player_subtitles = lambda: None
         self.assertFalse(self.chose())
+
+    def test_a_closed_player_is_no_choice(self):
+        self.kodi.xbmc.Player().setSubtitles('/tmp/Show.translated.live.nld.srt')
+        self.assertFalse(self.chose())
+        self.kodi.viewer_picks(None, enabled=False)  # what Kodi reports right after playback stopped
+        self.assertFalse(self.chose())
+        self.assertNotIn('Viewer chose', self.ctx.core.logger.text())
 
     def test_the_first_attach_waits_once_for_kodi_to_show_it(self):
         waits = []

@@ -251,6 +251,14 @@ class CaptionCaseTest(unittest.TestCase):
         self.assertEqual(('1\n00:00:01,000 --> 00:00:02,000\nAl goed.\n', 0),
                          calm_srt_text('1\n00:00:01,000 --> 00:00:02,000\nAl goed.\n'))
 
+    def test_a_chunk_can_continue_a_sentence_from_the_previous_chunk(self):
+        from a4kSubtitles.caption_case import calm_srt_text, ends_sentence
+        chunk = '1\n00:00:01,000 --> 00:00:02,000\nDONKER HET WAS.\n'
+        self.assertIn('\nDonker het was.\n', calm_srt_text(chunk)[0])
+        self.assertIn('\ndonker het was.\n', calm_srt_text(chunk, capitalize_first=False)[0])
+        self.assertFalse(ends_sentence('IK DENK NIET DAT WE DOORHADDEN HOE'))
+        self.assertTrue(ends_sentence('ZE KON NIET ADEMEN."'))
+
     def test_the_translator_is_told_to_drop_all_caps(self):
         import os
         path = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'a4kSubtitles', 'lib', 'third_party',
