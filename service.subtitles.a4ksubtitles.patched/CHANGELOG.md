@@ -1,6 +1,12 @@
 > Maintainer note: Read `README.md` first for the current file map and shipped
 > behavior. This file is release history only.
 
+* v3.23.78:
+  * OpenSubtitles movie results with CD1 and CD2 now retain both file IDs. The downloader joins and renumbers both SRTs before Kodi loads the file.
+  * When CD2 resets its clock, a4k downloads one full-length timing reference for the same movie and language. Both halves must match independently. If the join fails, automatic search can try another release.
+  * On the MacBook, The Magic of Belle Isle (2012) played with 1,355 Dutch cues across both discs. The embedded timing check matched 24 of 32 sampled starts at zero offset.
+  * All 196 tests passed.
+
 * v3.23.77:
   * All-caps English is sentence-cased before the AI reads it (`caption_case`): a full-file translation gets a sentence-cased copy in `embedded_work_dir` (`calmed_source_copy`; the downloaded file and the temp folder untouched), the embedded-track translation sentence-cases each chunk, continuing a sentence from the line before the chunk when that line was read. Only the AI can tell names apart, so it now gives them their capitals back; the 3.23.76 instruction alone was ignored on a 10-line chunk and the safety net then lowercased names. The safety net after the translation stays. Log: `English source in all caps: sentence-cased N lines before translating`.
   * `Calmed N all-caps subtitle lines` now logs the start of the first such line (`first=…`).

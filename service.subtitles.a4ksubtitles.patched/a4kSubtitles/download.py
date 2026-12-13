@@ -1,4 +1,8 @@
 # -*- coding: utf-8 -*-
+import tempfile
+
+from a4kSubtitles.multicd import join_discs
+from a4kSubtitles.selector_handoff import direct_playback_url
 from a4kSubtitles.subtitle_positions import set_subtitles
 subtitles_exts = ['.srt', '.sub']
 subtitles_exts_secondary = ['.smi', '.ssa', '.aqt', '.jss', '.ass', '.rt']
@@ -154,6 +158,37 @@ def __postprocess(core, filepath, lang_code):
             f.write(text.encode(core.utils.default_encoding))
     except: pass
 
+def __download_discs(core, args, filepath, lang_code):
+    # Kodi scans temp_dir for attachable files. Keep all intermediate files
+    # outside it, including when a download or timing check fails.
+    service = core.services['opensubtitles']
+    playback = direct_playback_url(core)
+    with tempfile.TemporaryDirectory(dir=core.os.path.dirname(core.utils.temp_dir)) as work:
+        path = core.os.path.join(work, 'part.srt')
+
+        def read_part(file_id):
+            if not file_id:
+                raise ValueError('missing full-length timing reference')
+            if playback and direct_playback_url(core) != playback:
+                raise ValueError('playback changed')
+            request = service.build_download_request(core, 'opensubtitles', {'url': file_id})
+            __download(core, path, request)
+            __postprocess(core, path, lang_code)
+            with open(path, encoding='utf-8-sig') as handle:
+                return handle.read()
+
+        joined, shift, count = join_discs(
+            read_part(args['url']), read_part(args['cd2_id']),
+            lambda: read_part(args.get('timing_file_id')),
+        )
+        with open(path, 'w', encoding='utf-8') as output:
+            output.write(joined)
+        if playback and direct_playback_url(core) != playback:
+            raise ValueError('playback changed')
+        core.os.replace(path, filepath)
+        core.logger.debug('OpenSubtitles joined CD1 and CD2 | cd2_shift_ms=%s | cues=%s' % (shift, count))
+
+
 def __copy_sub_local(core, subfile):
     # Copy the subfile to local.
     if core.os.getenv('A4KSUBTITLES_TESTRUN') == 'true':
@@ -210,20 +245,29 @@ def download(core, params, preserve_existing=False):
 
         service_name = params['service_name']
         service = core.services[service_name]
-        request = service.build_download_request(core, service_name, actions_args)
-
-        if actions_args.get('raw', False):
+        if service_name == 'opensubtitles' and actions_args.get('cd2_id'):
             filepath = core.os.path.join(core.utils.temp_dir, filename)
-            __download(core, filepath, request)
+            try:
+                __download_discs(core, actions_args, filepath, lang_code)
+            except Exception as exc:
+                # The usual runtime search can try another release. Never
+                # publish only CD1 or log a signed download URL.
+                core.logger.debug('OpenSubtitles two-CD join skipped | reason=%s' % (
+                    str(exc) if type(exc) is ValueError else type(exc).__name__))
+                return None
         else:
-            __download(core, archivepath, request)
-            if actions_args.get('gzip', False):
-                filepath = __extract_gzip(core, archivepath, filename)
+            request = service.build_download_request(core, service_name, actions_args)
+            if actions_args.get('raw', False):
+                filepath = core.os.path.join(core.utils.temp_dir, filename)
+                __download(core, filepath, request)
             else:
-                episodeid = actions_args.get('episodeid', '')
-                filepath = __extract_zip(core, archivepath, filename, episodeid)
-
-        __postprocess(core, filepath, lang_code)
+                __download(core, archivepath, request)
+                if actions_args.get('gzip', False):
+                    filepath = __extract_gzip(core, archivepath, filename)
+                else:
+                    episodeid = actions_args.get('episodeid', '')
+                    filepath = __extract_zip(core, archivepath, filename, episodeid)
+            __postprocess(core, filepath, lang_code)
 
         is_ai_translated = bool(actions_args.get('ai_translated', False))
         is_machine_translated = bool(actions_args.get('machine_translated', False))

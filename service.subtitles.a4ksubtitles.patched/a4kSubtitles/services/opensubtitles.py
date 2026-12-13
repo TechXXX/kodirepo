@@ -314,6 +314,27 @@ def parse_search_response(core, service_name, meta, response):
             return False
         return True
 
+    def timing_file(movie):
+        # A reset CD2 clock needs a full timeline. Use just one other file
+        # from this response, and only for its cue starts, never its text.
+        feature_id = (movie.get('feature_details') or {}).get('feature_id')
+        if not feature_id:
+            return None
+        candidates = []
+        for row in results['data']:
+            other = row['attributes']
+            if (len(other['files']) != 1 or other['language'] != movie['language']
+                    or (other.get('feature_details') or {}).get('feature_id') != feature_id
+                    or other.get('ai_translated') or other.get('machine_translated')
+                    or other.get('foreign_parts_only')):
+                continue
+            if movie.get('fps') and other.get('fps') and movie['fps'] != other['fps']:
+                continue
+            candidates.append(other)
+        if candidates:
+            best = max(candidates, key=lambda row: row.get('download_count') or 0)
+            return best['files'][0]['file_id']
+
     def map_result(result):
         result = result['attributes']
         if len(result['files']) == 0:
@@ -329,6 +350,12 @@ def parse_search_response(core, service_name, meta, response):
             return None
 
         file_info = result['files'][0]
+        extra_args = {}
+        if not meta.is_tvshow and len(result['files']) == 2:
+            discs = {str(f.get('cd_number')): f for f in result['files']}
+            if set(discs) == {'1', '2'} and discs['1']['file_id'] != discs['2']['file_id']:
+                file_info = discs['1']
+                extra_args = {'cd2_id': discs['2']['file_id'], 'timing_file_id': timing_file(result)}
         release_name = result.get('release')
         filename = file_info.get('file_name') or release_name
         language = core.utils.get_lang_id(result['language'], core.kodi.xbmc.ENGLISH_NAME)
@@ -347,6 +374,7 @@ def parse_search_response(core, service_name, meta, response):
             'color': 'springgreen',
             'action_args': {
                 'url': file_info['file_id'],
+                **extra_args,
                 'lang': language,
                 'filename': filename,
                 'release_name': release_name,

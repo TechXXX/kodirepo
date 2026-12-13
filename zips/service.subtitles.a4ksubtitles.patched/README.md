@@ -136,6 +136,21 @@ or a different source, a4k clears the stale selector props and temp subtitle
 files instead of attaching the old Fen subtitle. It still checks for an already
 available preferred-language Kodi subtitle stream first.
 
+### Two-disc OpenSubtitles movies
+
+For a movie result containing exactly CD1 and CD2, a4k keeps the first file
+ID as the selector identity and carries the second in `action_args.cd2_id`.
+The downloader joins and renumbers both SRTs before returning a single file
+to Kodi. If CD2 starts its clock over, the last cue on CD1 cannot tell us
+the length of the disc. In that case the downloader fetches one additional
+single-file result for the same movie and language from the original search.
+`multicd.py` matches the cue starts of both parts against it and applies the
+difference of the two offsets to CD2, keeping CD1 and both parts' text.
+Each part needs a unique ordered fit within the two-minute search window,
+at least 30 pairs covering 55% of its cues, and mean error at most 200 ms.
+An unsuccessful join returns no file so automatic search can try another
+release. Logs show `OpenSubtitles joined CD1 and CD2` or `two-CD join skipped`.
+
 ### Background subtitle timing alignment
 
 After the service has attached a selector-downloaded external UTF-8 SRT, it

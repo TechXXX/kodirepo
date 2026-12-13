@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <addon id="service.subtitles.a4ksubtitles.patched"
        name="a4kSubtitles Patched"
-       version="3.23.77"
+       version="3.23.78"
        provider-name="DutchTech">
     <requires>
       <import addon="script.module.requests"/>
@@ -27,6 +27,9 @@ Supports: OpenSubtitles, BSPlayer, Podnadpisi.NET, SubDL, Addic7ed
             <screenshot>screenshot-03.png</screenshot>
         </assets>
         <news>
+[v3.23.78]:
+  * For movies split across CD1 and CD2 on OpenSubtitles, a4k now downloads both subtitle files and joins them for single-file playback. If CD2 starts its clock over, a4k checks the timing against a full-length subtitle before joining.
+
 [v3.23.77]:
   * When the English subtitle is in all capitals, the AI now gets it in normal sentence case before translating, so names and titles (such as Dateline or Instagram) keep their capitals in the Dutch translation.
 

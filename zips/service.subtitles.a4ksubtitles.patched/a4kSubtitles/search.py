@@ -317,6 +317,7 @@ def __save_results(core, meta, results):
         meta_hash = core.cache.get_meta_hash(meta)
         json_data = core.json.dumps({
             'hash': meta_hash,
+            'opensubtitles_multicd': True,
             'timestamp': core.time.time(),
             'results': results
         }, indent=2)
@@ -348,10 +349,11 @@ def __get_last_results(core, meta):
             force_search.append('bsplayer')
 
         has_stale_opensubtitles_translation_cache = __opensubtitles_results_missing_translation_flags(last_results['results'])
-        if has_stale_opensubtitles_translation_cache:
+        if has_stale_opensubtitles_translation_cache or (
+                not last_results.get('opensubtitles_multicd') and __has_results('opensubtitles', last_results['results'])):
             last_results['results'] = list(filter(lambda r: r['service_name'] != 'opensubtitles', last_results['results']))
             force_search.append('opensubtitles')
-            core.logger.debug('opensubtitles cache missing translation or hd flags, forcing refresh')
+            core.logger.debug('opensubtitles cache missing translation, hd or disc metadata, forcing refresh')
 
         return (last_results['results'], force_search)
     except: pass
