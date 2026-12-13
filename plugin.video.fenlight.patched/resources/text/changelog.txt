@@ -1,3 +1,8 @@
+[COLOR dodgerblue][B]Version 2.0.173[/B][/COLOR]
+- Downloads now use a temporary file until the saved size matches the expected size. Cancelling a download or losing the connection leaves any existing file intact.
+- When a download resumes, Fen Light checks that the server returned the requested bytes. If the server sends the whole file again, the download stops to prevent duplicate data.
+- Cancelling a queued file in a pack now removes it from the download queue.
+
 [COLOR dodgerblue][B]Version 2.0.172[/B][/COLOR]
 - Check for Corrupt Databases now reports busy or damaged files without deleting them. Fen Light checks for damage before loading settings and verifies a backup before restoring it.
 - Settings, favourites and watch history now use SQLite recovery journals to protect against interrupted writes.

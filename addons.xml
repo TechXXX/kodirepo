@@ -247,7 +247,7 @@ v0.1.0
 INFO: For latest changes see Changelog within Tools of add-on.</news>
         </extension>
     </addon>
-    <addon id="plugin.video.fenlight.patched" name="Fen Light Patched" provider-name="DutchTech" version="2.0.172">
+    <addon id="plugin.video.fenlight.patched" name="Fen Light Patched" provider-name="DutchTech" version="2.0.173">
         <requires>
             <import addon="xbmc.python" version="3.0.0" />
             <import addon="script.module.requests" version="2.19.1" />
@@ -271,7 +271,12 @@ INFO: For latest changes see Changelog within Tools of add-on.</news>
                 <icon>resources/media/baslite_icon_blue.png</icon>
                 <fanart>resources/media/fenlight_fanart2.jpg</fanart>
             </assets>
-            <news>[v2.0.172]:
+            <news>[v2.0.173]:
+  * Downloads now use a temporary file until the saved size matches the expected size. Cancelling a download or losing the connection leaves any existing file intact.
+  * When a download resumes, Fen Light checks that the server returned the requested bytes. If the server sends the whole file again, the download stops to prevent duplicate data.
+  * Cancelling a queued file in a pack now removes it from the download queue.
+
+[v2.0.172]:
   * Check for Corrupt Databases now reports busy or damaged files without deleting them. Fen Light checks for damage before loading settings and verifies a backup before restoring it.
   * Settings, favourites and watch history now use SQLite recovery journals to protect against interrupted writes.
   * Stopping playback or cancelling source selection now affects only the selected movie or episode. Clearing episode 1 no longer clears bookmarks for episodes 10 and 11.

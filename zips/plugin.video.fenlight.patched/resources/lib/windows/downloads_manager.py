@@ -43,7 +43,7 @@ class DownloadsManager(BaseDialog):
 					listitem = self.make_listitem()
 					listitem.setProperty('name', item.replace('.', ' ').replace('_', ' '))
 					listitem.setProperty('item_id', item)
-					listitem.setProperty('percent', self.get_home_property(item))
+					listitem.setProperty('percent', self.get_home_property('download_percent.%s' % item))
 					listitem.setProperty('status', self.get_status(item))
 					yield listitem
 				except: pass
@@ -67,9 +67,9 @@ class DownloadsManager(BaseDialog):
 		choices = []
 		item_id = list_item.getProperty('item_id')
 		status = self.get_status(item_id)
-		if status == 'queued': choices.append(('Full Filename', 'filename'))
-		elif status == 'paused': choices.append(('Resume Download', 'unpaused'))
-		else: choices.append(('Pause Download', 'paused'))
+		if list_item.getProperty('status') != 'queued':
+			if status == 'paused': choices.append(('Resume Download', 'unpaused'))
+			else: choices.append(('Pause Download', 'paused'))
 		choices.append(('Cancel Download', 'cancelled'))
 		choices.append(('Full Filename', 'filename'))
 		list_items = [{'line1': i[0]} for i in choices]

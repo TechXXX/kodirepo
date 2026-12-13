@@ -3,10 +3,11 @@ import os
 import sys
 import ssl
 import json
-from threading import Thread
+from contextlib import closing
+from threading import Lock, Thread
+from http.client import HTTPException
 from urllib.request import Request, urlopen
 from urllib.parse import parse_qsl, urlparse, unquote
-from caches.settings_cache import get_setting
 from modules import kodi_utils
 from modules.sources import Sources
 from modules.settings import download_directory
@@ -19,7 +20,7 @@ add_items, set_sort_method, set_content, end_directory = kodi_utils.add_items, k
 show_busy_dialog, hide_busy_dialog, make_directory, open_file = kodi_utils.show_busy_dialog, kodi_utils.hide_busy_dialog, kodi_utils.make_directory, kodi_utils.open_file
 notification = kodi_utils.notification
 confirm_dialog, ok_dialog, build_url, get_visibility = kodi_utils.confirm_dialog, kodi_utils.ok_dialog, kodi_utils.build_url, kodi_utils.get_visibility
-sleep, set_category, poster_empty, select_dialog = kodi_utils.sleep, kodi_utils.set_category, kodi_utils.empty_poster, kodi_utils.select_dialog
+set_category, poster_empty, select_dialog = kodi_utils.set_category, kodi_utils.empty_poster, kodi_utils.select_dialog
 get_property, set_property, clear_property = kodi_utils.get_property, kodi_utils.set_property, kodi_utils.clear_property
 set_view_mode, make_listitem, list_dirs = kodi_utils.set_view_mode, kodi_utils.make_listitem, kodi_utils.list_dirs
 fanart = kodi_utils.get_addon_fanart()
@@ -28,6 +29,8 @@ ctx = ssl.SSLContext(ssl.PROTOCOL_SSLv23)
 icons = {'Real-Debrid': 'realdebrid', 'Premiumize.me': 'premiumize', 'AllDebrid': 'alldebrid', 'Offcloud': 'offcloud', 'EasyDebrid': 'easydebrid', 'Torbox': 'torbox', 'TorBox': 'torbox'}
 levels =['../../../..', '../../..', '../..', '..']
 status_property_string = 'fenlight.download_status.%s'
+percent_property_string = 'fenlight.download_percent.%s'
+active_lock = Lock()  # Pack downloads share the same list in the Kodi window.
 
 def safe_url_for_log(url):
 	try:
@@ -60,6 +63,7 @@ def runner(params):
 		image = meta.get('poster') or poster_empty
 		default_name = '%s (%s)' % (clean_file_name(get_title(meta)), get_year(meta))
 		default_foldername = kodi_dialog().input('Title', defaultt=default_name)
+		if not default_foldername: return notification('Cancelled')
 		multi_downloads = []
 		multi_downloads_append = multi_downloads.append
 		for item in chosen_list:
@@ -69,23 +73,29 @@ def runner(params):
 					meta['season'] = season
 					item['meta'] = json.dumps(meta)
 					item['default_foldername'] = default_foldername
-			multi_downloads_append((Thread(target=Downloader(item).run), clean_file_name(item['pack_files']['filename'])))
+			# The queued and active entries must use the same key for cancellation.
+			name = safe_string(remove_accents(file_stem(item['pack_files']['filename'])))
+			multi_downloads_append((Thread(target=Downloader(item).run), name))
 		download_threads_manager(multi_downloads, image)
 	else: Downloader(params).run()
 
 def download_threads_manager(multi_downloads, image):
 	notification('Multi File Pack Download Started...', 3500, image)
-	started_downloads = []
-	started_downloads_append = started_downloads.append
-	for item in multi_downloads:
-		while len([x for x in multi_downloads if x[0].is_alive()]) >= 2:
-			sleep(2000)
-			continue
-		item[0].start()
-		started_downloads_append(item)
-		remaining_downloads = [x[1] for x in multi_downloads if not x in started_downloads]
-		set_property('fenlight.active_queued_downloads', json.dumps(remaining_downloads))
-	clear_property('fenlight.active_queued_downloads')
+	monitor = kodi_utils.xbmc_monitor()
+	pending = list(multi_downloads)
+	try:
+		while pending and not monitor.abortRequested():
+			for item in pending[:]:
+				key = status_property_string % item[1]
+				if get_property(key) == 'cancelled':
+					clear_property(key)
+					pending.remove(item)
+			while pending and sum(t.is_alive() for t, _ in multi_downloads) < 2:
+				thread, _ = pending.pop(0)
+				thread.start()
+			set_property('fenlight.active_queued_downloads', json.dumps([name for _, name in pending]))
+			if pending: monitor.waitForAbort(0.5)
+	finally: clear_property('fenlight.active_queued_downloads')
 
 def select_pack_item(pack_choices, icon):
 	list_items = [{'line1': '%.2f GB | %s' % (float(item['pack_files']['size'])/1073741824, clean_file_name(item['pack_files']['filename']).upper()), 'icon': icon} \
@@ -104,10 +114,10 @@ def get_year(meta):
 def file_stem(path):
 	return os.path.splitext(path)[0].split('/')[-1]
 
-class WriteFailed(Exception): pass
-
 def write_chunk(f, data):
-	if f.write(data) is False: raise WriteFailed('write failed')
+	written = f.write(data)
+	if written is False or (type(written) is int and written != len(data)):
+		raise IOError('incomplete file write')
 
 def get_season(meta):
 		season = meta.get('custom_season', None) or meta.get('season')
@@ -120,16 +130,21 @@ class Downloader:
 
 	def run(self):
 		self.torbox_download_id = None
+		self.resp = None
 		try: return self._run()
-		finally: self.cleanup_torbox_download()
+		finally:
+			self.close_response()
+			self.cleanup_torbox_download()
+
+	def close_response(self):
+		if self.resp is not None:
+			try: self.resp.close()
+			except Exception: pass
+			self.resp = None
 
 	def cleanup_torbox_download(self):
 		transfer_id = self.torbox_download_id
 		if not transfer_id: return
-		try:
-			response = getattr(self, "resp", None)
-			if response: response.close()
-		except Exception: pass
 		try:
 			from apis.torbox_api import TorBoxAPI
 			TorBoxAPI().cleanup_temporary_transfer("torrent", transfer_id)
@@ -175,31 +190,29 @@ class Downloader:
 
 	def download_runner(self):
 		self.final_destination = os.path.join(self.final_destination, self.final_name + self.extension)
-		self.add_active_download()
-		self.start_download()
+		if self.action == 'image': return self.start_download()
+		with active_lock:
+			active = self.get_active_downloads()
+			if self.final_name in active: return notification('Download already active')
+			self.set_percent_property(0)
+			set_property('fenlight.active_downloads', json.dumps(active + [self.final_name]))
+		try: return self.start_download()
+		finally:
+			with active_lock:
+				clear_property(status_property_string % self.final_name)
+				clear_property(percent_property_string % self.final_name)
+				active = [name for name in self.get_active_downloads() if name != self.final_name]
+				if active: set_property('fenlight.active_downloads', json.dumps(active))
+				else: self.clear_active_downloads()
 
 	def get_active_downloads(self):
 		return json.loads(get_property('fenlight.active_downloads') or '[]')
-
-	def add_active_download(self):
-		if self.action == 'image': return
-		active_downloads = self.get_active_downloads()
-		active_downloads.append(self.final_name)
-		set_property('fenlight.active_downloads', json.dumps(active_downloads))
-
-	def remove_active_download(self):
-		if self.action == 'image': return
-		active_downloads = self.get_active_downloads()
-		try: active_downloads.remove(self.final_name)
-		except: pass
-		if active_downloads: set_property('fenlight.active_downloads', json.dumps(active_downloads))
-		else: self.clear_active_downloads()
 
 	def clear_active_downloads(self):
 		clear_property('fenlight.active_downloads')
 
 	def set_percent_property(self, percent):
-		set_property('fenlight.%s' % self.final_name, str(percent))
+		set_property(percent_property_string % self.final_name, str(percent))
 
 	def check_status(self):
 		status = get_property(status_property_string % self.final_name)
@@ -337,6 +350,12 @@ class Downloader:
 			logger('Fen Light Patched', 'Download check failed | reason=no_response | action=%s | provider=%s | url=%s' % (
 				self.action, self.provider, safe_url_for_log(self.url)))
 			return False
+		if self.resp.status != 200 or self.resp.headers.get('Content-Range') or self.resp.headers.get('Content-Encoding', 'identity').lower() != 'identity':
+			logger('Fen Light Patched', 'Download rejected: expected a complete response, received HTTP %s' % self.resp.status)
+			return False
+		etag = self.resp.headers.get('ETag', '')
+		self.validator = 'ETag' if etag and not etag.startswith('W/') else 'Last-Modified'
+		self.if_range = self.resp.headers.get(self.validator)
 		try: self.content = int(self.resp.headers['Content-Length'])
 		except: self.content = 0
 		try: self.resumable = 'bytes' in self.resp.headers['Accept-Ranges'].lower()
@@ -353,97 +372,100 @@ class Downloader:
 		return True
 
 	def start_download(self):
-		f = open_file(self.final_destination, 'w')
-		try: status = self.download_loop(f)
-		except Exception as e:
-			logger('Fen Light Patched', 'Download failed | action=%s | provider=%s | error=%s' % (self.action, self.provider, str(e)))
-			status = 'failed'
-		try: f.close()
-		except: pass
-		if status != 'success':
-			try: kodi_utils.delete_file(self.final_destination)
-			except: pass
+		# Keep the old file intact until a complete, closed sibling can replace it.
+		temp = os.path.join(os.path.dirname(self.final_destination), 'fenlight-%s.part' % os.urandom(12).hex())
+		status = 'failed'
+		self.monitor = kodi_utils.xbmc_monitor()
+		try:
+			with closing(open_file(temp, 'w')) as f:
+				complete = self.download_loop(f)
+			if complete:
+				with closing(open_file(temp)) as f:
+					if f.size() != self.content: raise IOError('saved size differs from Content-Length')
+			if not complete or self.cancelled():
+				status = 'cancelled'
+			else:
+				if '://' in self.final_destination:
+					if not kodi_utils.rename(temp, self.final_destination):
+						raise IOError('could not rename temporary download')
+				else:
+					os.replace(temp, self.final_destination)
+				status = 'success'
+		except Exception as exc:
+			logger('Fen Light Patched', 'Download failed | action=%s | provider=%s | error=%s' % (self.action, self.provider, exc))
+		finally:
+			if status != 'success':
+				try:
+					if kodi_utils.path_exists(temp) and not kodi_utils.delete(temp):
+						logger('Fen Light Patched', 'Could not remove temporary download')
+				except Exception as exc: logger('Fen Light Patched', 'Download cleanup failed: %s' % exc)
+		if self.action != 'image':
+			logger('Fen Light Patched', 'Download finished | status=%s | action=%s | provider=%s | expected_bytes=%s' % (
+				status, self.action, self.provider, self.content))
 		return self.finish_download(status)
 
+	def cancelled(self):
+		while not self.monitor.abortRequested():
+			if self.action == 'image': return False
+			status = self.check_status()
+			if status != 'paused': return status == 'cancelled'
+			self.monitor.waitForAbort(0.25)
+		return True
+
 	def download_loop(self, f):
-		monitor_progress = self.action != 'image'
-		total, errors, count, resume, sleep_time  = 0, 0, 0, 0, 0
-		chunk  = None
-		chunks = []
-		while True:
-			downloaded = total
-			for c in chunks: downloaded += len(c)
-			percent = min(round(float(downloaded)*100 / self.content), 100)
-			if monitor_progress:
-				status = self.check_status()
-				if status == 'paused':
-					while status == 'paused':
-						status = self.check_status()
-						sleep(1000)
-				if status == 'cancelled': return status
-				if percent % 5 == 0: self.set_percent_property(percent)
-			chunk = None
-			error = False
-			try:        
-				chunk  = self.resp.read(self.size)
-				if not chunk:
-					if downloaded < self.content:
-						error = True
-					else:
-						while len(chunks) > 0:
-							c = chunks.pop(0)
-							write_chunk(f, c)
-							del c
-						return 'success'
-			except WriteFailed: raise  # a failed disk write is not a network error to retry
-			except Exception as e:
-				error = True
-				sleep_time = 10
-				errno = 0
-				if hasattr(e, 'errno'):
-					errno = e.errno
-				if errno == 10035: # 'A non-blocking socket operation could not be completed immediately'
-					pass
-				if errno == 10054: #'An existing connection was forcibly closed by the remote host'
-					errors = 10 #force resume
-					sleep_time = 30
-				if errno == 11001: # 'getaddrinfo failed'
-					errors = 10 #force resume
-					sleep_time = 30
-			if chunk:
-				errors = 0
-				chunks.append(chunk)
-				if len(chunks) > 5:
-					c = chunks.pop(0)
-					write_chunk(f, c)
-					total += len(c)
-					del c
-			if error:
-				errors += 1
-				count  += 1
-				sleep(sleep_time*1000)
-			if (self.resumable and errors > 0) or errors >= 10:
-				if (not self.resumable and resume >= 50) or resume >= 500:
-					return 'failed'
-				resume += 1
-				errors  = 0
-				if self.resumable:
-					chunks  = []
-					self.resp = self.get_response(total)
-				else: pass
+		written, retries, last_percent = 0, 0, 0
+		while written < self.content:
+			if self.cancelled(): return False
+			try: chunk = self.resp.read(min(self.size, self.content - written))
+			except (OSError, HTTPException): chunk = None
+			if not chunk:
+				self.close_response()
+				if written and not self.resumable: raise IOError('short download, server cannot resume')
+				while self.resp is None:
+					if retries >= 3: raise IOError('incomplete download after 3 retries')
+					retries += 1
+					if self.monitor.waitForAbort(retries) or self.cancelled(): return False
+					self.resp = self.get_response(written)
+				self.validate_resume(written)
+				logger('Fen Light Patched', 'Download retry accepted | offset=%d | attempt=%d' % (written, retries))
+				continue
+			write_chunk(f, chunk)
+			written += len(chunk)
+			if self.action != 'image':
+				percent = min(99, written * 100 // self.content)
+				if percent != last_percent:
+					self.set_percent_property(percent)
+					last_percent = percent
+		return True
+
+	def validate_resume(self, offset):
+		headers = self.resp.headers
+		if headers.get('Content-Encoding', 'identity').lower() != 'identity':
+			raise IOError('unexpected content encoding on retry')
+		if self.if_range and headers.get(self.validator, self.if_range) != self.if_range:
+			raise IOError('download changed during retry')
+		if not offset:
+			if self.resp.status != 200 or headers.get('Content-Range') or int(headers.get('Content-Length', 0)) != self.content:
+				raise IOError('invalid download restart')
+			return
+		expected = 'bytes %d-%d/%d' % (offset, self.content - 1, self.content)
+		if self.resp.status != 206 or headers.get('Content-Range', '').strip().lower() != expected:
+			raise IOError('server did not confirm the requested byte range')
+		if 'Content-Length' in headers and int(headers['Content-Length']) != self.content - offset:
+			raise IOError('incorrect resumed response length')
 
 	def get_response(self, size=0):
 		try:
-			headers = self.headers
-			if size > 0:
-				size = int(size)
+			headers = {k: v for k, v in self.headers.items() if k.lower() not in ('range', 'if-range', 'accept-encoding')}
+			headers['Accept-Encoding'] = 'identity'
+			if size:
 				headers['Range'] = 'bytes=%d-' % size
+				if self.if_range: headers['If-Range'] = self.if_range
 			req = Request(self.url, headers=headers)
-			resp = urlopen(req, context=ctx, timeout=30)
-			return resp
-		except Exception as e:
+			return urlopen(req, context=ctx, timeout=30)
+		except Exception as exc:
 			logger('Fen Light Patched', 'Download HTTP open failed | action=%s | provider=%s | url=%s | error=%s' % (
-				self.action, self.provider, safe_url_for_log(self.url), str(e)))
+				self.action, self.provider, safe_url_for_log(self.url), type(exc).__name__))
 			return None
 
 	def finish_download(self, status):
@@ -452,7 +474,6 @@ class Downloader:
 			else: return
 		if not get_visibility('Window.IsActive(fullscreenvideo)'):
 			notification('[B]%s[/B] %s' % (status.upper(), self.final_name.replace('.', ' ').replace('_', ' ')), 2500, self.image)
-		self.remove_active_download()
 
 	def confirm_download(self):
 		return True if self.action in ('image', 'meta.pack') else confirm_dialog(heading=self.final_name, text='Complete file is [B]%dMB[/B][CR]Continue with download?' % self.mb)
@@ -468,6 +489,7 @@ def viewer(params):
 		for info in results:
 			try:
 				path = info[0]
+				if not info[1] and path.startswith('fenlight-') and path.endswith('.part'): continue
 				url = os.path.join(folder_path, path)
 				listitem = make_listitem()
 				listitem.setLabel(clean_file_name(normalize(path)))
