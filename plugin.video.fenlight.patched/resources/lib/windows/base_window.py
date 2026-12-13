@@ -104,6 +104,63 @@ def window_manager(obj):
 	except: close()
 	hide_busy_dialog()
 
+# Trailer start limits, after Red Light 3.3.3 (windows/base_window.py).
+WINDOW_PLAYER_START_TIMEOUT = 40 # seconds YouTube may take to resolve before we give up
+WINDOW_PLAYER_STABLE_SEC = 0.5 # video must keep playing this long before Extras closes
+WINDOW_PLAYER_PICTURE_SEC = 3.0 # ...and show a duration or fullscreen, or play this long
+
+def _cancel_trailer_play(player):
+	# Give up only after the in-flight play is stopped. The YouTube plugin keeps
+	# resolving after we stop waiting, so the trailer would otherwise start after
+	# "Trailer failed to play".
+	try: player.stop()
+	except: pass
+	try: execute_builtin('PlayerControl(Stop)')
+	except: pass
+	try: kodi_utils.make_playlist('video').clear()
+	except: pass
+
+def _trailer_picture_up(player):
+	try:
+		if not player.isPlayingVideo(): return False
+		return float(player.getTotalTime() or 0) > 0
+	except: return False
+
+def _cover_trailer_wait(stop_flag, abort_monitor):
+	# YouTube's resolve can close the spinner. Keep it up until the video is in
+	# front, so the wait does not look like a frozen Extras window.
+	while not stop_flag['stop']:
+		if abort_monitor.waitForAbort(0.1) or stop_flag['stop']: return
+		if get_visibility('Window.IsActive(fullscreenvideo)'): continue
+		if not get_visibility('Window.IsVisible(busydialognocancel)'): show_busy_dialog()
+
+class _TrailerPlayer(kodi_utils.xbmc_player):
+	# Kodi reports a failed open at once (and shows its own Playback failed
+	# dialog), so there is no need to wait out the timeout for that.
+	def __init__(self):
+		kodi_utils.xbmc_player.__init__(self)
+		self.failed = False
+	def onPlayBackError(self): self.failed = True
+	def onPlayBackEnded(self): self.failed = True
+	def onPlayBackStopped(self): self.failed = True
+
+def _wait_for_trailer(player, abort_monitor):
+	'''True once the trailer is really playing; False on timeout, early stop or Kodi exit.'''
+	waited, playing_for, started = 0.0, 0.0, False
+	while True:
+		if abort_monitor.waitForAbort(0.1): return False
+		if not started and getattr(player, 'failed', False): return False
+		if player.isPlayingVideo():
+			started = True
+			playing_for += 0.1
+			if playing_for >= WINDOW_PLAYER_STABLE_SEC and (_trailer_picture_up(player) or get_visibility('Window.IsActive(fullscreenvideo)') \
+														or playing_for >= WINDOW_PLAYER_PICTURE_SEC):
+				return True
+		elif started: return False
+		else:
+			waited += 0.1
+			if waited >= WINDOW_PLAYER_START_TIMEOUT: return False
+
 def window_player(obj):
 	def activate_fullscreen(player):
 		execute_builtin('ActivateWindow(fullscreenvideo)')
@@ -134,24 +191,44 @@ def window_player(obj):
 			else:
 				from indexers.people import person_data_dialog
 				person_data_dialog(params)
-		except: close()
+		except: obj.close()
 	try:
 		window_player_url = obj.window_player_url
 		if 'plugin.video.youtube' in window_player_url:
 			if not addon_installed('plugin.video.youtube') or not addon_enabled('plugin.video.youtube'): return
 		clear_property('fenlight.window_loaded')
 		current_params = obj.current_params
-		player = xbmc_player()
-		player.play(window_player_url)
-		sleep(2000)
-		while not player.isPlayingVideo(): sleep(100)
+		player, abort_monitor = _TrailerPlayer(), kodi_utils.xbmc_monitor()
+		stop_flag = {'stop': False}
+		show_busy_dialog()
+		cover = Thread(target=_cover_trailer_wait, args=(stop_flag, abort_monitor))
+		cover.start()
+		try:
+			# Something already playing (a theme, a previous trailer) reports its stop
+			# after play() returns; only count events from here on.
+			player.play(window_player_url)
+			player.failed = False
+			ready = _wait_for_trailer(player, abort_monitor)
+		except: ready = False
+		finally:
+			stop_flag['stop'] = True
+			cover.join(timeout=0.5)
+		if not ready:
+			# Extras stays open, so the user can pick another video or leave.
+			# When Kodi reported the failure it already showed Playback failed.
+			reported = player.failed
+			_cancel_trailer_play(player)
+			hide_busy_dialog()
+			if not reported and not abort_monitor.abortRequested(): notification(kodi_utils.localize('Trailer failed to play'))
+			return
+		hide_busy_dialog()
 		obj.close()
 		started_fullscreen = activate_fullscreen(player)
 		while player.isPlayingVideo():
+			if abort_monitor.waitForAbort(0.1): return
 			if started_fullscreen and not get_visibility('Window.IsActive(fullscreenvideo)'):
 				player.stop()
 				break
-			sleep(100)
 		show_busy_dialog()
 		sleep(1000)
 		Thread(target=monitor).start()

@@ -345,6 +345,7 @@ _DUTCH = {
 	'Next Episode': 'Volgende aflevering',
 	'No Episodes Available': 'Geen afleveringen beschikbaar',
 	'No Trailer Found': 'Geen trailer gevonden',
+	'Trailer failed to play': 'Trailer kon niet worden afgespeeld',
 	'No Director Information Available': 'Geen regisseur-informatie beschikbaar',
 	'Youtube Plugin needed for playback': 'YouTube-plugin nodig voor afspelen',
 	'Options...': 'Opties...',

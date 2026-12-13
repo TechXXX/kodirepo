@@ -1,3 +1,7 @@
+[COLOR dodgerblue][B]Version 2.0.171[/B][/COLOR]
+- Trailers no longer freeze the Extras window when they fail. If Kodi cannot play the trailer, Fen Light gives up at once (Kodi shows Playback failed); if YouTube is still loading after 40 seconds, it stops and shows "Trailer failed to play". Extras stays open, so you can pick another video or leave.
+- A trailer that gave up cannot start later on its own, a spinner shows while YouTube loads, and Extras closes only once the video is really playing (after Red Light 3.3.3).
+
 [COLOR dodgerblue][B]Version 2.0.170[/B][/COLOR]
 - New: Settings > Features > Context Menu > Customise Context Menu. Move the items of the movie, TV show, season and episode context menus up, down, to the top or bottom or to a set position, and rename them. Restore Context Menu to Default brings back the original order and names.
 - One order applies to every menu: each menu shows only its own items, in your order. Renaming alone does not change the order. Lists and widgets that are already open show the new layout after they reload.
