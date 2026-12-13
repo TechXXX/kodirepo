@@ -1,3 +1,8 @@
+[COLOR dodgerblue][B]Version 2.0.172[/B][/COLOR]
+- Check for Corrupt Databases now reports busy or damaged files without deleting them. Fen Light checks for damage before loading settings and verifies a backup before restoring it.
+- Settings, favourites and watch history now use SQLite recovery journals to protect against interrupted writes.
+- Stopping playback or cancelling source selection now affects only the selected movie or episode. Clearing episode 1 no longer clears bookmarks for episodes 10 and 11.
+
 [COLOR dodgerblue][B]Version 2.0.171[/B][/COLOR]
 - Trailers no longer freeze the Extras window when they fail. If Kodi cannot play the trailer, Fen Light gives up at once (Kodi shows Playback failed); if YouTube is still loading after 40 seconds, it stops and shows "Trailer failed to play". Extras stays open, so you can pick another video or leave.
 - A trailer that gave up cannot start later on its own, a spinner shows while YouTube loads, and Extras closes only once the video is really playing (after Red Light 3.3.3).

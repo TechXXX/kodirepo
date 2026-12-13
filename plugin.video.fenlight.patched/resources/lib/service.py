@@ -443,15 +443,13 @@ class DatabaseGuard:
 		logger('Fen Light Patched', 'DatabaseGuard Service Starting')
 		monitor = xbmc.Monitor()
 		if monitor.waitForAbort(self.first_delay): return
-		first = True
 		while not monitor.abortRequested():
-			try: self.run_pass(monitor, first)
+			try: self.run_pass(monitor)
 			except Exception as e: logger('Fen Light Patched', 'DatabaseGuard pass failed: %s' % str(e))
-			first = False
 			if monitor.waitForAbort(self.repeat_delay): break
 		return logger('Fen Light Patched', 'DatabaseGuard Service Finished')
 
-	def run_pass(self, monitor, first):
+	def run_pass(self, monitor, repair=False):
 		import os, xbmcvfs
 		from time import time
 		from caches import base_cache, database_guard
@@ -459,8 +457,13 @@ class DatabaseGuard:
 		backups_dir = os.path.join(xbmcvfs.translatePath(base_cache.userdata_path), 'database_backups')
 		def notify(message): xbmcgui.Dialog().notification('Fen Light Patched', message, xbmcgui.NOTIFICATION_WARNING, 6000)
 		repaired = database_guard.run_pass(base_cache.database_locations, backups_dir, monitor.waitForAbort,
-										lambda message: logger('Fen Light Patched', message), notify, base_cache.make_database, repair=first)
+										lambda message: logger('Fen Light Patched', message), notify, base_cache.make_database, repair=repair,
+										required_tables=base_cache.integrity_check)
+		if repaired is None:
+			logger('Fen Light Patched', 'Database startup stopped to protect damaged files')
+			return False
 		logger('Fen Light Patched', 'DatabaseGuard pass finished in %.1fs%s' % (time() - started, ', repaired %s' % ', '.join(repaired) if repaired else ''))
+		return True
 
 class AutoStart:
 	def run(self):
@@ -478,8 +481,16 @@ class FenLightMonitor(xbmc.Monitor):
 
 	def startServices(self):
 		SetAddonConstants().run()
-		DatabaseMaintenance().run()
-		SyncSettings().run()
+		guard = DatabaseGuard()
+		try:
+			if not guard.run_pass(self, repair=True): return
+			if self.abortRequested(): return
+			DatabaseMaintenance().run()
+			SyncSettings().run()
+		except Exception as exc:
+			logger('Fen Light Patched', 'Database startup failed: %s' % exc)
+			xbmcgui.Dialog().notification('Fen Light Patched', 'Database startup failed. Check the Kodi log.', xbmcgui.NOTIFICATION_WARNING, 6000)
+			return
 		OnUpdateChanges().run()
 		Thread(target=TorBoxCleanup().run).start()
 		Thread(target=CustomFonts().run).start()
@@ -487,7 +498,7 @@ class FenLightMonitor(xbmc.Monitor):
 		Thread(target=WidgetRefresher().run).start()
 		Thread(target=Prefetcher().run).start()
 		Thread(target=WidgetRecovery().run).start()
-		Thread(target=DatabaseGuard().run).start()
+		Thread(target=guard.run).start()
 		AutoStart().run()
 
 	def onNotification(self, sender, method, data):

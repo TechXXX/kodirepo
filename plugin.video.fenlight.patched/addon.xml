@@ -1,4 +1,4 @@
-<addon id="plugin.video.fenlight.patched" name="Fen Light Patched" provider-name="DutchTech" version="2.0.171">
+<addon id="plugin.video.fenlight.patched" name="Fen Light Patched" provider-name="DutchTech" version="2.0.172">
     <requires>
         <import addon="xbmc.python" version="3.0.0"/>
         <import addon="script.module.requests" version="2.19.1"/>
@@ -22,7 +22,12 @@
             <icon>resources/media/baslite_icon_blue.png</icon>
             <fanart>resources/media/fenlight_fanart2.jpg</fanart>
         </assets>
-        <news>[v2.0.171]:
+        <news>[v2.0.172]:
+  * Check for Corrupt Databases now reports busy or damaged files without deleting them. Fen Light checks for damage before loading settings and verifies a backup before restoring it.
+  * Settings, favourites and watch history now use SQLite recovery journals to protect against interrupted writes.
+  * Stopping playback or cancelling source selection now affects only the selected movie or episode. Clearing episode 1 no longer clears bookmarks for episodes 10 and 11.
+
+[v2.0.171]:
   * Trailers no longer freeze the Extras window when they fail. A trailer Kodi cannot play gives up at once; one YouTube is still loading after 40 seconds stops with "Trailer failed to play". Extras stays open either way.
 
 [v2.0.170]:

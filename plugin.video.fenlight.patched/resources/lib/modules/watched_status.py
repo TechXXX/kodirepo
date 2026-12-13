@@ -250,9 +250,13 @@ def clear_local_bookmarks():
 def _local_playback_filename(media_type, media_id, season='', episode=''):
 	media_type, media_id = str(media_type), str(media_id)
 	season, episode = str(season), str(episode)
-	if media_type == 'movie': return 'plugin://plugin.video.fenlight.patched/?mode=playback.media&media_type=movie&tmdb_id=%s%%' % media_id
-	if media_type == 'episode': return 'plugin://plugin.video.fenlight.patched/?mode=playback.media&media_type=episode&tmdb_id=%s&season=%s&episode=%s%%' % (media_id, season, episode)
+	if media_type == 'movie': return 'plugin://plugin.video.fenlight.patched/?mode=playback.media&media_type=movie&tmdb_id=%s' % media_id
+	if media_type == 'episode': return 'plugin://plugin.video.fenlight.patched/?mode=playback.media&media_type=episode&tmdb_id=%s&season=%s&episode=%s' % (media_id, season, episode)
 	return ''
+
+# Match the entire last parameter, including URLs with additional options after it.
+# A prefix alone would also match episode 10 when clearing episode 1.
+_PLAYBACK_MATCH = "(strFilename = ?1 OR instr(strFilename, ?1 || '&') = 1)"
 
 def local_playback_state(media_type, media_id, season='', episode=''):
 	dbcon = None
@@ -263,8 +267,8 @@ def local_playback_state(media_type, media_id, season='', episode=''):
 		dbcon, _ = connect_video_database()
 		bookmark_columns = [i[1] for i in dbcon.execute('PRAGMA table_info(bookmark)').fetchall()]
 		stream_columns = [i[1] for i in dbcon.execute('PRAGMA table_info(streamdetails)').fetchall()]
-		state.update({'filename': filename, 'bookmark_columns': bookmark_columns, 'stream_columns': stream_columns})
-		files = dbcon.execute('SELECT idFile, strFilename, playCount, lastPlayed, dateAdded FROM files WHERE strFilename LIKE ?', (filename,)).fetchall()
+		dbcon.execute('BEGIN')
+		files = dbcon.execute('SELECT idFile, strFilename, playCount, lastPlayed, dateAdded FROM files WHERE ' + _PLAYBACK_MATCH, (filename,)).fetchall()
 		for id_file, str_filename, play_count, last_played, date_added in files:
 			bookmarks = dbcon.execute('SELECT * FROM bookmark WHERE idFile = ?', (id_file,)).fetchall()
 			streams = dbcon.execute('SELECT * FROM streamdetails WHERE idFile = ?', (id_file,)).fetchall()
@@ -272,7 +276,10 @@ def local_playback_state(media_type, media_id, season='', episode=''):
 				'playCount': play_count, 'lastPlayed': last_played, 'dateAdded': date_added,
 				'bookmarks': [tuple(i) for i in bookmarks], 'streams': [tuple(i) for i in streams]
 			}
-	except: pass
+		# Only a complete snapshot may be used to replace Kodi's records.
+		state.update({'filename': filename, 'bookmark_columns': bookmark_columns, 'stream_columns': stream_columns})
+	except database.Error as e:
+		logger('Fen Light Patched', 'Could not read playback state: %s' % e)
 	finally:
 		try: dbcon.close()
 		except: pass
@@ -284,7 +291,8 @@ def restore_local_playback_state(state):
 		filename = state.get('filename')
 		if not filename: return False
 		dbcon, _ = connect_video_database()
-		files = dbcon.execute('SELECT idFile, strFilename FROM files WHERE strFilename LIKE ?', (filename,)).fetchall()
+		dbcon.execute('BEGIN IMMEDIATE')
+		files = dbcon.execute('SELECT idFile, strFilename FROM files WHERE ' + _PLAYBACK_MATCH, (filename,)).fetchall()
 		bookmark_columns = state.get('bookmark_columns') or [i[1] for i in dbcon.execute('PRAGMA table_info(bookmark)').fetchall()]
 		stream_columns = state.get('stream_columns') or [i[1] for i in dbcon.execute('PRAGMA table_info(streamdetails)').fetchall()]
 		bookmark_insert_columns = [i for i in bookmark_columns if i != 'idBookmark']
@@ -310,10 +318,11 @@ def restore_local_playback_state(state):
 				values[stream_columns.index('idFile')] = id_file
 				dbcon.execute('INSERT INTO streamdetails (%s) VALUES (%s)' % (
 					','.join(stream_columns), ','.join('?' for _ in values)), values)
-		try: dbcon.commit()
-		except: pass
+		dbcon.commit()
 		return True
-	except: return False
+	except Exception as e:
+		logger('Fen Light Patched', 'Could not restore playback state: %s' % e)
+		return False
 	finally:
 		try: dbcon.close()
 		except: pass
@@ -324,22 +333,13 @@ def clear_local_bookmark(media_type, media_id, season='', episode=''):
 		filename = _local_playback_filename(media_type, media_id, season, episode)
 		if not filename: return
 		dbcon, _ = connect_video_database()
-		file_ids = dbcon.execute('SELECT idFile FROM files WHERE strFilename LIKE ?', (filename,)).fetchall()
-		if not file_ids: return False
-		id_values = [i[0] for i in file_ids]
-		placeholders = ','.join('?' for _ in id_values)
-		before = dbcon.execute('SELECT COUNT(*) FROM bookmark WHERE idFile IN (%s)' % placeholders, id_values).fetchone()[0]
-		dbcon.executemany('DELETE FROM bookmark WHERE idFile=?', file_ids)
-		try: dbcon.commit()
-		except: pass
-		after = dbcon.execute('SELECT COUNT(*) FROM bookmark WHERE idFile IN (%s)' % placeholders, id_values).fetchone()[0]
-		cleared = after < before
-		return cleared
-	except Exception:
+		result = dbcon.execute('DELETE FROM bookmark WHERE idFile IN (SELECT idFile FROM files WHERE ' + _PLAYBACK_MATCH + ')', (filename,))
+		return result.rowcount > 0
+	except database.Error as e:
+		logger('Fen Light Patched', 'Could not clear local bookmark: %s' % e)
 		return False
 	finally:
-		try: dbcon.close()
-		except: pass
+		if dbcon is not None: dbcon.close()
 
 def connect_video_database():
 	video_database_path = get_video_database_path()

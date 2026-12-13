@@ -41,9 +41,9 @@ class SettingsCache:
 
 	def get_all(self):
 		dbcon = connect_database('settings_db')
-		try: all_settings = dict(dbcon.execute(GET_ALL).fetchall())
-		except: all_settings = {}
-		return all_settings
+		# A failed read must never trigger a reset to defaults during sync.
+		try: return dict(dbcon.execute(GET_ALL).fetchall())
+		finally: dbcon.close()
 
 	def set(self, setting_id, setting_value=None):
 		dbcon = connect_database('settings_db')
@@ -60,14 +60,16 @@ class SettingsCache:
 
 	def set_many(self, settings_list):
 		dbcon = connect_database('settings_db')
-		dbcon.executemany(BASE_SET, settings_list)
+		with dbcon:
+			dbcon.execute('BEGIN')
+			dbcon.executemany(BASE_SET, settings_list)
 		for item in settings_list: self.set_memory_cache(item[0], item[3] or item[2])
 
 	def set_memory_cache(self, setting_id, setting_value):
 		set_property('fenlight.%s' % setting_id, setting_value)
 
 	def delete_memory_cache(self, setting_id):
-		clear_property('fenlight.%s' % setting_id)
+		kodi_utils.clear_property('fenlight.%s' % setting_id)
 
 	def setting_info(self, setting_id):
 		return [i for i in default_settings if i['setting_id'] == setting_id][0]

@@ -1,5 +1,8 @@
 # -*- coding: utf-8 -*-
 import time
+from contextlib import closing
+from os.path import basename
+from caches import database_guard
 import sqlite3 as database
 from modules import kodi_utils
 # logger = kodi_utils.logger
@@ -33,9 +36,9 @@ database_locations = {
 integrity_check = {
 'settings_db': ('settings',),
 'navigator_db': ('navigator',),
-'watched_db': ('watched_status', 'progress'),
+'watched_db': ('watched', 'watched_status', 'progress'),
 'favorites_db': ('favourites',),
-'trakt_db': ('trakt_data', 'watched_status', 'progress'),
+'trakt_db': ('trakt_data', 'watched', 'watched_status', 'progress'),
 'maincache_db': ('maincache',),
 'metacache_db': ('metadata', 'season_metadata', 'function_cache'),
 'lists_db': ('lists',),
@@ -91,35 +94,28 @@ BASE_SET = 'INSERT OR REPLACE INTO %s(id, data, expires) VALUES (?, ?, ?)'
 BASE_DELETE = 'DELETE FROM %s WHERE id = ?'
 
 def make_database(database_name):
-	dbcon = database.connect(database_locations[database_name])
-	for command in table_creators[database_name]: dbcon.execute(command)
-	dbcon.close()
+	with closing(database.connect(database_locations[database_name])) as dbcon:
+		for command in table_creators[database_name]: dbcon.execute(command)
 
 def make_databases():
 	if not path_exists(databases_path): make_directory(databases_path)
-	for database_name, database_location in database_locations.items():
-		dbcon = database.connect(database_location)
-		for command in table_creators[database_name]: dbcon.execute(command)
+	for database_name in database_locations: make_database(database_name)
 
 def connect_database(database_name):
 	dbcon = database.connect(database_locations[database_name], timeout=database_timeout, isolation_level=None, check_same_thread=False)
-	dbcon.execute('PRAGMA synchronous = OFF')
-	dbcon.execute('PRAGMA journal_mode = OFF')
+	if database_name in database_guard.CACHE_DBS:
+		dbcon.execute('PRAGMA synchronous = OFF')
+		dbcon.execute('PRAGMA journal_mode = OFF')
+	else:
+		# Keep SQLite's on-disk rollback journal for settings, history, favourites and other user data.
+		dbcon.execute('PRAGMA synchronous = FULL')
 	return dbcon
 
 def replace_rows(database_name, delete_command, delete_args, insert_command, insert_list):
-	# delete + re-insert as one transaction, so an interrupted sync leaves the old rows in place
-	dbcon = connect_database(database_name)
-	dbcon.execute('PRAGMA journal_mode = MEMORY')  # ROLLBACK needs a journal; connect_database turns it off
-	dbcon.execute('BEGIN')
-	try:
+	with closing(connect_database(database_name)) as dbcon, dbcon:
+		dbcon.execute('BEGIN')
 		dbcon.execute(delete_command, delete_args)
 		dbcon.executemany(insert_command, insert_list)
-		dbcon.execute('COMMIT')
-	except:
-		try: dbcon.execute('ROLLBACK')
-		except: pass
-		raise
 
 def get_timestamp(offset=0):
 	# Offset is in HOURS multiply by 3600 to get seconds
@@ -135,23 +131,17 @@ def remove_old_databases():
 	except: pass
 
 def check_databases_integrity():
-	def _process(database_name, tables):
-		database_location = database_locations[database_name]
-		try:
-			dbcon = database.connect(database_location)
-			for db_table in tables: dbcon.execute(command_base % db_table)
-		except:
-			database_errors.append(database_name)
-			if path_exists(database_location):
-				try: dbcon.close()
-				except: pass
-				delete_file(database_location)
-	command_base = 'SELECT * FROM %s LIMIT 1'
-	database_errors = []
-	for database_name, tables in integrity_check.items(): _process(database_name, tables)
-	make_databases()
-	if database_errors: ok_dialog(text='[B]Following Databases Rebuilt:[/B][CR][CR]%s' % ', '.join(database_errors))
-	else: notification('No Corrupt or Missing Databases', time=3000)
+	# Other add-on processes can be writing. Only the startup guard performs repairs.
+	labels = {'missing': 'Missing database', 'incomplete': 'Missing tables',
+			'unknown': 'Busy or unreadable', 'corrupt': 'Possible damage'}
+	issues = []
+	for name, path in database_locations.items():
+		status = database_guard.check(path, integrity_check[name])
+		if status != 'ok':
+			issues.append('%s - %s' % (basename(path), kodi_utils.localize(labels[status])))
+	if not issues: return notification('No Corrupt or Missing Databases', time=3000)
+	issues.append(kodi_utils.localize('No files changed. Restart Kodi to run recovery.'))
+	kodi_utils.kodi_dialog().ok('Fen Light Patched', '[CR]'.join(issues))
 
 def get_size(file):
 		with open_file(file) as f: s = f.size()
