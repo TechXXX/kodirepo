@@ -247,7 +247,7 @@ v0.1.0
 INFO: For latest changes see Changelog within Tools of add-on.</news>
         </extension>
     </addon>
-    <addon id="plugin.video.fenlight.patched" name="Fen Light Patched" provider-name="DutchTech" version="2.0.173">
+    <addon id="plugin.video.fenlight.patched" name="Fen Light Patched" provider-name="DutchTech" version="2.0.174">
         <requires>
             <import addon="xbmc.python" version="3.0.0" />
             <import addon="script.module.requests" version="2.19.1" />
@@ -271,7 +271,13 @@ INFO: For latest changes see Changelog within Tools of add-on.</news>
                 <icon>resources/media/baslite_icon_blue.png</icon>
                 <fanart>resources/media/fenlight_fanart2.jpg</fanart>
             </assets>
-            <news>[v2.0.173]:
+            <news>[v2.0.174]:
+  * Playback Options and episode group selection now open even when poster artwork is missing.
+  * Fixed missing studio and network details and improved handling of incomplete metadata and non-English titles. Fen Light now logs specific metadata and episode group errors.
+  * Download File now uses the suggested title automatically and shows a brief notification. You can still select individual files from a pack.
+  * Added Download Manager below Check for Kodi Updates in movie and TV show context menus and below Playback Options in episode context menus.
+
+[v2.0.173]:
   * Downloads now use a temporary file until the saved size matches the expected size. Cancelling a download or losing the connection leaves any existing file intact.
   * When a download resumes, Fen Light checks that the server returned the requested bytes. If the server sends the whole file again, the download stops to prevent duplicate data.
   * Cancelling a queued file in a pack now removes it from the download queue.

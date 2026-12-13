@@ -15,7 +15,7 @@ from modules.source_utils import clean_title
 from modules.utils import clean_file_name, safe_string, remove_accents, normalize
 logger = kodi_utils.logger
 
-video_extensions, image_extensions, get_icon, kodi_dialog = kodi_utils.video_extensions, kodi_utils.image_extensions, kodi_utils.get_icon, kodi_utils.kodi_dialog
+video_extensions, image_extensions, get_icon = kodi_utils.video_extensions, kodi_utils.image_extensions, kodi_utils.get_icon
 add_items, set_sort_method, set_content, end_directory = kodi_utils.add_items, kodi_utils.set_sort_method, kodi_utils.set_content, kodi_utils.end_directory
 show_busy_dialog, hide_busy_dialog, make_directory, open_file = kodi_utils.show_busy_dialog, kodi_utils.hide_busy_dialog, kodi_utils.make_directory, kodi_utils.open_file
 notification = kodi_utils.notification
@@ -61,9 +61,6 @@ def runner(params):
 		show_package = json.loads(params['source']).get('package') == 'show'
 		meta  = json.loads(chosen_list[0].get('meta'))
 		image = meta.get('poster') or poster_empty
-		default_name = '%s (%s)' % (clean_file_name(get_title(meta)), get_year(meta))
-		default_foldername = kodi_dialog().input('Title', defaultt=default_name)
-		if not default_foldername: return notification('Cancelled')
 		multi_downloads = []
 		multi_downloads_append = multi_downloads.append
 		for item in chosen_list:
@@ -72,7 +69,6 @@ def runner(params):
 				if season:
 					meta['season'] = season
 					item['meta'] = json.dumps(meta)
-					item['default_foldername'] = default_foldername
 			# The queued and active entries must use the same key for cancellation.
 			name = safe_string(remove_accents(file_stem(item['pack_files']['filename'])))
 			multi_downloads_append((Thread(target=Downloader(item).run), name))
@@ -153,13 +149,14 @@ class Downloader:
 
 	def _run(self):
 		self.download_prep()
-		if not self.action == 'meta.pack': show_busy_dialog()
+		if not self.source_download: show_busy_dialog()
 		self.get_url_and_headers()
 		if self.url in (None, 'None', ''): return self.return_notification(_notification='No URL found for Download. Pick another Source')
 		self.get_filename()
 		self.get_extension()
 		if not self.download_check():
 			if self.media_type == 'thumb_url': return
+			if self.source_download: return notification('Download failed', 2500)
 			return self.return_notification(_ok_dialog='Failed')
 		if not self.confirm_download(): return self.return_notification(_notification='Cancelled')
 		self.get_download_folder()
@@ -184,6 +181,7 @@ class Downloader:
 			self.image = self.params_get('image')
 		self.provider = self.params_get('provider')
 		self.action = self.params_get('action')
+		self.source_download = self.action in ('meta.single', 'meta.pack')
 		self.source = self.params_get('source')
 		self.source_provider = ''
 		self.final_name = None
@@ -293,11 +291,9 @@ class Downloader:
 	def get_destination_folder(self):
 		if self.action == 'image':
 			self.final_destination = self.down_folder
-		elif self.action in ('meta.single', 'meta.pack'):
-			default_name = '%s (%s)' % (self.title, self.year)
-			if self.action == 'meta.single': folder_rootname = kodi_dialog().input('Title', defaultt=default_name)
-			else: folder_rootname = self.params_get('default_foldername', default_name)
-			if not folder_rootname: return False
+		elif self.source_download:
+			self.download_title = '%s (%s)' % (self.title, self.year)
+			folder_rootname = self.download_title
 			folder_rootname = folder_rootname.translate({ord(c): None for c in r':*?"<>|'}).strip(' .')  # '?' etc. are refused as folder names on Windows/Android shares
 			if not folder_rootname: return False
 			if self.media_type == 'episode':
@@ -368,7 +364,7 @@ class Downloader:
 		self.size = 1024 * 1024
 		self.mb = self.content / (1024 * 1024)
 		if self.content < self.size: self.size = self.content
-		hide_busy_dialog()
+		if not self.source_download: hide_busy_dialog()
 		return True
 
 	def start_download(self):
@@ -378,6 +374,8 @@ class Downloader:
 		self.monitor = kodi_utils.xbmc_monitor()
 		try:
 			with closing(open_file(temp, 'w')) as f:
+				if self.action == 'meta.single':
+					notification(kodi_utils.localize('Downloading %s') % self.download_title, 2500, self.image)
 				complete = self.download_loop(f)
 			if complete:
 				with closing(open_file(temp)) as f:
@@ -476,10 +474,11 @@ class Downloader:
 			notification('[B]%s[/B] %s' % (status.upper(), self.final_name.replace('.', ' ').replace('_', ' ')), 2500, self.image)
 
 	def confirm_download(self):
-		return True if self.action in ('image', 'meta.pack') else confirm_dialog(heading=self.final_name, text='Complete file is [B]%dMB[/B][CR]Continue with download?' % self.mb)
+		if self.source_download or self.action == 'image': return True
+		return confirm_dialog(heading=self.final_name, text='Complete file is [B]%dMB[/B][CR]Continue with download?' % self.mb)
 
 	def return_notification(self, _notification=None, _ok_dialog=None):
-		hide_busy_dialog()
+		if not self.source_download: hide_busy_dialog()
 		if _notification: notification(_notification, 2500)
 		elif _ok_dialog: ok_dialog(text=_ok_dialog)
 		else: return

@@ -2,7 +2,7 @@
 from apis import tmdb_api
 from caches.meta_cache import meta_cache
 from modules.utils import jsondate_to_datetime, subtract_dates
-# from modules.kodi_utils import logger
+from modules.kodi_utils import logger
 
 movie_details, tvshow_details, season_episodes_details = tmdb_api.movie_details, tmdb_api.tvshow_details, tmdb_api.season_episodes_details
 movie_set_details, movie_external_id, tvshow_external_id = tmdb_api.movie_set_details, tmdb_api.movie_external_id, tmdb_api.tvshow_external_id
@@ -65,6 +65,22 @@ def digital_release_info(release_dates, current_date):
 	if incomplete or not release_dates_found: return unknown
 	return ('unreleased', 'Nog niet uit', '')
 
+def _studio(entries):
+	# Prefer a named entry with artwork, otherwise keep the first usable name.
+	fallback = None
+	for entry in entries or ():
+		if not isinstance(entry, dict): continue
+		name = entry.get('name')
+		if not isinstance(name, str) or not name.strip(): continue
+		if entry.get('logo_path') not in empty_value_check: return (name,)
+		if not fallback: fallback = name
+	return (fallback,) if fallback else []
+
+def _metadata_error(operation, media_id, exc):
+	# Request exceptions can contain signed URLs. Only log the failure type and a numeric ID.
+	identifier = str(media_id) if str(media_id).isdigit() else 'unknown'
+	logger('Fen Light Patched', 'Metadata failed | operation=%s | id=%s | error=%s' % (operation, identifier, type(exc).__name__))
+
 def movie_meta(id_type, media_id, api_key, mpaa_region, current_date, current_time=None, include_release_dates=False):
 	if id_type == 'trakt_dict':
 		if media_id.get('tmdb', None): id_type, media_id = 'tmdb_id', media_id['tmdb']
@@ -87,7 +103,7 @@ def movie_meta(id_type, media_id, api_key, mpaa_region, current_date, current_ti
 			metacache_set('movie', id_type, meta, EXPIRES_1_DAYS, current_time)
 			return meta
 		data_get = data.get
-		cast, writer, director, all_trailers, country, country_codes, studio = [], [], [], [], [], [], []
+		cast, writer, director, all_trailers, country, country_codes = [], [], [], [], [], []
 		mpaa, trailer, spoken_language, mpaa_descriptors = '', '', '', []
 		tmdb_id, imdb_id = data_get('id', ''), data_get('imdb_id', '')
 		rating, votes = data_get('vote_average', ''), data_get('vote_count', '')
@@ -118,14 +134,9 @@ def movie_meta(id_type, media_id, api_key, mpaa_region, current_date, current_ti
 		try: duration = int(data_get('runtime', '90') * 60)
 		except: duration = 0
 		try: genre = [i['name'] for i in data_get('genres')]
-		except: genre == []
+		except: genre = []
 		rootname = '%s (%s)' % (title, year)
-		companies = data_get('production_companies')
-		if companies:
-			if len(companies) == 1: studio = ([i['name'] for i in companies][0],)
-			else:
-				try: studio = (next(i['name'] for i in companies if i['logo_path'] not in empty_value_check) or next(i['name'] for i in companies),)
-				except: pass
+		studio = _studio(data_get('production_companies'))
 		production_countries = data_get('production_countries', None)
 		if production_countries:
 			country = [i['name'] for i in production_countries]
@@ -169,7 +180,6 @@ def movie_meta(id_type, media_id, api_key, mpaa_region, current_date, current_ti
 					next((youtube_url % i['key'] for i in all_trailers if i['type'] == 'Trailer'), None) or \
 					next((youtube_url % i['key'] for i in all_trailers if 'trailer' in i['name'].lower()), None) or \
 					next((youtube_url % i['key'] for i in all_trailers), None) or ''
-				else: trailler = ''
 			except: pass
 		keywords = data_get('keywords', None)
 		status, homepage = data_get('status', 'N/A'), data_get('homepage', 'N/A')
@@ -188,7 +198,7 @@ def movie_meta(id_type, media_id, api_key, mpaa_region, current_date, current_ti
 				'clearlogo': clearlogo, 'landscape': landscape, 'spoken_language': spoken_language, 'keywords': keywords,
 				'release_dates': data_get('release_dates'), 'mpaa_descriptors': mpaa_descriptors}
 		metacache_set('movie', id_type, meta, movie_expiry(current_date, meta), current_time)
-	except: pass
+	except Exception as exc: _metadata_error('movie', media_id, exc)
 	return meta
 
 def tvshow_meta(id_type, media_id, api_key, mpaa_region, current_date, current_time=None):
@@ -216,9 +226,9 @@ def tvshow_meta(id_type, media_id, api_key, mpaa_region, current_date, current_t
 			if data: metacache_set('tvshow', id_type, meta, EXPIRES_1_DAYS, current_time)
 			return meta
 		data_get = data.get
-		cast, writer, director, studio, all_trailers, country, country_codes = [], [], [], [], [], [], []
+		cast, writer, director, all_trailers, country, country_codes = [], [], [], [], [], []
 		mpaa, trailer, spoken_language, mpaa_descriptors = '', '', '', []
-		external_ids = data_get('external_ids')
+		external_ids = data_get('external_ids') or {}
 		tmdb_id, imdb_id, tvdb_id = data_get('id', ''), external_ids.get('imdb_id', ''), external_ids.get('tvdb_id', 'None')
 		rating, votes = data_get('vote_average', ''), data_get('vote_count', '')
 		plot, tagline, premiered = data_get('overview', ''), data_get('tagline', ''), data_get('first_air_date', '')
@@ -251,12 +261,7 @@ def tvshow_meta(id_type, media_id, api_key, mpaa_region, current_date, current_t
 		try: genre = [i['name'] for i in data_get('genres')]
 		except: genre = []
 		rootname = '%s (%s)' % (title, year)
-		networks = data_get('networks', None)
-		if networks:
-			if len(networks) == 1: studio = ([i['name'] for i in networks][0],)
-			else:
-				try: studio = (next(i['name'] for i in networks if i['logo_path'] not in empty_value_check) or next(i['name'] for i in network),)
-				except: pass
+		studio = _studio(data_get('networks'))
 		production_countries = data_get('production_countries', None)
 		if production_countries:
 			country = [i['name'] for i in production_countries]
@@ -298,7 +303,6 @@ def tvshow_meta(id_type, media_id, api_key, mpaa_region, current_date, current_t
 					next((youtube_url % i['key'] for i in all_trailers if i['type'] == 'Trailer'), None) or \
 					next((youtube_url % i['key'] for i in all_trailers if 'trailer' in i['name'].lower()), None) or \
 					next((youtube_url % i['key'] for i in all_trailers), None) or ''
-				else: trailler = ''
 			except: pass
 		keywords = data_get('keywords', None)
 		status, _type, homepage = data_get('status', 'N/A'), data_get('type', 'N/A'), data_get('homepage', 'N/A')
@@ -320,7 +324,7 @@ def tvshow_meta(id_type, media_id, api_key, mpaa_region, current_date, current_t
 				'total_aired_eps': total_aired_eps, 'mediatype': 'tvshow', 'total_seasons': total_seasons, 'tvshowtitle': title, 'status': status, 'clearlogo': clearlogo,
 				'landscape': landscape, 'spoken_language': spoken_language, 'keywords': keywords, 'mpaa_descriptors': mpaa_descriptors}
 		metacache_set('tvshow', id_type, meta, tvshow_expiry(current_date, meta), current_time)
-	except: pass
+	except Exception as exc: _metadata_error('tvshow', media_id, exc)
 	return meta
 
 def movieset_meta(media_id, api_key, current_time=None):
@@ -423,19 +427,34 @@ def all_episodes_meta(meta, include_specials=False):
 	return data
 
 def episode_groups(media_id):
-	try: groups = episode_groups_data(media_id)['results']
-	except: groups = None
-	return groups or None
+	try:
+		groups = episode_groups_data(media_id)['results']
+		return [item for item in groups if isinstance(item, dict) and item.get('id') and item.get('name')
+				and isinstance(item.get('group_count'), int) and isinstance(item.get('episode_count'), int)] or None
+	except Exception as exc:
+		_metadata_error('episode groups', media_id, exc)
+		return None
 
 def group_details(group_id):
-	return episode_group_details(group_id)
+	try:
+		details = episode_group_details(group_id)
+		if not isinstance(details, dict) or not isinstance(details.get('groups'), list):
+			raise ValueError('Missing episode groups')
+		return details
+	except Exception as exc:
+		_metadata_error('episode group details', group_id, exc)
+		return None
 
 def group_episode_data(details, episode_id=None, season_number=None, episode_number=None):
 	def _comparer(episode_item):
 		if episode_id: return episode_item['id'] == int(episode_id)
 		else: return episode_item['season_number'] == int(season_number) and episode_item['episode_number'] == int(episode_number)
-	episode_data = next(({'season': item['order'], 'episode': i['order'] + 1} for item in details['groups'] for i in item['episodes'] if _comparer(i)), None)
-	return episode_data
+	if not details: return None
+	try:
+		return next(({'season': item['order'], 'episode': i['order'] + 1} for item in details['groups'] for i in item['episodes'] if _comparer(i)), None)
+	except (KeyError, TypeError, ValueError) as exc:
+		_metadata_error('group episode lookup', episode_id, exc)
+		return None
 
 def is_anime_check(tmdb_id):
 	from modules.utils import get_datetime

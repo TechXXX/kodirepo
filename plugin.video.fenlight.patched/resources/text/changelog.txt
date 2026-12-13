@@ -1,3 +1,9 @@
+[COLOR dodgerblue][B]Version 2.0.174[/B][/COLOR]
+- Playback Options and episode group selection now open even when poster artwork is missing.
+- Fixed missing studio and network details and improved handling of incomplete metadata and non-English titles. Fen Light now logs specific metadata and episode group errors.
+- Download File now uses the suggested title automatically and shows a brief notification. You can still select individual files from a pack.
+- Added Download Manager below Check for Kodi Updates in movie and TV show context menus and below Playback Options in episode context menus.
+
 [COLOR dodgerblue][B]Version 2.0.173[/B][/COLOR]
 - Downloads now use a temporary file until the saved size matches the expected size. Cancelling a download or losing the connection leaves any existing file intact.
 - When a download resumes, Fen Light checks that the server returned the requested bytes. If the server sends the whole file again, the download stops to prevent duplicate data.

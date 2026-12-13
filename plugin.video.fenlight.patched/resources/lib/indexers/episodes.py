@@ -72,6 +72,7 @@ def build_episode_list(params):
 				cm_append(('[B]Options[/B]', run_plugin % options_params))
 				cm_append(('[B]Playback Options[/B]', run_plugin % \
 							build_url({'mode': 'playback_choice', 'media_type': 'episode', 'meta': tmdb_id, 'season': season, 'episode': episode, 'episode_id': episode_id})))
+				cm_append(('[B]Download Manager[/B]', run_plugin % build_url({'mode': 'downloader.manager'})))
 				if not unaired and not season_special:
 					if playcount:
 						cm_append(('[B]Mark Unwatched %s[/B]' % watched_title, run_plugin % build_url({'mode': 'watched_status.mark_episode', 'action': 'mark_as_unwatched',
@@ -235,6 +236,7 @@ def build_single_episode(list_type, params={}):
 			cm_append(('[B]Options[/B]', run_plugin % options_params))
 			cm_append(('[B]Playback Options[/B]', run_plugin % \
 						build_url({'mode': 'playback_choice', 'media_type': 'episode', 'meta': tmdb_id, 'season': season, 'episode': episode, 'episode_id': episode_id})))
+			cm_append(('[B]Download Manager[/B]', run_plugin % build_url({'mode': 'downloader.manager'})))
 			if not unaired:
 				if playcount:
 					cm_append(('[B]Mark Unwatched %s[/B]' % watched_title, run_plugin % build_url({'mode': 'watched_status.mark_episode', 'action': 'mark_as_unwatched',

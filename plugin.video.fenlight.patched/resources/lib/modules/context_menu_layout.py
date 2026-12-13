@@ -19,6 +19,7 @@ CATALOG = (
 	('Options', 'Movies, TV Shows, Seasons, Episodes'),
 	('Playback Options', 'Movies, Episodes'),
 	('Check for Kodi Updates', 'Movies, TV Shows'),
+	('Download Manager', 'Movies, TV Shows, Episodes'),
 	('Browse Movie Set', 'Movies'),
 	('Browse Recommended', 'Movies, TV Shows'),
 	('Browse More Like This', 'Movies, TV Shows'),

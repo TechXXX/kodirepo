@@ -9,7 +9,7 @@ from modules.downloader import manager
 from modules import kodi_utils, settings, metadata
 from modules.source_utils import clear_scrapers_cache, get_aliases_titles, make_alias_dict, audio_filter_choices, source_filters
 from modules.utils import get_datetime, title_key, adjust_premiered_date, append_module_to_syspath, manual_function_import, manual_module_import
-# logger = kodi_utils.logger
+logger = kodi_utils.logger
 
 ok_dialog, container_content, close_all_dialog, external = kodi_utils.ok_dialog, kodi_utils.container_content, kodi_utils.close_all_dialog, kodi_utils.external
 set_property, get_icon, kodi_dialog, open_settings = kodi_utils.set_property, kodi_utils.get_icon, kodi_utils.kodi_dialog, kodi_utils.open_settings
@@ -182,16 +182,24 @@ def trakt_manager_choice(params):
 	if choice == 'Add': trakt_api.trakt_add_to_list(params)
 	else: trakt_api.trakt_remove_from_list(params)
 
+def _options_metadata_available(meta):
+	if isinstance(meta, dict) and meta.get('tmdb_id') and meta.get('title') and not meta.get('blank_entry'): return True
+	logger('Fen Light Patched', 'Options unavailable | missing title metadata')
+	notification('Title details unavailable. Please try again.')
+	return False
+
 def episode_groups_choice(params):
 	episode_group_types = {1: 'Original Air Date', 2: 'Absolute', 3: 'DVD', 4: 'Digital', 5: 'Story Arc', 6: 'Production', 7: 'TV'}
 	meta = params.get('meta')
-	poster = params.get('poster') or empty_poster
+	if not isinstance(meta, dict) or not meta.get('tmdb_id'):
+		return notification('Title details unavailable. Please try again.')
+	poster = params.get('poster') or meta.get('poster') or poster_empty
 	groups = metadata.episode_groups(meta['tmdb_id'])
 	if not groups:
 		notification('No Episode Groups to choose from.')
 		return None
-	list_items = [{'line1': '%s | %s Order | %d Groups | %02d Episodes' % (item['name'], episode_group_types[item['type']], item['group_count'], item['episode_count']),
-					'line2': item['description'], 'icon': poster} for item in groups]
+	list_items = [{'line1': '%s | %s Order | %d Groups | %02d Episodes' % (item['name'], episode_group_types.get(item.get('type'), 'Other'), item['group_count'], item['episode_count']),
+					'line2': item.get('description') or '', 'icon': poster} for item in groups]
 	kwargs = {'items': json.dumps(list_items), 'heading': 'Episode Groups', 'enable_context_menu': 'true', 'enumerate': 'true', 'multi_line': 'true'}
 	choice = select_dialog([i['id'] for i in groups], **kwargs)
 	return choice
@@ -208,6 +216,8 @@ def assign_episode_group_choice(params):
 	choice = episode_groups_choice(params)
 	if choice == None: return
 	group_details = metadata.group_details(choice)
+	if not group_details or not group_details.get('name') or not group_details.get('id'):
+		return notification('Episode group details unavailable. Please try again.')
 	group_data = {'name': group_details['name'], 'id': group_details['id']}
 	episode_groups_cache.set(tmdb_id, group_data)
 	notification('Success', 2000)
@@ -221,7 +231,8 @@ def playback_choice(params):
 	if not isinstance(meta, dict):
 		function = metadata.movie_meta if media_type == 'movie' else metadata.tvshow_meta
 		meta = function('tmdb_id', meta, tmdb_api_key(), mpaa_region(), get_datetime())
-	poster = meta.get('poster') or empty_poster
+	if not _options_metadata_available(meta): return
+	poster = meta.get('poster') or params.get('poster') or poster_empty
 	aliases = get_aliases_titles(make_alias_dict(meta, meta['title']))
 	items = [{'line': 'Select Source', 'function': 'scrape'},
 			{'line': 'Rescrape & Select Source', 'function': 'clear_and_rescrape'},
@@ -269,11 +280,13 @@ def playback_choice(params):
 		set_property('fs_filterless_search', 'true')
 	elif choice == 'scrape_with_episode_group':
 		choice = episode_groups_choice({'meta': meta, 'poster': poster})
-		if choice == None: return playback_choice(params)
-		episode_details = metadata.group_episode_data(metadata.group_details(choice), episode_id, season, episode)
+		if choice is None: return playback_choice(dict(params, choice=None))
+		details = metadata.group_details(choice)
+		if not details: return notification('Episode group details unavailable. Please try again.')
+		episode_details = metadata.group_episode_data(details, episode_id, season, episode)
 		if not episode_details:
 			notification('No matching episode')
-			return playback_choice(params)
+			return playback_choice(dict(params, choice=None))
 		play_params = {'mode': 'playback.media', 'media_type': 'episode', 'tmdb_id': meta['tmdb_id'], 'season': season, 'episode': episode, 'prescrape': 'false',
 		'custom_season': episode_details['season'], 'custom_episode': episode_details['episode']}
 	elif choice == 'scrape_with_aliases':
@@ -326,9 +339,7 @@ def playback_choice(params):
 		if disable_filters_choice:
 			_process_params('', 'true', 'ignore_scrape_filters')
 			set_property('fs_filterless_search', 'true')
-	else:
-		from modules.metadata import episodes_meta
-		episodes_data = episodes_meta(orig_season, meta)
+	else: return
 	from modules.sources import Sources
 	Sources().playback_prep(play_params)
 
@@ -581,7 +592,9 @@ def options_menu_choice(params, meta=None):
 	if not meta:
 		function = metadata.movie_meta if content == 'movie' else metadata.tvshow_meta
 		meta = function('tmdb_id', tmdb_id, tmdb_api_key(), mpaa_region(), get_datetime())
+	if not _options_metadata_available(meta): return
 	meta_get = meta.get
+	poster = poster or meta_get('poster') or poster_empty
 	rootname, title, imdb_id, tvdb_id = meta_get('rootname', None), meta_get('title'), meta_get('imdb_id', None), meta_get('tvdb_id', None)
 	window_function = activate_window if is_external else container_update
 	listing = []

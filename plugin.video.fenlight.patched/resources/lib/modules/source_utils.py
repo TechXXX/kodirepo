@@ -83,11 +83,11 @@ def get_aliases_titles(aliases):
 
 def make_alias_dict(meta, title):
 	aliases = []
-	alternative_titles = meta.get('alternative_titles', [])
-	original_title = meta['original_title']
-	country_codes = set([i.replace('GB', 'UK') for i in meta.get('country_codes', [])])
+	alternative_titles = meta.get('alternative_titles') or []
+	original_title = meta.get('original_title')
+	country_codes = set([i.replace('GB', 'UK') for i in (meta.get('country_codes') or []) if i])
 	if alternative_titles: aliases = [{'title': i, 'country': ''} for i in alternative_titles]
-	if original_title not in alternative_titles: aliases.append({'title': original_title, 'country': ''})
+	if original_title and original_title not in alternative_titles: aliases.append({'title': original_title, 'country': ''})
 	if country_codes: aliases.extend([{'title': '%s %s' % (title, i), 'country': ''} for i in country_codes])
 	return aliases
 
@@ -249,7 +249,7 @@ def check_title(title, release_title, aliases, year, season, episode, premiered=
 		for i in all_titles:
 			cleaned_titles_append(
 				i.lower().replace('\'', '').replace(':', '').replace('!', '').replace('(', '').replace(')', '').replace('&', 'and').replace(' ', '.').replace(year, ''))
-		release_title = strip_non_ascii_and_unprintable(release_title).lstrip('/ ').replace(' ', '.').replace(':', '.').lower()
+		release_title = _printable_title(release_title).lstrip('/ ').replace(' ', '.').replace(':', '.').lower()
 		releasetitle_startswith = release_title.startswith
 		for i in UNWANTED_TAGS:
 			if releasetitle_startswith(i):
@@ -275,12 +275,10 @@ def check_title(title, release_title, aliases, year, season, episode, premiered=
 		return True
 	except: return True
 
-def strip_non_ascii_and_unprintable(text):
-	try:
-		result = ''.join(char for char in text if char in printable)
-		return result.encode('ascii', errors='ignore').decode('ascii', errors='ignore')
-	except: pass
-	return text
+def _printable_title(text):
+	# Keep accents and non-Latin titles. Treat tabs and line breaks as word separators.
+	if text.isprintable(): return text
+	return ''.join(' ' if char.isspace() else char for char in text if char.isprintable() or char.isspace())
 
 def release_info_format(release_title):
 	try:

@@ -777,14 +777,14 @@ class Sources():
 					sleep(self.sleep_time)
 					if len(remaining_providers) == 0: break
 					if percent >= 100: break
-				except:	return self._kill_progress_dialog()
+				except Exception as exc:
+					logger('Fen Light Patched', 'Scraper progress failed | error=%s' % type(exc).__name__)
+					return self._kill_progress_dialog()
 		if self.prescrape: scraper_list, _threads = self.prescrape_scrapers, self.prescrape_threads
 		else: scraper_list, _threads = self.providers, self.threads
 		self.internal_scrapers = self._get_active_scraper_names(scraper_list)
 		if not self.internal_scrapers: return
 		_scraperDialog()
-		try: del monitor
-		except: pass
 
 	def display_results(self, results):
 		window_format, window_number = results_format()
@@ -832,7 +832,7 @@ class Sources():
 					return self.playback_prep()
 				if self.auto_episode_group == 2:
 					from indexers.dialogs import episode_groups_choice
-					try: group_id = episode_groups_choice({'meta': self.meta, 'poster': self.meta['poster']})
+					try: group_id = episode_groups_choice({'meta': self.meta})
 					except: group_id = None
 				else:
 					try: group_id = metadata.episode_groups(self.tmdb_id)[0]['id']
