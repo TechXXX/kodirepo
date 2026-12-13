@@ -145,3 +145,28 @@ root. The `docs/` folder only needs the bootstrap install page and
 `repository.dutchtech-<version>.zip`; Kodi itself reads `addons.xml`,
 `addons.xml.md5`, and `zips/` from the raw GitHub URLs in
 `repository.dutchtech/addon.xml`.
+
+## `sync_youtube_redwizard.py`
+
+Keeps `plugin.video.youtube` in step with The Red Wizard's build
+(`https://repo.redwizard.xyz/redwizardrepo/main/`), plus DutchTech patches:
+
+- macOS: the stream proxy's address check connected a UDP socket to port 0,
+  which macOS refuses, so Kodi was sent the LAN address while the proxy
+  listened on 127.0.0.1 and trailers never started.
+- `android_vr` left out of the client list (403 after about a minute of stream).
+
+Our version is derived from theirs (`7.4.4rw+unofficial.4` -> `7.4.4rw.4.1`).
+Under Kodi's version ordering it sorts above every 7.4.4 variant, including
+later Red Wizard revisions, and below a real 7.4.5 or 8.0.0. Kodi Setup Kit sets
+`addons.updatemode` to any repository, so users pick it up from this repo.
+
+```bash
+python3 scripts/sync_youtube_redwizard.py --check              # exit 10 when they have a newer build
+python3 scripts/sync_youtube_redwizard.py                      # import, patch, rebuild this repo
+python3 scripts/sync_youtube_redwizard.py --root ../KodiEnglish
+```
+
+It never commits. Test on the MacBook, then commit and push as usual. Bump
+`PATCH_REV` when the patches change while their version stays the same. A
+required patch whose anchor is missing stops the import.
