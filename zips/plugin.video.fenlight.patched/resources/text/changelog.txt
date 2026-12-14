@@ -1,3 +1,7 @@
+[COLOR dodgerblue][B]Version 2.0.176[/B][/COLOR]
+- TorBox Cloud Storage now labels video files as VIDEO and caches their thumbnails locally.
+- The first two videos in a folder load thumbnails automatically. Choose View Thumbnail from the context menu to preview any video with an available thumbnail.
+
 [COLOR dodgerblue][B]Version 2.0.175[/B][/COLOR]
 - TorBox Cloud Storage now shows Kodi's local resume time beside each partially watched file. Movie and episode resume settings are unchanged.
 

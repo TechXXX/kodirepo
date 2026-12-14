@@ -99,7 +99,64 @@ def _cloud_resume_labels(folder_id):
 		logger('Fen Light Patched', 'TorBox Cloud resume labels unavailable | error=%s' % type(exc).__name__)
 		return {}
 
+def _cloud_thumbnail(folder_id, file_id, media_type, fetch=False, retry=False):
+	import os
+	from hashlib import sha256
+	from pathlib import Path
+	from tempfile import NamedTemporaryFile
+	try:
+		if not TorBox.token or TorBox.token == 'empty_setting': return
+		key = '%s:%s:%d:%d' % (TorBox.token, media_type, int(folder_id), int(file_id))
+		cache = Path(kodi_utils.translate_path('special://temp/fenlight_tb_thumbnails'))
+		if not cache.is_absolute(): return
+		path = cache / (sha256(key.encode()).hexdigest() + '.png')
+		if path.is_file():
+			if path.stat().st_size: return str(path)
+			if not retry and time() - path.stat().st_mtime < 900: return
+		if not fetch: return
+		cache.mkdir(parents=True, exist_ok=True)
+		try: image = TorBox.cloud_thumbnail(folder_id, file_id, media_type)
+		except Exception as exc:
+			logger('Fen Light Patched', 'TorBox thumbnail unavailable | error=%s' % type(exc).__name__)
+			image = None
+		# An empty cache entry suppresses repeated automatic retries on unsupported files.
+		tmp = NamedTemporaryFile(dir=str(cache), delete=False)
+		try:
+			with tmp: tmp.write(image or b'')
+			os.replace(tmp.name, str(path))
+		finally:
+			if os.path.exists(tmp.name): os.unlink(tmp.name)
+		for expired in sorted(cache.glob('*.png'), key=lambda p: p.stat().st_mtime)[:-128]:
+			try: expired.unlink()
+			except OSError: pass
+		if image: return str(path)
+	except Exception as exc:
+		logger('Fen Light Patched', 'TorBox thumbnail cache unavailable | error=%s' % type(exc).__name__)
+
+def _cloud_thumbnails(folder_id, media_type, video_files):
+	# Bound first-open latency and avoid creating stream sessions for an entire season.
+	thumbs = {}
+	video_files = [item for item in video_files if item.get('id') is not None]
+	def _load(item):
+		thumbs[item['id']] = _cloud_thumbnail(folder_id, item['id'], media_type, fetch=True)
+	threads = [Thread(target=_load, args=(item,)) for item in video_files[:2]]
+	for thread in threads: thread.start()
+	for item in video_files[2:]:
+		thumbs[item['id']] = _cloud_thumbnail(folder_id, item['id'], media_type)
+	for thread in threads: thread.join()
+	return thumbs
+
+def show_cloud_thumbnail(folder_id, file_id, media_type):
+	from modules.localization import ui_language
+	show_busy_dialog()
+	try: path = _cloud_thumbnail(folder_id, file_id, media_type, fetch=True, retry=True)
+	finally: hide_busy_dialog()
+	if path: return execute_builtin('ShowPicture("%s")' % path)
+	notification('Geen miniatuur beschikbaar' if ui_language() == 'nl' else 'Thumbnail unavailable')
+
 def browse_tb_cloud(folder_id, media_type, fresh=False):
+	from modules.localization import ui_language
+	view_label = 'Miniatuur bekijken' if ui_language() == 'nl' else 'View Thumbnail'
 	def _builder():
 		for item in video_files:
 			try:
@@ -110,14 +167,19 @@ def browse_tb_cloud(folder_id, media_type, fresh=False):
 				url_params = {'mode': 'torbox.resolve_tb', 'play': 'true', 'url': url_link, 'media_type': item['media_type']}
 				down_file_params = {'mode': 'downloader.runner', 'name': name, 'url': url_link, 'media_type': item['media_type'], 'action': 'cloud.torbox', 'image': default_tb_icon}
 				cm.append(('[B]Download File[/B]','RunPlugin(%s)' % build_url(down_file_params)))
+				thumb_params = {'mode': 'torbox.show_cloud_thumbnail', 'folder_id': folder_id, 'file_id': item['id'], 'media_type': media_type}
+				cm.append(('[B]%s[/B]' % view_label, 'RunPlugin(%s)' % build_url(thumb_params)))
 				url = build_url(url_params)
 				resume = resume_labels.get(url)
-				display = '[B]FILE[/B] | %.2f GB | %s[I]%s [/I]' % (size, (resume + ' | ') if resume else '', name)
+				display = '[B]VIDEO[/B] | %.2f GB | %s[I]%s [/I]' % (size, (resume + ' | ') if resume else '', name)
 				listitem = make_listitem()
 				listitem.setLabel(display)
 				listitem.setProperty('IsPlayable', 'true')
 				add_context_menu_items(listitem, cm)
-				listitem.setArt({'icon': default_tb_icon, 'poster': default_tb_icon, 'thumb': default_tb_icon, 'fanart': fanart, 'banner': default_tb_icon})
+				thumb = thumbs.get(item['id'])
+				art = {'icon': default_tb_icon, 'poster': default_tb_icon, 'thumb': default_tb_icon, 'fanart': fanart, 'banner': default_tb_icon}
+				if thumb: art.update({'thumb': thumb, 'landscape': thumb, 'fanart': thumb})
+				listitem.setArt(art)
 				info_tag = listitem.getVideoInfoTag()
 				info_tag.setMediaType('video')
 				info_tag.setTitle(name)
@@ -136,6 +198,7 @@ def browse_tb_cloud(folder_id, media_type, fresh=False):
 	video_files = [{**i, 'media_type': media_type} for i in cloud_files if i.get('short_name', '').lower().endswith(tuple(extensions))]
 	logger('Fen Light Patched', 'TorBox Cloud folder loaded | type=%s | folder_id=%s | files=%s | videos=%s | seconds=%.2f' % (
 		media_type, folder_id, len(cloud_files), len(video_files), time() - start))
+	thumbs = _cloud_thumbnails(folder_id, media_type, video_files)
 	resume_labels = _cloud_resume_labels(folder_id) if video_files else {}
 	handle = int(sys.argv[1])
 	add_items(handle, list(_builder()))

@@ -233,6 +233,9 @@ def routing(sys):
 		if mode == 'torbox.browse_tb_cloud':
 			from indexers.torbox import browse_tb_cloud
 			return browse_tb_cloud(_get('folder_id'), _get('media_type'), _get('fresh', 'false'))
+		if mode == 'torbox.show_cloud_thumbnail':
+			from indexers.torbox import show_cloud_thumbnail
+			return show_cloud_thumbnail(_get('folder_id'), _get('file_id'), _get('media_type'))
 		if mode == 'torbox.resolve_tb':
 			from indexers.torbox import resolve_tb
 			return resolve_tb(params)

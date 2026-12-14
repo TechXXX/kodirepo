@@ -175,6 +175,30 @@ class TorBoxAPI:
 		data = {'webdl_id': request_id, 'operation': 'delete'}
 		return self._post(remove_webdl, json=data)
 
+	def cloud_thumbnail(self, folder_id, file_id, media_type):
+		# TorBox supplies the still beside the playlist. Never expose the signed URL to Kodi.
+		from urllib.parse import urlsplit
+		kind = {'torrent': 'torrent', 'usenet': 'usenet', 'webdl': 'webdownload'}.get(media_type)
+		if not kind or self.token in (None, '', 'empty_setting'): return
+		params = {'id': int(folder_id), 'file_id': int(file_id), 'type': kind, 'scrobbling_enabled': 'false'}
+		response = session.get(base_url + 'stream/createstream', params=params,
+			headers={'Authorization': 'Bearer %s' % self.token}, timeout=(2, 4), allow_redirects=False)
+		if response.status_code != 200: return
+		data = response.json().get('data') or {}
+		if (data.get('metadata') or {}).get('thumbnail') != 'thumbnail.png': return
+		playlist = urlsplit(data.get('hls_url') or '')
+		if playlist.scheme != 'https' or not (playlist.hostname or '').endswith(('.tb-cdn.io', '.torbox.app')): return
+		if not playlist.path.endswith('/playlist.m3u8'): return
+		url = playlist._replace(path=playlist.path.rsplit('/', 1)[0] + '/thumbnail.png').geturl()
+		with requests.get(url, stream=True, timeout=(2, 4), allow_redirects=False) as image:
+			if image.status_code != 200: return
+			content = bytearray()
+			for chunk in image.iter_content(65536):
+				content.extend(chunk)
+				if len(content) > 2 * 1024 * 1024: return
+			if content.startswith(b'\x89PNG\r\n\x1a\n') and content.endswith(b'IEND\xaeB\x60\x82'):
+				return content
+
 	def unrestrict_link(self, file_id):
 		self.last_unrestrict_error = None
 		torrent_id, file_id = file_id.split(',')
