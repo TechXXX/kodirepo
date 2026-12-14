@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <addon id="service.subtitles.a4ksubtitles.patched"
        name="a4kSubtitles Patched"
-       version="3.23.82"
+       version="3.23.83"
        provider-name="DutchTech">
     <requires>
       <import addon="script.module.requests"/>
@@ -27,6 +27,9 @@ Supports: OpenSubtitles, BSPlayer, Podnadpisi.NET, SubDL, Addic7ed
             <screenshot>screenshot-03.png</screenshot>
         </assets>
         <news>
+[v3.23.83]:
+  * New SYNC button in the DutchTech Fuse 3 video OSD: it checks the subtitle on screen against the video's own subtitle timing right away and corrects it, also when auto-sync is off and for subtitles picked by hand in the subtitle search. Unlike auto-sync it also corrects shifts under a second (from 0.2 s). It reuses the timing auto-sync already read, so it answers in about a second. A notification tells what it did.
+
 [v3.23.82]:
   * Auto-sync no longer moves a subtitle by less than a second. Those small shifts came from how the video's English subtitle is timed, not from a real desync, and often moved a well-timed Dutch subtitle. Shifts of a second or more are corrected as before, also for AI translations.
   * A subtitle line whose end time is wrong no longer stays on screen for minutes: it now ends before the next line. Elf's Dutch subtitle showed "Dat weet ik." for 15 minutes.

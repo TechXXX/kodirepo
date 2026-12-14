@@ -9,6 +9,7 @@ centre), an4-an6 become an5 and an7-an9 become an8. ASS/SSA files are left alone
 positions are real typesetting.
 """
 
+import json
 import re
 
 try:
@@ -19,6 +20,9 @@ except ImportError:  # loaded on its own, outside the package
 POSITION_TAG = re.compile(r'\\an([1-9])')
 TAG_BLOCK = re.compile(r'\{([^{}\n]*)\}')
 CENTRED_EXTENSIONS = ('.srt',)
+# Home-window property naming the subtitle a4k attached last and the video it was for, as JSON.
+# Written from the service and from the subtitle-search plugin, read by `manual_sync`.
+ACTIVE_SUBTITLE_PROP = 'a4k.active_subtitle'
 
 
 def _centred(number):
@@ -81,3 +85,13 @@ def set_subtitles(core, path):
     if lengthened:
         core.logger.debug('Kept %s too-short subtitle lines up longer | file=%s' % (lengthened, path))
     core.kodi.xbmc.Player().setSubtitles(path)
+    remember_active_subtitle(core, path)
+
+
+def remember_active_subtitle(core, path):
+    """Note which file a4k attached, so the OSD sync button knows what to sync."""
+    try:
+        video = core.kodi.xbmc.getInfoLabel('Player.Filenameandpath') or ''
+        core.kodi.set_property(ACTIVE_SUBTITLE_PROP, json.dumps({'path': path, 'video': video}))
+    except Exception:
+        pass

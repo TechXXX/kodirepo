@@ -28,7 +28,8 @@
                         <orientation>horizontal</orientation>
                         <itemgap>osd_itemgap</itemgap>
                         <onleft>6008</onleft>
-                        <onright>6005</onright>
+                        <onright condition="Control.IsVisible(6009) + Control.IsEnabled(6009)">6009</onright>
+                        <onright condition="![Control.IsVisible(6009) + Control.IsEnabled(6009)]">6005</onright>
                         <ondown>ActivateWindow($VAR[Action_OSD_Main_OnDown])</ondown>
 
                         <!-- Button 1 -->
@@ -117,6 +118,24 @@
                         <onleft>6004</onleft>
                         <onright>6001</onright>
                         <ondown>ActivateWindow($VAR[Action_OSD_Main_OnDown])</ondown>
+
+                        <!-- Sync button: a4kSubtitles Patched syncs the subtitle on screen with the video's own subtitle timing -->
+                        <control type="button" id="6009">
+                            <include>Defs_OSD_Button</include>
+                            <visible>$EXP[Exp_OSD_ShowSubtitleSync]</visible>
+                            <enable>VideoPlayer.SubtitlesEnabled</enable>
+                            <label>SYNC</label>
+                            <onclick>SetProperty(a4k.manual_sync,1,home)</onclick>
+                            <onup>8200</onup>
+                        </control>
+                        <include content="OSD_Button_Icon_Overlay">
+                            <param name="icon">special://skin/extras/icons/arrows-rotate.png</param>
+                            <param name="id">6009</param>
+                            <param name="groupid">6109</param>
+                            <param name="itemgap">osd_itemgap</param>
+                            <param name="visible">$EXP[Exp_OSD_ShowSubtitleSync]</param>
+                            <param name="iconoffset_condition">true</param>
+                        </include>
 
                         <!-- Button 5 -->
                         <control type="button" id="6005">

@@ -6,6 +6,8 @@ service module. Code reads and writes `ctx.state.<field>`; nothing else keeps
 per-playback state.
 """
 
+import threading
+
 
 class PlaybackState(object):
     """Per-playback state. `reset()` runs when playback stops or the video changes."""
@@ -14,6 +16,8 @@ class PlaybackState(object):
         # The subtitle that was last attached or translated. Not cleared by
         # reset(): the loop compares it with the file in temp to notice a new one.
         self.last_subfile = None
+        # Guards embedded_timing and embedded_timing_reads, which worker threads share.
+        self.timing_lock = threading.Lock()
         self.reset()
 
     def reset(self):
@@ -42,6 +46,15 @@ class PlaybackState(object):
         self.attached_subtitle_active = False
         # Background sync workers already started, as 'playback_url|subtitle_path'.
         self.sync_started_subfiles = set()
+        # (subtitle_path, search result) of the last subtitle handed to background sync, so a
+        # manual sync of that file can still search alternatives in its language.
+        self.sync_selected = None
+        # The manual (OSD button) sync running now, an object per run; None when idle.
+        self.manual_sync_token = None
+        # Embedded cue starts background sync read for this video, by playback URL, so the
+        # sync button does not read the video again; and the reads running now (threading.Event).
+        self.embedded_timing = {}
+        self.embedded_timing_reads = {}
         # The full-file AI translation that owns the two fields below (an object per call);
         # callbacks of an older translation compare it and do nothing.
         self.ai_translation_token = None

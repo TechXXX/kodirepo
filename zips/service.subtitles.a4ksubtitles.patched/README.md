@@ -74,6 +74,8 @@ There are three main entry patterns:
   Timing check of the English source before a full-file AI translation.
 - `a4kSubtitles/background_sync.py`
   Background timing check and retime/replace of a directly attached subtitle.
+- `a4kSubtitles/manual_sync.py`
+  The OSD sync button: the same timing check, at once, for the subtitle on screen.
 - `a4kSubtitles/timing_rules.py`
   Thresholds that decide when a timing match is strong enough to act on.
 - `a4kSubtitles/runtime_languages.py`
@@ -203,6 +205,33 @@ When it applies a timing correction or a confirmed alternative, a five-second
 on-screen notification shows what changed.
 Generated SRT names spell out `autosync.minus600ms` or
 `autosync.plus600ms` so Kodi's subtitle list preserves the direction.
+### Manual sync (OSD button)
+
+The DutchTech Fuse 3 skins show a SYNC button in the video OSD, left of the
+info button, while this addon is enabled. It sets the Home-window property
+`a4k.manual_sync`; the service takes it at its next poll (within a second) and
+runs the background sync above at once on the subtitle a4k attached last
+(including a pick from Kodi's subtitle search, which is never synced
+automatically), regardless of the auto-sync setting and of earlier checks.
+When the screen shows an earlier `.autosync.` copy, the check starts again from
+its original, and puts the original back if that fits as it is. A subtitle a4k
+picked itself may still be replaced by a confirmed alternative in its language;
+a subtitle picked by hand is only shifted (fixed offset or per section).
+The button makes any confirmed shift from 200 ms up
+(`timing_rules.MANUAL_MIN_RETIME_MS`); automatic sync keeps its one-second
+minimum, because a smaller offset is usually the English reference's timing
+style. A wrong small shift is easy to undo: the original stays in Kodi's
+subtitle list. The video's timing is read once per video
+(`background_sync.embedded_timing`): a press after automatic sync reuses that
+read and answers within a second or so, and a press while it is still running
+waits for it instead of reading the video a second time.
+Every outcome gets a notification: `Subtitle timing corrected: +N ms`,
+`Subtitle is already in sync`, `No reliable timing match found; subtitle
+unchanged`, or why it cannot sync (subtitles off, the video's own track on
+screen, a running AI translation, no embedded timing). Logs start with
+`Manual subtitle sync` (or `Manual subtitle fallback`). Every a4k attach writes the file and video to the
+`a4k.active_subtitle` property for this.
+
 `tests/fixtures/californication_s04e05_timing.json` is a derived numeric
 regression fixture for the observed `+1000 ms` case; the media and subtitle
 text remain local manual-test assets.

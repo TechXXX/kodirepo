@@ -1291,5 +1291,159 @@ class ServiceLoopTest(unittest.TestCase):
         self.assertTrue(ctx.core.kodi.attached[-1].endswith('Show.S01E01.nld.srt'))
 
 
+
+class ManualSyncButtonTest(unittest.TestCase):
+    """The OSD sync button: the subtitle on screen is checked against the video's timing at once."""
+
+    class InlineThread(object):
+        def __init__(self, target, name=''):
+            self.target = target
+            self.daemon = True
+
+        def start(self):
+            self.target()
+
+    def press(self, ctx, reference):
+        from a4kSubtitles import background_sync, manual_sync
+        ctx.core.kodi.properties[manual_sync.MANUAL_SYNC_PROP] = '1'
+        self.assertTrue(manual_sync.take_manual_sync_request(ctx.core))
+        self.assertFalse(manual_sync.take_manual_sync_request(ctx.core))  # one press, one run
+        with mock.patch.object(background_sync.threading, 'Thread', self.InlineThread), \
+                mock.patch.object(background_sync, 'embedded_cue_candidates', return_value=reference):
+            return manual_sync.run_manual_sync(ctx)
+
+    def attach(self, ctx, path):
+        from a4kSubtitles.subtitle_positions import set_subtitles
+        ctx.core.kodi.models_subtitle_choice = True
+        set_subtitles(ctx.core, path)
+
+    def test_a_shifted_subtitle_is_retimed_even_with_auto_sync_off(self):
+        ctx = make_ctx(settings={'auto_sync_subtitles': False})
+        subfile = write(ctx, 'picked.nld.srt', [start - 2000 for start in PLAYING])
+        self.attach(ctx, subfile)
+        self.assertTrue(self.press(ctx, embedded(PLAYING)))
+        self.assertTrue(ctx.core.kodi.attached[-1].endswith('picked.nld.autosync.plus2000ms.srt'), ctx.core.kodi.attached)
+        self.assertEqual(['Syncing subtitle with the video...', 'Subtitle timing corrected: +2000 ms'],
+                         ctx.core.kodi.notifications)
+        self.assertIsNone(ctx.state.manual_sync_token)
+
+    def test_the_button_makes_a_shift_under_a_second_that_auto_sync_leaves(self):
+        from a4kSubtitles import background_sync
+        ctx = make_ctx()
+        subfile = write(ctx, 'picked.nld.srt', [start - 500 for start in PLAYING])
+        self.attach(ctx, subfile)
+        with mock.patch.object(background_sync.threading, 'Thread', self.InlineThread), \
+                mock.patch.object(background_sync, 'embedded_cue_candidates', return_value=embedded(PLAYING)):
+            background_sync.start_background_subtitle_sync(ctx, subfile, result('picked', 'Dutch'))
+        self.assertEqual([subfile], ctx.core.kodi.attached)  # automatic: under the 1 s rule
+        self.press(ctx, embedded(PLAYING))
+        self.assertTrue(ctx.core.kodi.attached[-1].endswith('picked.nld.autosync.plus500ms.srt'), ctx.core.kodi.attached)
+        self.assertEqual('Subtitle timing corrected: +500 ms', ctx.core.kodi.notifications[-1])
+
+    def test_the_button_reuses_the_timing_automatic_sync_read(self):
+        from a4kSubtitles import background_sync
+        ctx = make_ctx()
+        subfile = write(ctx, 'picked.nld.srt', [start - 500 for start in PLAYING])
+        self.attach(ctx, subfile)
+        with mock.patch.object(background_sync.threading, 'Thread', self.InlineThread), \
+                mock.patch.object(background_sync, 'embedded_cue_candidates', return_value=embedded(PLAYING)) as probe:
+            background_sync.start_background_subtitle_sync(ctx, subfile, result('picked', 'Dutch'))
+            self.press(ctx, embedded(PLAYING))  # its own patch is never called
+        self.assertEqual(1, probe.call_count)
+        self.assertTrue(ctx.core.kodi.attached[-1].endswith('picked.nld.autosync.plus500ms.srt'))
+        log = ctx.core.logger.text()
+        self.assertIn('Manual subtitle sync reused the video timing read earlier | embedded_tracks=1', log)
+        self.assertIn('Manual subtitle sync applied | offset_ms=500', log)
+        self.assertNotIn('Background subtitle sync applied', log)
+
+    def test_a_press_during_the_automatic_read_waits_for_it(self):
+        import threading
+        from a4kSubtitles import background_sync
+        ctx = make_ctx()
+        url = ctx.core.kodi.playing_file
+        gate, started, calls, first = threading.Event(), threading.Event(), [], []
+
+        def slow_read(playback_url):
+            calls.append(playback_url)
+            started.set()
+            gate.wait(5)
+            return embedded(PLAYING)
+        with mock.patch.object(background_sync, 'embedded_cue_candidates', side_effect=slow_read):
+            reader = threading.Thread(target=lambda: first.append(background_sync.embedded_timing(ctx, url, ctx.core.logger.debug)))
+            reader.start()
+            started.wait(5)
+            threading.Timer(0.2, gate.set).start()
+            second = background_sync.embedded_timing(ctx, url, ctx.core.logger.debug)
+            reader.join(5)
+        self.assertEqual([url], calls)
+        self.assertEqual(embedded(PLAYING), second)
+        self.assertEqual([embedded(PLAYING)], first)
+        self.assertIn('waiting for the video timing read that is already running', ctx.core.logger.text())
+
+    def test_a_new_video_reads_its_own_timing(self):
+        from a4kSubtitles import background_sync
+        ctx = make_ctx()
+        url = ctx.core.kodi.playing_file
+        with mock.patch.object(background_sync, 'embedded_cue_candidates', return_value=embedded(PLAYING)) as probe:
+            background_sync.embedded_timing(ctx, url, ctx.core.logger.debug)
+            ctx.state.reset()
+            background_sync.embedded_timing(ctx, url, ctx.core.logger.debug)
+        self.assertEqual(2, probe.call_count)
+        with mock.patch.object(background_sync, 'embedded_cue_candidates', return_value=[]) as probe:
+            ctx.state.reset()
+            background_sync.embedded_timing(ctx, url, ctx.core.logger.debug)
+            background_sync.embedded_timing(ctx, url, ctx.core.logger.debug)
+        self.assertEqual(2, probe.call_count)  # nothing found is not kept: a later press tries again
+
+    def test_a_second_press_starts_from_the_original_and_restores_it_when_it_fits(self):
+        ctx = make_ctx()
+        original = write(ctx, 'picked.nld.srt', PLAYING)
+        copy = write(ctx, 'picked.nld.autosync.plus2000ms.srt', [start + 2000 for start in PLAYING])
+        self.attach(ctx, copy)
+        self.press(ctx, embedded(PLAYING))
+        self.assertEqual(original, ctx.core.kodi.attached[-1])
+        self.assertEqual(['Syncing subtitle with the video...', 'Subtitle is already in sync'], ctx.core.kodi.notifications)
+        self.assertIn('Manual subtitle sync restored the original subtitle', ctx.core.logger.text())
+
+    def test_no_match_leaves_the_subtitle_and_says_so(self):
+        ctx = make_ctx()
+        subfile = write(ctx, 'picked.nld.srt', timeline(seed=99))
+        self.attach(ctx, subfile)
+        self.press(ctx, embedded(PLAYING))
+        self.assertEqual([subfile], ctx.core.kodi.attached)
+        self.assertEqual('No reliable timing match found; subtitle unchanged', ctx.core.kodi.notifications[-1])
+
+    def test_the_videos_own_track_or_a_running_translation_is_not_synced(self):
+        ctx = make_ctx()
+        subfile = write(ctx, 'picked.nld.srt', PLAYING)
+        self.attach(ctx, subfile)
+        ctx.core.kodi.viewer_picks({'index': 2, 'language': 'dut', 'name': 'Dutch'})
+        self.assertFalse(self.press(ctx, embedded(PLAYING)))
+        self.assertEqual(["This subtitle is part of the video and already in sync"], ctx.core.kodi.notifications)
+
+        ctx = make_ctx()
+        live = write(ctx, 'embedded Show.translated.live.nld.srt', PLAYING)
+        self.attach(ctx, live)
+        self.assertFalse(self.press(ctx, embedded(PLAYING)))
+        self.assertEqual(['Wait until the translation is finished'], ctx.core.kodi.notifications)
+
+    def test_a_subtitle_of_the_previous_video_is_not_synced(self):
+        ctx = make_ctx()
+        subfile = write(ctx, 'picked.nld.srt', PLAYING)
+        self.attach(ctx, subfile)
+        ctx.core.kodi.playing_file = 'https://example.test/Show.S01E02.1080p.WEB-DL-GRP.mkv'
+        self.assertFalse(self.press(ctx, embedded(PLAYING)))
+        self.assertEqual(['No downloaded subtitle to sync'], ctx.core.kodi.notifications)
+
+    def test_the_service_loop_takes_the_request_with_auto_search_off(self):
+        from a4kSubtitles import manual_sync, service
+        from service_fakes import Monitor
+        ctx = make_ctx(settings={'auto_search': False}, properties={manual_sync.MANUAL_SYNC_PROP: '1'})
+        ctx.core.kodi.monitor = Monitor(polls=3)
+        with mock.patch.object(service, 'run_manual_sync') as run:
+            service.start(ctx.api)
+        self.assertEqual(1, run.call_count)
+        self.assertNotIn(manual_sync.MANUAL_SYNC_PROP, ctx.core.kodi.properties)
+
 if __name__ == '__main__':
     unittest.main()

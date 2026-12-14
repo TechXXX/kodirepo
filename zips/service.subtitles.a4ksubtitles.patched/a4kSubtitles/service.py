@@ -7,6 +7,7 @@ poll loop; per-playback state lives in `service_state.PlaybackState`.
 
 from a4kSubtitles import selector_handoff as selector
 from a4kSubtitles.ai_translate import ai_settings, disable_ai_without_api_key, translate_next_chunk
+from a4kSubtitles.manual_sync import run_manual_sync, take_manual_sync_request
 from a4kSubtitles.service_state import ServiceContext
 from a4kSubtitles.subtitle_attach import attach_runtime_subtitle
 
@@ -35,6 +36,13 @@ def start(api):
         if monitor.waitForAbort(poll_interval):
             break
         poll_interval = DEFAULT_POLL_INTERVAL
+
+        # The OSD sync button works whatever the auto-search and auto-sync settings say.
+        if take_manual_sync_request(core):
+            try:
+                run_manual_sync(ctx)
+            except Exception:
+                log_pass_failure(core)
 
         if disable_ai_without_api_key(core):
             state.reset()

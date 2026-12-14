@@ -26,6 +26,9 @@ FALLBACK_MIN_CHANCE_RATIO = 1.5
 # than the reference. Real desyncs in a week of logs were whole seconds (1.3-8.1 s: another cut
 # or intro); 13 of 18 corrections were 0.2-0.6 s and are no longer made.
 MIN_RETIME_MS = 1000
+# The OSD sync button: the viewer sees the subtitle is off, so a confirmed shift from this size
+# up is made. Below it the measured offset is noise of the cue-start match.
+MANUAL_MIN_RETIME_MS = 200
 
 # Reading the embedded timing can pull tens of megabytes. Do not start it until
 # this many seconds after the video started, so it does not compete with Kodi
@@ -137,10 +140,13 @@ def best_embedded_match(reference_candidates, target_starts):
     return strongest
 
 
-def offset_to_apply(result):
-    """The shift to make: 0 under MIN_RETIME_MS, which is timing style rather than a desync."""
+def offset_to_apply(result, min_retime_ms=MIN_RETIME_MS):
+    """The shift to make: 0 under MIN_RETIME_MS, which is timing style rather than a desync.
+
+    The sync button passes MANUAL_MIN_RETIME_MS.
+    """
     offset_ms = result.get('offset_ms', 0)
-    if abs(offset_ms) < MIN_RETIME_MS:
+    if abs(offset_ms) < min_retime_ms:
         return 0
     return offset_ms
 

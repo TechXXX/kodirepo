@@ -128,6 +128,9 @@ class Kodi(object):
     def clear_property(self, name):
         self.properties.pop(name, None)
 
+    def set_property(self, name, value):
+        self.properties[name] = value
+
     def notification(self, text, time=0):
         self.notifications.append(text)
 

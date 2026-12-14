@@ -1,6 +1,16 @@
 > Maintainer note: Read `README.md` first for the current file map and shipped
 > behavior. This file is release history only.
 
+* v3.23.83:
+  * New `manual_sync.py`: the DutchTech Fuse 3 OSD SYNC button sets the Home property `a4k.manual_sync`, the service loop takes it within a second (also with auto-search off) and runs `background_sync` in manual mode on the subtitle a4k attached last: no auto-sync setting check, no once-per-file key, a notification for every outcome. An `.autosync.` copy on screen is checked again from its original, which is put back when it fits as it is. Subtitles picked in Kodi's subtitle search, never synced automatically, can now be synced this way (shift only; alternatives only for a4k's own picks).
+  * The button makes confirmed shifts from 200 ms up (`timing_rules.MANUAL_MIN_RETIME_MS`, passed to `offset_to_apply`); automatic sync keeps `MIN_RETIME_MS` 1000. Without that the button could not fix anything auto-sync had not already fixed for a4k's own picks.
+  * `subtitle_positions.set_subtitles` writes the attached file and the video to the Home property `a4k.active_subtitle`, from the service and from the subtitle-search plugin.
+  * `start_background_subtitle_sync` returns whether it started a worker and records `state.sync_selected`; the automatic path is unchanged.
+  * New `background_sync.embedded_timing`: the video's embedded cue starts are read once per video (`state.embedded_timing`, cleared by `reset()`); a later run reuses them and a run during a read waits for it. Live on the MacBook (Elf), a press 30 s in started a second 133 MB read beside the automatic one and took 20 s.
+  * The button's log lines start with `Manual subtitle` instead of `Background subtitle`.
+  * Live on the MacBook: Elf's Dutch subtitle, -500 ms by the button (23 of 23 sampled starts, residual 94 ms against 328 ms unshifted), which auto-sync had left as aligned.
+  * Ten tests in `ManualSyncButtonTest`. Tests: 221.
+
 * v3.23.82:
   * `timing_rules.MIN_RETIME_MS` is 1000 (was 150, with extra evidence up to 399 ms); `offset_to_apply` returns 0 below it and the shift otherwise. Used by background sync and the AI source check. A week of logs: 13 of 18 corrections were 0.2-0.6 s (Elf -0.5 s on its exact-release Dutch subtitle, from a sampled 31-start English track); the real desyncs were 1.3-8.1 s. `FALLBACK_MIN_EMBEDDED_CUES` stays 16: sampled files stop at about 30 starts.
   * New `subtitle_durations.end_runaway_lines`, called first in `set_subtitles`: a line over 10 s while at least two later lines start during it ends at its reading time (at least 2 s), before the next line. Elf's OpenSubtitles Dutch file had "Dat weet ik." from 00:14:32 to 00:29:03; now 00:14:34. No line changes in 28 normal subtitles.

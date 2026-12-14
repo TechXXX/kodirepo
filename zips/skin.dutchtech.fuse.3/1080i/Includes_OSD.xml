@@ -504,6 +504,7 @@
         <param name="itemgap_mod">-</param>
         <definition>
             <control type="group" id="$PARAM[groupid]">
+                <visible>$PARAM[visible]</visible>
                 <animation effect="fade" start="100" end="30" condition="!Control.IsEnabled($PARAM[id])" reversible="false">Conditional</animation>
                 <left>$PARAM[itemgap_mod]$PARAM[itemgap]</left>
                 <width>0</width>
@@ -1197,6 +1198,19 @@
 
                 <onleft>6004</onleft>
                 <onright>6001</onright>
+
+                <control type="button" id="6009">
+                    <description>a4kSubtitles sync button (VideoOSD)</description>
+                    <width>80</width>
+                    <texturefocus />
+                    <texturenofocus />
+                    <font />
+                    <label />
+                    <visible>$EXP[Exp_OSD_ShowSubtitleSync]</visible>
+                    <enable>VideoPlayer.SubtitlesEnabled</enable>
+                    <onfocus>Close</onfocus>
+                    <onfocus>SetFocus(6009)</onfocus>
+                </control>
 
                 <include content="OSD_CustomDialog_FakeButton" condition="![$PARAM[button_5]]">
                     <param name="id">5</param>
