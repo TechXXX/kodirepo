@@ -1812,7 +1812,7 @@ v0.1.0
 - Initial log uploader with manual uploads, startup uploads, error-triggered uploads, redaction, and a stdlib VPS receiver.</news>
         </extension>
     </addon>
-    <addon id="service.subtitles.a4ksubtitles.patched" name="a4kSubtitles Patched" version="3.23.79" provider-name="DutchTech">
+    <addon id="service.subtitles.a4ksubtitles.patched" name="a4kSubtitles Patched" version="3.23.80" provider-name="DutchTech">
         <requires>
             <import addon="script.module.requests" />
             <import addon="vfs.libarchive" optional="true" />
@@ -1837,6 +1837,9 @@ Supports: OpenSubtitles, BSPlayer, Podnadpisi.NET, SubDL, Addic7ed
                 <screenshot>screenshot-03.png</screenshot>
             </assets>
             <news>
+[v3.23.80]:
+  * Stopping a video in its first seconds, while a4k was still searching, could switch a4k off until Kodi restarted: no later video got subtitles. a4k now just skips that video and keeps running.
+
 [v3.23.79]:
   * Auto-sync no longer shifts a subtitle when its timing matches the video only as often as chance would. This happened when a torrent held another film under the expected name: Apt Pupil (1998) was shifted 10 seconds early to fit The Good Son.
 

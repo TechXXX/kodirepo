@@ -14,10 +14,10 @@ move, add or remove a function.
 
 | Module | Job | Main entry points |
 | --- | --- | --- |
-| `service.py` | The poll loop only: settings checks, playback-change detection, fast polling while a selector payload waits, then hands off. | `start(api)` |
+| `service.py` | The poll loop only: settings checks, playback-change detection, fast polling while a selector payload waits, then hands off. An error in one video's subtitle pass is logged and marks that video done; it never ends the loop. | `start(api)`, `log_pass_failure` |
 | `service_state.py` | All per-playback state and the context passed everywhere. | `PlaybackState`, `ServiceContext` |
 | `subtitle_attach.py` | One pass per video: existing stream, Fen selector pick, runtime search. Direct attach starts background sync; the English AI fallback is translated at once and timing-checked in the background. With nothing found at all, the video's own English text track is the last resort. | `attach_runtime_subtitle`, `download_and_attach_result`, `update_sub_stream`, `prepare_runtime_attach_subfile` |
-| `selector_handoff.py` | Fen Light Patched selector window properties, and checks that a payload belongs to the video playing now. | `forced_subtitle_result`, `payload_requires_ai_translation`, `direct_playback_url`, `current_playing_url`, `result_identity`, `matched_subtitle_name` |
+| `selector_handoff.py` | Fen Light Patched selector window properties, and checks that a payload belongs to the video playing now. `current_playing_url` answers `''` when Kodi plays nothing (`getPlayingFile` raises then). | `forced_subtitle_result`, `payload_requires_ai_translation`, `direct_playback_url`, `current_playing_url`, `result_identity`, `matched_subtitle_name` |
 | `ai_translate.py` | AI settings, the `gpt-6-luna` pin, full-file translation with live partial attach and stop on playback end, and the older chunked mode. A full-file translation with a `source_check` starts the background source verification after its first partial attach, retimes its cues for a fixed offset or a per-section fit of the source (live file, later refreshes, final file) and restarts from a better other source (`SOURCE_REPLACED` stop reason; after the translator finished, on the worker thread); `embedded_translate.EMBEDDED_SOURCE` as that source starts the live translation of the video's own English track instead. A per-call token keeps a late result of an older translation from touching a newer one. | `ai_settings`, `pinned_ai_model`, `disable_ai_without_api_key`, `translate_and_attach_subfile`, `write_translation_copy`, `retimed_text`, `translate_next_chunk` |
 | `ai_source_timing.py` | Check of the English source against the embedded timing, with the same full probe as background sync: aligned, a fixed offset, a better-timed alternative, or a per-section fit; when no downloaded subtitle fits, the video's own English text track (`EMBEDDED_SOURCE`, when `embedded_translate.embedded_track_available`). Runs in the background beside a full-file translation (it no longer delays it). Logs start with `AI source timing`. | `check_ai_source`, `start_source_verification`, `best_timed_alternative_source`, `best_sectioned_source` |
 | `background_sync.py` | Daemon thread that checks a directly attached subtitle against the embedded timing, retimes it or replaces it; as a last resort fits a subtitle per section, and when nothing fits AI-translates a timing-confirmed English subtitle, or else the video's own English text track. Logs start with `Background subtitle`. | `start_background_subtitle_sync` |
@@ -187,6 +187,12 @@ more than `core` take `ctx` as their first argument. `PlaybackState` fields
   stream and cleared the temp folder.
 - Every log line keeps its wording; the owner and earlier reports search the
   Kodi log for them.
+- No error in one video's subtitle pass may end the service. On 2026-12-14 (Hansel & Gretel's
+  Halloween) playback stopped 1.6 s in, during the runtime search; the embedded-track step then
+  asked Kodi for the playing file, `getPlayingFile` raised `Kodi is not playing any file`, and a4k
+  did nothing for any video until Kodi restarted. `service.start` catches errors around
+  `attach_runtime_subtitle` and `translate_next_chunk` (log: `Subtitle pass failed for this video,
+  service keeps running`) and marks the video done so it is not retried every poll.
 
 ## Tests
 
@@ -199,7 +205,8 @@ real poll loop; `tests/test_embedded_wait.py` covers the early end of the
 embedded-track wait, the TS/M2TS exception and the timing-read delay;
 `tests/test_embedded_text.py` builds small Matroska files in memory and covers
 the text extraction (codecs, compression, unindexed tracks, SDH choice, failed
-reads, stop). Run `python3 -m unittest discover -s tests` from the addon folder.
+reads, stop); `tests/test_service_crash_guard.py` covers playback that stops during
+a pass (no URL instead of an error, and the poll loop surviving a failed pass). Run `python3 -m unittest discover -s tests` from the addon folder.
 
 ## Refactor history
 

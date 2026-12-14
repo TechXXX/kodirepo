@@ -1,6 +1,12 @@
 > Maintainer note: Read `README.md` first for the current file map and shipped
 > behavior. This file is release history only.
 
+* v3.23.80:
+  * `selector_handoff.current_playing_url` answers `''` when Kodi plays nothing instead of raising. Hansel & Gretel's Halloween (2026-12-14), stopped 1.6 s in during the runtime search: the embedded-track step called `getPlayingFile`, got `Kodi is not playing any file`, and the exception ended `service.start`; the next play logged nothing from a4k.
+  * `service.start` catches errors around `attach_runtime_subtitle` and `translate_next_chunk`, logs `Subtitle pass failed for this video, service keeps running` with the traceback, and marks the video done.
+  * Live on the MacBook: a stop 1.6 s in during the runtime search, then a replay that a4k handled normally.
+  * New `tests/test_service_crash_guard.py` (both tests fail on 3.23.79). Tests: 200.
+
 * v3.23.79:
   * `fallback_match_is_confirmed` also requires `matched_cues` of at least 1.5 times `chance_matches`, the median ordered-match count over every offset `_ordered_offset` scans. A torrent named Apt.Pupil.1998…-N0DS13 that held The Good Son (1993) gave its embedded English track to the AI source check: 166 pairs at -10.1 s against 137 by chance, and the Dutch translation ran 10 s early. A real alignment stands clear of chance (The Mist: 866 against 358).
   * Live on the MacBook: the same file then rejected -18.5 s (101 against chance 73) and kept the embedded translation; the Apt Pupil [Prof] Dutch SRT still applied -3.9 s (648 of 708 cues).

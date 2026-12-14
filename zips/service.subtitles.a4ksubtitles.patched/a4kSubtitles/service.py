@@ -100,11 +100,27 @@ def start(api):
 
         core.logger.debug('use_ai_translation: %s, ai_translation_active: %s, subfile: %s' % (use_ai, state.ai_translation_active, subfile))
         if use_ai and state.ai_translation_active and subfile:
-            if not translate_next_chunk(ctx, subfile, ai_provider, ai_api_key, ai_model):
+            try:
+                translated = translate_next_chunk(ctx, subfile, ai_provider, ai_api_key, ai_model)
+            except Exception:
+                log_pass_failure(core)
+                translated = False
+            if not translated:
                 core.logger.debug('AI translation failed, marking subtitles check as done')
                 state.has_done_subs_check = True
 
             core.logger.debug('Skipping subtitle download due to AI translation')
             continue
 
-        attach_runtime_subtitle(ctx, use_ai, ai_provider, ai_api_key, ai_model)
+        try:
+            attach_runtime_subtitle(ctx, use_ai, ai_provider, ai_api_key, ai_model)
+        except Exception:
+            # One video's subtitle pass must never end the service: before this guard an
+            # error here stopped a4k for every later video until Kodi restarted.
+            log_pass_failure(core)
+            state.has_done_subs_check = True
+
+
+def log_pass_failure(core):
+    import traceback
+    core.logger.error('Subtitle pass failed for this video, service keeps running: %s' % traceback.format_exc())

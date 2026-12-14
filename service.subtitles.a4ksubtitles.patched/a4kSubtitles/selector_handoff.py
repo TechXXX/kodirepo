@@ -52,12 +52,19 @@ def clear_runtime_state(core, clear_temp=False):
 
 
 def current_playing_url(core):
-    return (
+    """Kodi's playing URL, or '' when nothing plays (getPlayingFile raises then)."""
+    url = (
         core.kodi.xbmc.getInfoLabel('Player.FilenameAndPath')
         or core.kodi.xbmc.getInfoLabel('Player.Filenameandpath')
-        or core.kodi.xbmc.Player().getPlayingFile()
-        or ''
     )
+    if url:
+        return url
+    try:
+        return core.kodi.xbmc.Player().getPlayingFile() or ''
+    except Exception:
+        # Playback stopped while a subtitle pass was still running (2026-12-14:
+        # this ended the whole service until Kodi restarted).
+        return ''
 
 
 def direct_playback_url(core):
