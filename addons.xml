@@ -247,7 +247,7 @@ v0.1.0
 INFO: For latest changes see Changelog within Tools of add-on.</news>
         </extension>
     </addon>
-    <addon id="plugin.video.fenlight.patched" name="Fen Light Patched" provider-name="DutchTech" version="2.0.177">
+    <addon id="plugin.video.fenlight.patched" name="Fen Light Patched" provider-name="DutchTech" version="2.0.178">
         <requires>
             <import addon="xbmc.python" version="3.0.0" />
             <import addon="script.module.requests" version="2.19.1" />
@@ -271,7 +271,11 @@ INFO: For latest changes see Changelog within Tools of add-on.</news>
                 <icon>resources/media/baslite_icon_blue.png</icon>
                 <fanart>resources/media/fenlight_fanart2.jpg</fanart>
             </assets>
-            <news>[v2.0.177]:
+            <news>[v2.0.178]:
+  * When a cached TorBox torrent ships a subtitle file with its video (YTS does), Fen now keeps it instead of throwing it away. A Dutch one is shown directly; an English one is AI-translated by a4kSubtitles when it finds no Dutch subtitle.
+  * The source list now also shows the video's file name when it says more than the torrent's name, such as the release group: Torrentio names YTS torrents by the film only.
+
+[v2.0.177]:
   * TorBox movie playback now picks the file whose name matches the film, not simply the largest. A torrent that holds only another film is skipped and the next source plays.
   * Autoplay with subtitle matching now also reads the file name Torrentio reports inside each torrent, so a subtitle made for that exact file ranks its source first. A subtitle named only by title and year no longer counts as a release match.
 
@@ -1812,7 +1816,7 @@ v0.1.0
 - Initial log uploader with manual uploads, startup uploads, error-triggered uploads, redaction, and a stdlib VPS receiver.</news>
         </extension>
     </addon>
-    <addon id="service.subtitles.a4ksubtitles.patched" name="a4kSubtitles Patched" version="3.23.80" provider-name="DutchTech">
+    <addon id="service.subtitles.a4ksubtitles.patched" name="a4kSubtitles Patched" version="3.23.81" provider-name="DutchTech">
         <requires>
             <import addon="script.module.requests" />
             <import addon="vfs.libarchive" optional="true" />
@@ -1837,6 +1841,10 @@ Supports: OpenSubtitles, BSPlayer, Podnadpisi.NET, SubDL, Addic7ed
                 <screenshot>screenshot-03.png</screenshot>
             </assets>
             <news>
+[v3.23.81]:
+  * a4k now uses the subtitle file that came with the video (Fen Light Patched 2.0.178 hands it over from the torrent or TorBox Cloud): a Dutch one is attached, an English one is AI-translated when no Dutch subtitle is found.
+  * Subtitles whose lines mostly flash by in under a second now keep each line on screen long enough to read, never past the next line. Start times stay exactly as they are, and normally timed subtitles are left unchanged.
+
 [v3.23.80]:
   * Stopping a video in its first seconds, while a4k was still searching, could switch a4k off until Kodi restarted: no later video got subtitles. a4k now just skips that video and keeps running.
 

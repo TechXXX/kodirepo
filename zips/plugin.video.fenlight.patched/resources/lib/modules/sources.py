@@ -14,8 +14,8 @@ from scrapers import external, folders
 from modules import debrid, kodi_utils, settings, metadata, watched_status
 from modules.player import FenLightPlayer
 from modules.source_utils import get_cache_expiry, make_alias_dict, multi_episode_span
-from modules.subtitle_language import detect_dutch_srt
-from modules.utils import clean_file_name, string_to_float, safe_string, remove_accents, get_datetime, append_module_to_syspath, manual_function_import, manual_module_import
+from modules.subtitle_language import detect_dutch_srt, detect_srt_language
+from modules.utils import source_display_name, clean_file_name, string_to_float, safe_string, remove_accents, get_datetime, append_module_to_syspath, manual_function_import, manual_module_import
 logger = kodi_utils.logger
 
 get_icon, notification, sleep, xbmc_monitor = kodi_utils.get_icon, kodi_utils.notification, kodi_utils.sleep, kodi_utils.xbmc_monitor
@@ -1094,6 +1094,44 @@ class Sources():
 				if language == name or language in aliases: languages.update((name,) + aliases)
 		return languages
 
+	def _prepare_torrent_subtitles(self, item):
+		"""Download the subtitle files shipped in the resolved torrent; sidecar paths and a4k hand-off entries."""
+		subtitles = item.get('torrent_subtitles') or []
+		if not subtitles: return [], []
+		subtitle_dir = kodi_utils.translate_path('special://profile/addon_data/plugin.video.fenlight.patched/torrent_subtitles')
+		try:
+			kodi_utils.make_directories(subtitle_dir)
+			for old_file in os.listdir(subtitle_dir): os.remove(os.path.join(subtitle_dir, old_file))
+		except: pass
+		paths, sidecars = [], []
+		for subtitle in subtitles:
+			try:
+				file_name = re.sub(r'[^A-Za-z0-9._ -]+', '_', subtitle['name'])
+				downloaded = os.path.join(subtitle_dir, file_name)
+				if not kodi_utils.copy_file(subtitle['url'], downloaded): continue
+				# The text decides; the file's own language tag only when the text is not clear enough.
+				language = {'nl': 'Dutch', 'en': 'English'}.get(detect_srt_language(downloaded)) or subtitle.get('language') or ''
+				destination = downloaded
+				if language:
+					destination = '%s.%s.srt' % (downloaded[:-4], 'nl' if language == 'Dutch' else 'en')
+					os.replace(downloaded, destination)
+					sidecars.append({'path': destination, 'language': language, 'name': subtitle['name'], 'origin': 'torrent'})
+				paths.append(destination)
+			except: continue
+		logger('Fen Light Patched', 'TorBox torrent subtitles prepared | source=%s | downloaded=%s | languages=%s | first=%s' % (
+			item.get('name', ''), len(paths), ','.join(i['language'] for i in sidecars) or 'unknown', subtitles[0].get('name', '')))
+		return paths, sidecars
+
+	def _cloud_sidecars(self, paths):
+		sidecars = []
+		for path in paths or []:
+			try:
+				if not os.path.isfile(path) or not path.lower().endswith('.srt'): continue
+				language = {'nl': 'Dutch', 'en': 'English'}.get(detect_srt_language(path))
+				if language: sidecars.append({'path': path, 'language': language, 'name': os.path.basename(path), 'origin': 'cloud'})
+			except: continue
+		return sidecars
+
 	def _prepare_cloud_subtitles(self, item):
 		if item.get('scrape_provider') != 'tb_cloud': return []
 		subtitles = item.get('cloud_subtitles') or []
@@ -1165,7 +1203,7 @@ class Sources():
 				elif provider == 'folders': provider = item['source']
 				provider_text = provider.upper()
 				extra_info = '[B]%s[/B] | [B]%s[/B] | %s' %  (item['quality'], item['size_label'], item['extraInfo'])
-				display_name = item['display_name'].upper()
+				display_name = source_display_name(item).upper()
 				resolve_item['resolve_display'] = '%02d. [B]%s[/B][CR]%s[CR]%s' % (count, provider_text, extra_info, display_name)
 				processed_items_append(resolve_item)
 				if provider == 'easynews':
@@ -1200,7 +1238,10 @@ class Sources():
 						if self.progress_dialog.iscanceled() or monitor.abortRequested(): break
 						url = self.resolve_sources(item)
 						if url:
-							item['cloud_subtitle_paths'] = self._prepare_cloud_subtitles(item)
+							cloud_subtitle_paths = self._prepare_cloud_subtitles(item)
+							torrent_subtitle_paths, torrent_sidecars = self._prepare_torrent_subtitles(item)
+							item['cloud_subtitle_paths'] = cloud_subtitle_paths + torrent_subtitle_paths
+							item['sidecar_subtitles'] = self._cloud_sidecars(cloud_subtitle_paths) + torrent_sidecars
 							resolve_percent = 0
 							self.progress_dialog.busy_spinner('false')
 							self.progress_dialog.update_resolver(percent=resolve_percent)
@@ -1355,6 +1396,7 @@ class Sources():
 				url = debrid.resolve_magnet(item_url, _hash, store_to_cloud, title, season, episode, temporary_download=True, premiered=premiered, **movie_match)
 				if item is not None: item['_torbox_download_id'] = debrid.temporary_download_id
 			else: url = debrid.resolve_magnet(item_url, _hash, store_to_cloud, title, season, episode, premiered=premiered, **movie_match)
+			if item is not None: item['torrent_subtitles'] = getattr(debrid, 'torrent_subtitles', None) or []
 		except: url = None
 		return url
 

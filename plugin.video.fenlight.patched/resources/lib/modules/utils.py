@@ -147,6 +147,21 @@ def batch_replace(s, replace_info):
 		s = str(s).replace(r[0], r[1])
 	return s
 
+def source_display_name(item):
+	"""The name a source list shows: the torrent's name, plus the video file's name when that says more.
+
+	Torrentio titles YTS torrents by the film alone ("Hansel & Gretel's Halloween (2026) [1080p]
+	[WEBRip] [5.1]"); the release group is only in the file name it sends beside it.
+	"""
+	name = item.get('display_name') or ''
+	file_name = item.get('torrent_file_name') or ''
+	if not file_name: return name
+	shown = clean_file_name(re.sub(r'\.[A-Za-z0-9]{2,4}$', '', file_name).replace('-', ' ').replace('+', ' '))
+	shown = ' '.join(shown.split())
+	words = lambda text: set(re.findall(r'[a-z0-9]+', text.lower()))
+	if not shown or not words(shown) - words(name): return name
+	return '%s  |  FILE: %s' % (name, shown)
+
 def clean_file_name(s, use_encoding=False, use_blanks=True):
 	try:
 		hex_entities = [['&#x26;', '&'], ['&#x27;', '\''], ['&#xC6;', 'AE'], ['&#xC7;', 'C'],

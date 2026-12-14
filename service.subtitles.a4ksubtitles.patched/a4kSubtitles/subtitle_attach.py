@@ -15,6 +15,11 @@
    (full-file) when the payload says `requires_ai_translation`.
 3. A runtime search in the preferred languages (`keep_translated=True`, it
    never AI-translates), attaching the first result that downloads.
+
+Subtitle files that came with the video (Fen downloads them from its torrent or
+TorBox cloud folder, `selector.sidecar_subtitle`): a Dutch one Kodi did not
+select is attached before step 2; an English one is AI-translated (full file)
+after step 3, before the video's own English track is tried.
 """
 
 from a4kSubtitles import selector_handoff as selector
@@ -172,6 +177,57 @@ def download_and_attach_result(ctx, result, preferredlang, preferredlang_preai, 
     )
 
 
+def copy_sidecar_to_temp(core, subtitle, language_code_suffix):
+    """A copy of Fen's sidecar file in a4k's temp folder, where the attach and translation paths work."""
+    core.os.makedirs(core.utils.temp_dir, exist_ok=True)
+    stem = core.os.path.splitext(core.os.path.basename(subtitle['path']))[0]
+    for suffix in ('.nl', '.en'):
+        if stem.lower().endswith(suffix):
+            stem = stem[:-len(suffix)]
+    destination = core.os.path.join(core.utils.temp_dir, '%s.%s.srt' % (stem, language_code_suffix))
+    with open(subtitle['path'], 'rb') as source, open(destination, 'wb') as target:
+        target.write(source.read())
+    return destination
+
+
+def sidecar_result(subtitle, language):
+    return {'name': subtitle.get('name') or '', 'lang': language, 'service_name': 'sidecar',
+            'action_args': {'filename': subtitle.get('name') or '', 'lang': language}}
+
+
+def attach_sidecar_preferred(ctx, preferredlang):
+    """Attach the video's own preferred-language subtitle file when Kodi did not select it."""
+    core, state = ctx.core, ctx.state
+    subtitle = selector.sidecar_subtitle(core, preferredlang)
+    if not subtitle:
+        return False
+    subfile = copy_sidecar_to_temp(core, subtitle, 'nl' if str(preferredlang).lower() == 'dutch' else 'sub')
+    state.last_subfile = subfile
+    core.logger.debug('Attaching the %s subtitle that came with the video | origin=%s | subtitle=%s' % (
+        preferredlang, subtitle.get('origin', ''), subtitle.get('name', '')))
+    set_subtitles(core, subfile)
+    state.attached_subtitle_active = True
+    start_background_subtitle_sync(ctx, subfile, sidecar_result(subtitle, preferredlang))
+    return True
+
+
+def translate_sidecar_english(ctx, preferredlang, ai_provider, ai_api_key, ai_model):
+    """AI-translate the English subtitle file that came with the video (full file)."""
+    core, state = ctx.core, ctx.state
+    subtitle = selector.sidecar_subtitle(core, 'English')
+    if not subtitle:
+        return False
+    subfile = copy_sidecar_to_temp(core, subtitle, 'en')
+    state.last_subfile = subfile
+    core.logger.debug('Translating the English subtitle that came with the video | origin=%s | subtitle=%s' % (
+        subtitle.get('origin', ''), subtitle.get('name', '')))
+    return translate_and_attach_subfile(
+        ctx, subfile, preferredlang, ai_provider, ai_api_key, ai_model,
+        "English subtitle that came with the video", 'sidecar_english_full', True,
+        (sidecar_result(subtitle, 'English'), 'English'),
+    )
+
+
 def update_sub_stream(ctx, preferredlang, prefer_sdh, prefer_forced, force=False, reason=''):
     """Switch to a preferred-language subtitle stream the player already has. True when one is selected."""
     core = ctx.core
@@ -311,6 +367,12 @@ def attach_runtime_subtitle(ctx, use_ai, ai_provider, ai_api_key, ai_model):
     languages = remove_english_search_languages_for_ai(core, languages, preferredlang, use_ai)
     preferredlang_preai = preferredlang
 
+    try:
+        if attach_sidecar_preferred(ctx, preferredlang):
+            return
+    except Exception as exc:
+        core.logger.debug('Sidecar subtitle attach skipped: %s' % exc)
+
     forced_result, forced_payload = selector.forced_subtitle_result(core)
     if forced_result:
         try:
@@ -408,6 +470,11 @@ def attach_runtime_subtitle(ctx, use_ai, ai_provider, ai_api_key, ai_model):
         return
 
     if use_ai:
+        try:
+            if translate_sidecar_english(ctx, preferredlang_preai, ai_provider, ai_api_key, ai_model):
+                return
+        except Exception as exc:
+            core.logger.debug('Sidecar English translation skipped: %s' % exc)
         if translate_embedded_live(
             ctx, preferredlang_preai, ai_provider, ai_api_key, ai_model,
             "video's own English subtitle track (no other subtitle found)",

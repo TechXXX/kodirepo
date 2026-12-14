@@ -118,9 +118,26 @@ Runtime handoff:
 - `player.py` sets `subs.selector_source_key`.
 - `player.py` sets `subs.selector_payload` when the selected source has a
   selector-matched subtitle.
+- `player.py` sets `subs.sidecar_subtitles` (JSON: `playback_url` and a list of
+  `path`, `language`, `name`, `origin`) when the played video came with Dutch or
+  English subtitle files: those of its TorBox torrent (`torbox_api.resolve_magnet`
+  asks for their links, picked by `modules/torrent_subtitles.py`, before the
+  temporary transfer is deleted; `sources._prepare_torrent_subtitles` downloads
+  them to `addon_data/.../torrent_subtitles` and reads their language with
+  `subtitle_language.detect_srt_language`) or of its TorBox Cloud folder. Kodi
+  also gets them as listitem subtitles.
 - a4k's service loop reads those properties and may attach the exact matched
   subtitle, after first preferring an embedded preferred-language subtitle
-  stream already present in Kodi.
+  stream already present in Kodi. A Dutch sidecar is attached before the
+  selector pick; an English one is AI-translated when the runtime Dutch search
+  finds nothing.
+
+Source list names: Torrentio names some torrents by the film alone (YTS:
+`Hansel & Gretel's Halloween (2026) [1080p] [WEBRip] [5.1]`); the release group
+is only in the file name it reports. `utils.source_display_name` adds
+`  |  FILE: <file name>` to the shown name when that file name has words the
+name lacks. Only the list and the resolve dialog use it; `display_name`, which
+the subtitle matcher reads, is unchanged.
 
 Selector policy belongs in `resources/lib/fenlightsubs/subtitle_selector.py`.
 Fen should wire data into the selector; it should not grow ad hoc title or

@@ -9,6 +9,7 @@ import unittest
 from service_fakes import make_ctx
 
 from a4kSubtitles import subtitle_positions
+from a4kSubtitles.subtitle_durations import lengthen_text
 from a4kSubtitles.subtitle_positions import centre_text, set_subtitles
 
 PBS = (
@@ -60,15 +61,17 @@ class SetSubtitlesTest(unittest.TestCase):
         set_subtitles(self.ctx.core, path)
         self.assertEqual([path], self.ctx.core.kodi.attached)
         with open(path, encoding='utf-8') as handle:
-            self.assertEqual(centre_text(PBS), handle.read())
+            self.assertEqual(lengthen_text(centre_text(PBS))[0], handle.read())
         self.assertIn('Centred 4 subtitle position tags', self.ctx.core.logger.text())
+        self.assertIn('Kept 5 too-short subtitle lines up longer', self.ctx.core.logger.text())
 
     def test_bytes_that_are_not_utf8_survive(self):
         data = u'1\n00:00:01,000 --> 00:00:02,000\n{\\an1}Caf\xe9 – ok\n'.encode('cp1252')
         path = self.write('Show.cp1252.srt', data)
         set_subtitles(self.ctx.core, path)
         with open(path, 'rb') as handle:
-            self.assertEqual(data.replace(b'{\\an1}', b''), handle.read())
+            # The line is also kept up 1.2 s instead of 1 s.
+            self.assertEqual(data.replace(b'{\\an1}', b'').replace(b'02,000', b'02,200'), handle.read())
 
     def test_ass_files_and_missing_files_are_left_alone(self):
         data = b'Dialogue: 0,0:00:01.00,0:00:02.00,Default,,0,0,0,,{\\an7}Sign\n'

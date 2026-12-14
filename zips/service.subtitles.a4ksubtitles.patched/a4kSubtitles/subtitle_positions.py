@@ -11,6 +11,11 @@ positions are real typesetting.
 
 import re
 
+try:
+    from .subtitle_durations import lengthen_short_lines
+except ImportError:  # loaded on its own, outside the package
+    from subtitle_durations import lengthen_short_lines
+
 POSITION_TAG = re.compile(r'\\an([1-9])')
 TAG_BLOCK = re.compile(r'\{([^{}\n]*)\}')
 CENTRED_EXTENSIONS = ('.srt',)
@@ -59,8 +64,14 @@ def centre_positions(path):
 
 
 def set_subtitles(core, path):
-    """Attach a subtitle to the playing video, with its position tags centred first."""
+    """Attach a subtitle to the playing video, with its position tags centred and too-short lines lengthened first."""
     changed = centre_positions(path)
     if changed:
         core.logger.debug('Centred %s subtitle position tags | file=%s' % (changed, path))
+    try:
+        lengthened = lengthen_short_lines(path)
+    except Exception:
+        lengthened = 0
+    if lengthened:
+        core.logger.debug('Kept %s too-short subtitle lines up longer | file=%s' % (lengthened, path))
     core.kodi.xbmc.Player().setSubtitles(path)

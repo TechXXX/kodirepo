@@ -4,6 +4,7 @@ from windows.base_window import BaseDialog, select_dialog, ok_dialog
 from modules.source_utils import source_filters
 from modules.settings import provider_sort_ranks
 from modules import kodi_utils
+from modules.utils import source_display_name
 # logger = kodi_utils.logger
 
 kodi_dialog = kodi_utils.kodi_dialog
@@ -128,7 +129,7 @@ class SourcesResults(BaseDialog):
 					get = item.get
 					listitem = self.make_listitem()
 					set_properties = listitem.setProperties
-					scrape_provider, source, quality, name = get('scrape_provider'), get('source'), get('quality', 'SD'), get('display_name')
+					scrape_provider, source, quality, name = get('scrape_provider'), get('source'), get('quality', 'SD'), source_display_name(item)
 					basic_quality, quality_icon = self.get_quality_and_path(lower(quality))
 					pack = get('package', 'false') in pack_check
 					extraInfo = get('extraInfo', '')

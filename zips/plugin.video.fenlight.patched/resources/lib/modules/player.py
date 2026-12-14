@@ -809,6 +809,10 @@ class FenLightPlayer(xbmc_player):
 			else: clear_property('subs.selector_payload')
 			if selector_source_key or selector_payload: set_property('subs.selector_playback_url', self.url)
 			else: clear_property('subs.selector_playback_url')
+			# Subtitle files that came with this video (its torrent or cloud folder): a4k AI-translates an English one.
+			sidecars = playing_item.get('sidecar_subtitles') or []
+			if sidecars: set_property('subs.sidecar_subtitles', json.dumps({'playback_url': self.url, 'subtitles': sidecars}))
+			else: clear_property('subs.sidecar_subtitles')
 		except: pass
 
 	def set_next_episode_property(self, meta=None, tmdb_id='', season='', episode=''):
@@ -843,6 +847,7 @@ class FenLightPlayer(xbmc_player):
 		clear_property('subs.selector_source_key')
 		clear_property('subs.selector_payload')
 		clear_property('subs.selector_playback_url')
+		clear_property('subs.sidecar_subtitles')
 
 	def clear_playing_item(self):
 		playing_item = getattr(self, 'playing_item', {}) or {}

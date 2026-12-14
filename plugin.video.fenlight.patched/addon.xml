@@ -1,4 +1,4 @@
-<addon id="plugin.video.fenlight.patched" name="Fen Light Patched" provider-name="DutchTech" version="2.0.177">
+<addon id="plugin.video.fenlight.patched" name="Fen Light Patched" provider-name="DutchTech" version="2.0.178">
     <requires>
         <import addon="xbmc.python" version="3.0.0"/>
         <import addon="script.module.requests" version="2.19.1"/>
@@ -22,7 +22,11 @@
             <icon>resources/media/baslite_icon_blue.png</icon>
             <fanart>resources/media/fenlight_fanart2.jpg</fanart>
         </assets>
-        <news>[v2.0.177]:
+        <news>[v2.0.178]:
+  * When a cached TorBox torrent ships a subtitle file with its video (YTS does), Fen now keeps it instead of throwing it away. A Dutch one is shown directly; an English one is AI-translated by a4kSubtitles when it finds no Dutch subtitle.
+  * The source list now also shows the video's file name when it says more than the torrent's name, such as the release group: Torrentio names YTS torrents by the film only.
+
+[v2.0.177]:
   * TorBox movie playback now picks the file whose name matches the film, not simply the largest. A torrent that holds only another film is skipped and the next source plays.
   * Autoplay with subtitle matching now also reads the file name Torrentio reports inside each torrent, so a subtitle made for that exact file ranks its source first. A subtitle named only by title and year no longer counts as a release match.
 

@@ -11,6 +11,9 @@ selector_source_key_prop = 'subs.selector_source_key'
 selector_payload_prop = 'subs.selector_payload'
 selector_player_filename_prop = 'subs.player_filename'
 selector_playback_url_prop = 'subs.selector_playback_url'
+# Subtitle files that came with the video (its torrent or TorBox cloud folder), downloaded by Fen:
+# {"playback_url": ..., "subtitles": [{"path", "language", "name", "origin"}]}.
+sidecar_subtitles_prop = 'subs.sidecar_subtitles'
 
 
 def matched_subtitle_name(result):
@@ -38,6 +41,7 @@ def clear_runtime_state(core, clear_temp=False):
         selector_payload_prop,
         selector_player_filename_prop,
         selector_playback_url_prop,
+        sidecar_subtitles_prop,
     ):
         try:
             core.kodi.clear_property(prop)
@@ -65,6 +69,30 @@ def current_playing_url(core):
         # Playback stopped while a subtitle pass was still running (2026-12-14:
         # this ended the whole service until Kodi restarted).
         return ''
+
+
+def sidecar_subtitle(core, language):
+    """Fen's downloaded subtitle file in `language` for the video playing now, or None."""
+    raw = core.kodi.get_property(sidecar_subtitles_prop)
+    if not raw:
+        return None
+    try:
+        data = core.json.loads(raw)
+    except Exception:
+        core.logger.debug('Sidecar subtitle hand-off unreadable')
+        return None
+    expected = str(data.get('playback_url') or '').split('|', 1)[0]
+    current = current_playing_url(core).split('|', 1)[0]
+    if expected and current and not current.startswith('plugin://') and current != expected:
+        core.logger.debug('Sidecar subtitles skipped: they belong to another video')
+        return None
+    for subtitle in data.get('subtitles') or []:
+        if str(subtitle.get('language') or '').lower() != str(language or '').lower():
+            continue
+        path = subtitle.get('path') or ''
+        if path and core.os.path.isfile(path):
+            return subtitle
+    return None
 
 
 def direct_playback_url(core):

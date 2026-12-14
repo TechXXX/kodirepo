@@ -126,6 +126,8 @@ During playback, Fen publishes Kodi window properties:
 - `subs.selector_source_key`
 - `subs.selector_payload`
 - `subs.selector_playback_url`
+- `subs.sidecar_subtitles` (subtitle files that came with the video, downloaded
+  by Fen from its torrent or TorBox Cloud folder; see `docs/service-structure.md`)
 - `script.trakt.ids`
 
 `a4kSubtitles/selector_handoff.py` reads the selector properties. If the payload still

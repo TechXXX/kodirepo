@@ -368,6 +368,7 @@ class TorBoxAPI:
 		step = 'start'
 		try:
 			self.temporary_download_id = None
+			self.torrent_subtitles = []
 			file_url, match, torrent_id = None, False, None
 			extensions = supported_video_extensions()
 			extras_filtering_list = tuple(i for i in EXTRAS if not i in title.lower())
@@ -423,6 +424,9 @@ class TorBoxAPI:
 				self._log_resolve_failure(step, torrent_id, info_hash, title, 'attempts=%s | %s' % (attempts, reason))
 				return None
 			if attempts > 1: logger('Fen Light Patched', 'TorBox resolve download link ready after retry | torrent_id=%s | attempts=%s' % (torrent_id, attempts))
+			if not temporary_download:
+				# Before the temporary transfer is deleted: links to the subtitle files shipped with this video.
+				self.torrent_subtitles = self._torrent_subtitle_links(torrent_id, torrent_files, file_key, season, episode, premiered, extensions)
 			if store_to_cloud and file_url: logger('Fen Light Patched', 'TorBox resolve keeping transfer alive | torrent_id=%s | title=%s | success=True' % (torrent_id, title))
 			return file_url
 		except Exception as e:
@@ -434,6 +438,27 @@ class TorBoxAPI:
 					if store_to_cloud: self._queue_temporary_transfer('torrent', torrent_id)
 					Thread(target=self.cleanup_temporary_transfer, args=('torrent', torrent_id)).start()
 					self.temporary_download_id = None
+
+	def _torrent_subtitle_links(self, torrent_id, torrent_files, file_key, season, episode, premiered, extensions):
+		try:
+			from modules.torrent_subtitles import pick_torrent_subtitles
+			video_id = int(file_key.split(',')[1])
+			video = next((i for i in torrent_files if i.get('id') == video_id), {})
+			video_path = video.get('name') or video.get('short_name') or ''
+			video_count = len([i for i in torrent_files if (i.get('short_name') or '').lower().endswith(tuple(extensions))])
+			episode_match = (lambda path: seas_ep_filter(season, episode, path.replace('/', '.'), premiered=premiered)) if season else None
+			picked = pick_torrent_subtitles(torrent_files, video_path, episode_match, video_count)
+			links = []
+			for subtitle in picked:
+				url = self.unrestrict_link('%d,%d' % (torrent_id, subtitle['id']))
+				if url: links.append(dict(subtitle, url=url))
+			if picked:
+				logger('Fen Light Patched', 'TorBox resolve found subtitles in torrent | torrent_id=%s | subtitles=%s | links=%s | first=%s' % (
+					torrent_id, len(picked), len(links), self._log_safe(picked[0]['path'])))
+			return links
+		except Exception as e:
+			logger('Fen Light Patched', 'TorBox torrent subtitles skipped | torrent_id=%s | error=%s' % (torrent_id, self._log_safe(repr(e))))
+			return []
 
 	def display_magnet_pack(self, magnet_url, info_hash, download=False):
 		from modules.source_utils import supported_video_extensions

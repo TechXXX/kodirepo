@@ -1,6 +1,12 @@
 > Maintainer note: Read `README.md` first for the current file map and shipped
 > behavior. This file is release history only.
 
+* v3.23.81:
+  * New `selector_handoff.sidecar_subtitle` reads Fen's `subs.sidecar_subtitles` hand-off (the subtitle files of the video's torrent or TorBox Cloud folder, downloaded by Fen 2.0.178) and only trusts it for the URL that is playing. `subtitle_attach.attach_sidecar_preferred` attaches a Dutch one before the selector step; `translate_sidecar_english` AI-translates an English one (full file, source `sidecar_english_full`) after the runtime Dutch search, before the embedded English track. Hansel & Gretel's Halloween (2026-12-14): the YTS torrent's English `.srt` was the only subtitle anywhere.
+  * New `subtitle_durations.py`, called from `subtitle_positions.set_subtitles`: an SRT whose median line lasts under 1.3 s keeps each line up for its reading time (at least 1.2 s, 15 letters a second, at most 6 s), never closer than 0.08 s to the next line. Only end times move. The YTS file (median 0.67 s) gets 839 of 1,117 lines lengthened; 28 normal files from TorBox Cloud (median 1.8-3.4 s) and Elf's OpenSubtitles Dutch file (2.07 s) stay byte-for-byte the same.
+  * Live on the MacBook: Hansel translated from the torrent's subtitle with `Kept N too-short subtitle lines up longer`; Spider-Man's embedded Dutch track and Elf's downloaded Dutch subtitle untouched.
+  * New `tests/test_sidecar_subtitles.py` and `tests/test_subtitle_durations.py`; four tests that read an attached file's exact text now expect the longer end times. Tests: 209.
+
 * v3.23.80:
   * `selector_handoff.current_playing_url` answers `''` when Kodi plays nothing instead of raising. Hansel & Gretel's Halloween (2026-12-14), stopped 1.6 s in during the runtime search: the embedded-track step called `getPlayingFile`, got `Kodi is not playing any file`, and the exception ended `service.start`; the next play logged nothing from a4k.
   * `service.start` catches errors around `attach_runtime_subtitle` and `translate_next_chunk`, logs `Subtitle pass failed for this video, service keeps running` with the traceback, and marks the video done.

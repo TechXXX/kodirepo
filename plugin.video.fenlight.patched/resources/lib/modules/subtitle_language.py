@@ -30,6 +30,42 @@ _HTML_TAG = re.compile(r'<[^>]+>')
 _SRT_TAG = re.compile(r'\{[^}]+\}')
 
 
+def detect_srt_language(path):
+	"""'nl', 'en' or '' when a useful subtitle sample clearly looks Dutch or English."""
+	if detect_dutch_srt(path): return 'nl'
+	words = _sample_words(path)
+	if len(words) < 160: return ''
+	counts = Counter(words)
+	scores = {language: sum(min(counts[word], 8) for word in markers) for language, markers in _OTHER_MARKERS.items()}
+	scores['nl'] = sum(min(counts[word], 8) for word in _DUTCH_DISTINCTIVE)
+	english = scores.pop('en')
+	distinct_english = sum(counts[word] > 0 for word in _OTHER_MARKERS['en'])
+	if english >= 40 and distinct_english >= 10 and english >= 2.5 * max(max(scores.values()), 1): return 'en'
+	return ''
+
+
+def _sample_words(path):
+	try:
+		with open(path, 'rb') as stream: raw = stream.read(512 * 1024)
+	except (OSError, TypeError): return []
+	for encoding in ('utf-8-sig', 'utf-16', 'cp1252'):
+		try:
+			content = raw.decode(encoding)
+			break
+		except UnicodeError: continue
+	else: return []
+	words = []
+	for line in content.splitlines():
+		line = line.strip()
+		if not line or line.isdigit() or _TIMECODE.match(line) or line.upper() == 'WEBVTT': continue
+		line = _SRT_TAG.sub(' ', _HTML_TAG.sub(' ', html.unescape(line)))
+		words.extend(_WORD.findall(line.lower()))
+	if len(words) > 1200:
+		middle = len(words) // 2
+		words = words[:400] + words[middle - 200:middle + 200] + words[-400:]
+	return words
+
+
 def detect_dutch_srt(path):
 	"""Return True only when a useful subtitle sample clearly looks Dutch."""
 	try:

@@ -1114,7 +1114,8 @@ class AllCapsTranslationTest(unittest.TestCase):
     def assert_attached_calm(self, ctx):
         for path in set(ctx.core.kodi.attached):
             with open(path, encoding='utf-8') as handle:
-                self.assertIn(self.CALM, handle.read())
+                # A file attached through set_subtitles keeps its last line up 1.2 s (to 03,200).
+                self.assertIn(self.CALM, handle.read().replace('00:00:03,200', '00:00:03,000'))
 
     def test_the_ai_reads_a_sentence_cased_copy_of_the_full_file(self):
         translator = StagedTranslator(batches=2)

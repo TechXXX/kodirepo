@@ -16,8 +16,8 @@ move, add or remove a function.
 | --- | --- | --- |
 | `service.py` | The poll loop only: settings checks, playback-change detection, fast polling while a selector payload waits, then hands off. An error in one video's subtitle pass is logged and marks that video done; it never ends the loop. | `start(api)`, `log_pass_failure` |
 | `service_state.py` | All per-playback state and the context passed everywhere. | `PlaybackState`, `ServiceContext` |
-| `subtitle_attach.py` | One pass per video: existing stream, Fen selector pick, runtime search. Direct attach starts background sync; the English AI fallback is translated at once and timing-checked in the background. With nothing found at all, the video's own English text track is the last resort. | `attach_runtime_subtitle`, `download_and_attach_result`, `update_sub_stream`, `prepare_runtime_attach_subfile` |
-| `selector_handoff.py` | Fen Light Patched selector window properties, and checks that a payload belongs to the video playing now. `current_playing_url` answers `''` when Kodi plays nothing (`getPlayingFile` raises then). | `forced_subtitle_result`, `payload_requires_ai_translation`, `direct_playback_url`, `current_playing_url`, `result_identity`, `matched_subtitle_name` |
+| `subtitle_attach.py` | One pass per video: existing stream, the video's own Dutch sidecar file, Fen selector pick, runtime search. Direct attach starts background sync; the English AI fallback is translated at once and timing-checked in the background. With nothing found, the English sidecar file that came with the video is translated, and after that the video's own English text track is the last resort. | `attach_runtime_subtitle`, `download_and_attach_result`, `update_sub_stream`, `prepare_runtime_attach_subfile`, `attach_sidecar_preferred`, `translate_sidecar_english` |
+| `selector_handoff.py` | Fen Light Patched selector window properties, and checks that a payload belongs to the video playing now. `current_playing_url` answers `''` when Kodi plays nothing (`getPlayingFile` raises then). `sidecar_subtitle` reads `subs.sidecar_subtitles`: the subtitle files of the video's torrent or TorBox Cloud folder that Fen downloaded, trusted only for the playback URL they name. | `forced_subtitle_result`, `payload_requires_ai_translation`, `direct_playback_url`, `current_playing_url`, `sidecar_subtitle`, `result_identity`, `matched_subtitle_name` |
 | `ai_translate.py` | AI settings, the `gpt-6-luna` pin, full-file translation with live partial attach and stop on playback end, and the older chunked mode. A full-file translation with a `source_check` starts the background source verification after its first partial attach, retimes its cues for a fixed offset or a per-section fit of the source (live file, later refreshes, final file) and restarts from a better other source (`SOURCE_REPLACED` stop reason; after the translator finished, on the worker thread); `embedded_translate.EMBEDDED_SOURCE` as that source starts the live translation of the video's own English track instead. A per-call token keeps a late result of an older translation from touching a newer one. | `ai_settings`, `pinned_ai_model`, `disable_ai_without_api_key`, `translate_and_attach_subfile`, `write_translation_copy`, `retimed_text`, `translate_next_chunk` |
 | `ai_source_timing.py` | Check of the English source against the embedded timing, with the same full probe as background sync: aligned, a fixed offset, a better-timed alternative, or a per-section fit; when no downloaded subtitle fits, the video's own English text track (`EMBEDDED_SOURCE`, when `embedded_translate.embedded_track_available`). Runs in the background beside a full-file translation (it no longer delays it). Logs start with `AI source timing`. | `check_ai_source`, `start_source_verification`, `best_timed_alternative_source`, `best_sectioned_source` |
 | `background_sync.py` | Daemon thread that checks a directly attached subtitle against the embedded timing, retimes it or replaces it; as a last resort fits a subtitle per section, and when nothing fits AI-translates a timing-confirmed English subtitle, or else the video's own English text track. Logs start with `Background subtitle`. | `start_background_subtitle_sync` |
@@ -27,7 +27,8 @@ move, add or remove a function.
 | `embedded_translate.py` | Translates the video's own English track while it plays, on its own thread: reads the lines from 10 s behind to 4 min ahead of the playhead (first chunk 10 lines, then 40), translates each chunk as a small SRT and refreshes one live file `embedded <video>.translated.live.nld.srt`. Stops on playback stop or change (`state.reset()` clears its token), a blocked server, or Kodi shutdown. `EMBEDDED_ENGLISH_SOURCE` turns the fallback off. Logs start with `Embedded English`. | `translate_embedded_live`, `embedded_track_available`, `EMBEDDED_SOURCE` |
 | `caption_case.py` | All-caps broadcast captions and a4k's AI translations. Before translating, the English source is sentence-cased (full file: a copy in `embedded_work_dir`, the downloaded file untouched; embedded track: each chunk, continuing a sentence from the line before it when that line was read) so the AI reads normal English and gives names their capitals back. After, the same pass is the safety net for lines that still come back in capitals. The pass: a cue with at least 4 letters, 80% of them capitals, is lowercased with a capital at each sentence start (carried over cues), Dutch `IJ` and a short acronym list kept, `>>`/`>>>` turned into `- `. Applied to the full-file live file and final file and to the embedded-track live file; never to downloaded subtitles (names would lose their capitals). Imports nothing from a4k. Log: `Calmed N all-caps subtitle lines`. | `calm_srt_file`, `calm_srt_text`, `calm_cue_texts`, `is_shouting` |
 | `viewer_choice.py` | Keeps a refreshing AI translation (full-file live attach, its timing-fix copy and final file, and the embedded-track translation) from undoing the viewer's pick: once Kodi has shown a4k's subtitle (an external stream, subtitles on), a later look that finds an embedded stream or subtitles off sets `state.viewer_chose_subtitle`; nothing re-attaches for the rest of the video and the translation stops (stop reason `the viewer chose another subtitle`), keeping its files so the viewer can switch back. Switching between a4k's own external files is not a choice. Imports nothing from a4k. Logs: `Live AI subtitle is on screen`, `Viewer chose another subtitle`. | `viewer_chose_other_subtitle`, `confirm_live_subtitle_shown`, `is_external_subtitle` |
-| `subtitle_positions.py` | The one way a4k attaches a subtitle: centres the position tags of an SRT (broadcast captions put `{\an1}` bottom left before most lines; the height is kept) and calls `setSubtitles`. ASS/SSA are left alone. Imports nothing from a4k, so every module may use it. | `set_subtitles`, `centre_positions`, `centre_text` |
+| `subtitle_positions.py` | The one way a4k attaches a subtitle: centres the position tags of an SRT (broadcast captions put `{\an1}` bottom left before most lines; the height is kept), lengthens too-short lines (`subtitle_durations`) and calls `setSubtitles`. ASS/SSA are left alone. Imports nothing from a4k but `subtitle_durations`, so every module may use it. | `set_subtitles`, `centre_positions`, `centre_text` |
+| `subtitle_durations.py` | Keeps lines up long enough to read, only in an SRT whose median line lasts under 1.3 s (a speech-timed file such as the YTS one, median 0.67 s). Only end times move: a line stays up for at least 1.2 s, 15 letters a second, at most 6 s, never closer than 0.08 s to the next line. Normally timed files come out byte-for-byte the same; a second run changes nothing. Log: `Kept N too-short subtitle lines up longer`. | `lengthen_short_lines`, `lengthen_text` |
 | `subtitle_sync.py` | Reads embedded cue start times from the Matroska Cue index over bounded HTTP range reads, picks the reference tracks by tier (English text, English image, other languages), and matches cue timelines, with one offset or per section. | `read_matroska_header`, `read_top_level_element`, `embedded_cue_candidates`, `find_best_offset`, `find_best_section_offsets`, `subtitle_starts`, `retime_srt`, `retime_srt_sections` |
 
 Imports only go down this table: `service` → `subtitle_attach` → (`ai_translate`,
@@ -79,6 +80,10 @@ more than `core` take `ctx` as their first argument. `PlaybackState` fields
      before the embedded tracks), and TS/M2TS files keep the full 5 seconds
      because they can list tracks late. Logs: `Embedded-track wait ended
      early` with `waited=…`, or `Embedded-track wait kept`.
+   - Otherwise a Dutch subtitle file that came with the video (Fen's
+     `subs.sidecar_subtitles` hand-off) that Kodi did not select is attached
+     (`attach_sidecar_preferred`, log `Attaching the Dutch subtitle that came
+     with the video`) and checked by background sync.
    - Otherwise `selector_handoff.forced_subtitle_result` gives Fen's pick. A
      Dutch pick is attached directly and `background_sync` checks its timing.
      An English pick with `requires_ai_translation` goes straight to
@@ -86,7 +91,10 @@ more than `core` take `ctx` as their first argument. `PlaybackState` fields
      its source timing is verified in the background (see step 4).
    - Otherwise a runtime search in the preferred languages
      (`keep_translated=True`, it never AI-translates). When that finds nothing
-     and AI is on, the video's own English text track is the last resort
+     and AI is on, an English subtitle file that came with the video is
+     translated as a whole file (`translate_sidecar_english`, source
+     `sidecar_english_full`, log `Translating the English subtitle that came with
+     the video`); without one, the video's own English text track is the last resort
      (`embedded_translate.translate_embedded_live`).
 3. Both timing checks read the video's timing no earlier than
    `timing_rules.TIMING_READ_START_DELAY_SECONDS` (5 s) after playback start,
@@ -193,6 +201,13 @@ more than `core` take `ctx` as their first argument. `PlaybackState` fields
   did nothing for any video until Kodi restarted. `service.start` catches errors around
   `attach_runtime_subtitle` and `translate_next_chunk` (log: `Subtitle pass failed for this video,
   service keeps running`) and marks the video done so it is not retried every poll.
+- Lengthening lines never moves a start time, and only touches a file that flashes as a whole
+  (median line under 1.3 s). The first version changed every short line and touched 15-35% of
+  the lines in good English files (+0.2 s each); the whole-file check keeps those exactly as
+  they were.
+- A sidecar hand-off is used only for the URL it names: Fen sets it before each playback and
+  clears it with its other properties, but a4k still compares it with the playing URL (without
+  the `|headers` part) so a later video never gets an earlier video's subtitle.
 
 ## Tests
 
@@ -206,7 +221,10 @@ embedded-track wait, the TS/M2TS exception and the timing-read delay;
 `tests/test_embedded_text.py` builds small Matroska files in memory and covers
 the text extraction (codecs, compression, unindexed tracks, SDH choice, failed
 reads, stop); `tests/test_service_crash_guard.py` covers playback that stops during
-a pass (no URL instead of an error, and the poll loop surviving a failed pass). Run `python3 -m unittest discover -s tests` from the addon folder.
+a pass (no URL instead of an error, and the poll loop surviving a failed pass);
+`tests/test_sidecar_subtitles.py` covers the sidecar hand-off (wrong video, Dutch attach, English
+translation, AI off); `tests/test_subtitle_durations.py` covers line lengthening (start times kept,
+normal files untouched, CRLF, cp1252). Run `python3 -m unittest discover -s tests` from the addon folder.
 
 ## Refactor history
 
