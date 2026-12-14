@@ -1,3 +1,6 @@
+[COLOR dodgerblue][B]Version 2.0.175[/B][/COLOR]
+- TorBox Cloud Storage now shows Kodi's local resume time beside each partially watched file. Movie and episode resume settings are unchanged.
+
 [COLOR dodgerblue][B]Version 2.0.174[/B][/COLOR]
 - Playback Options and episode group selection now open even when poster artwork is missing.
 - Fixed missing studio and network details and improved handling of incomplete metadata and non-English titles. Fen Light now logs specific metadata and episode group errors.

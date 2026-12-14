@@ -70,6 +70,35 @@ def tb_cloud(fresh=False):
 	end_directory(handle, False)
 	set_view_mode('view.premium')
 
+def _cloud_resume_labels(folder_id):
+	# Kodi owns playback and resume. Only read bookmarks for this Cloud Storage listing.
+	try:
+		import sqlite3
+		from contextlib import closing
+		from pathlib import Path
+		from xbmc import getLocalizedString
+		# A newer, unused Kodi database may still be present after a downgrade.
+		version = {19: 119, 20: 121, 21: 131}.get(kodi_utils.kodi_version())
+		if version: path = kodi_utils.translate_path('special://profile/Database/MyVideos%d.db' % version)
+		else: path = kodi_utils.get_video_database_path()
+		prefix = build_url({'mode': 'torbox.resolve_tb', 'play': 'true', 'url': '%d,' % int(folder_id)})
+		query = ('SELECT f.strFilename, b.timeInSeconds, b.totalTimeInSeconds FROM bookmark b '
+				'JOIN files f ON f.idFile = b.idFile WHERE b.type = 1 AND instr(f.strFilename, ?) = 1')
+		with closing(sqlite3.connect(Path(path).as_uri() + '?mode=ro', uri=True, timeout=0.1)) as db:
+			rows = db.execute(query, (prefix,)).fetchall()
+		labels = {}
+		template = getLocalizedString(12022) or 'Resume from {0:s}'
+		for url, position, duration in rows:
+			if not isinstance(position, (int, float)) or not isinstance(duration, (int, float)): continue
+			if not 0 < position < duration: continue
+			hours, remainder = divmod(int(position), 3600)
+			stamp = '%02d:%02d:%02d' % (hours, remainder // 60, remainder % 60)
+			labels[url] = template.format(stamp)
+		return labels
+	except Exception as exc:
+		logger('Fen Light Patched', 'TorBox Cloud resume labels unavailable | error=%s' % type(exc).__name__)
+		return {}
+
 def browse_tb_cloud(folder_id, media_type, fresh=False):
 	def _builder():
 		for item in video_files:
@@ -77,12 +106,13 @@ def browse_tb_cloud(folder_id, media_type, fresh=False):
 				cm = []
 				name = clean_file_name(item['short_name']).upper()
 				size = float(int(item['size']))/1073741824
-				display = '[B]FILE[/B] | %.2f GB | [I]%s [/I]' % (size, name)
 				url_link = '%d,%d' % (int(folder_id), item['id'])
 				url_params = {'mode': 'torbox.resolve_tb', 'play': 'true', 'url': url_link, 'media_type': item['media_type']}
 				down_file_params = {'mode': 'downloader.runner', 'name': name, 'url': url_link, 'media_type': item['media_type'], 'action': 'cloud.torbox', 'image': default_tb_icon}
 				cm.append(('[B]Download File[/B]','RunPlugin(%s)' % build_url(down_file_params)))
 				url = build_url(url_params)
+				resume = resume_labels.get(url)
+				display = '[B]FILE[/B] | %.2f GB | %s[I]%s [/I]' % (size, (resume + ' | ') if resume else '', name)
 				listitem = make_listitem()
 				listitem.setLabel(display)
 				listitem.setProperty('IsPlayable', 'true')
@@ -106,6 +136,7 @@ def browse_tb_cloud(folder_id, media_type, fresh=False):
 	video_files = [{**i, 'media_type': media_type} for i in cloud_files if i.get('short_name', '').lower().endswith(tuple(extensions))]
 	logger('Fen Light Patched', 'TorBox Cloud folder loaded | type=%s | folder_id=%s | files=%s | videos=%s | seconds=%.2f' % (
 		media_type, folder_id, len(cloud_files), len(video_files), time() - start))
+	resume_labels = _cloud_resume_labels(folder_id) if video_files else {}
 	handle = int(sys.argv[1])
 	add_items(handle, list(_builder()))
 	set_content(handle, 'files')
