@@ -1,3 +1,6 @@
+[COLOR red][B]Version 1.0.45.3[/B][/COLOR]
+- Same as 1.0.45.2, renumbered: the KodiEnglish repository ships a different CocoScrapers 1.0.45.2.
+
 [COLOR red][B]Version 1.0.45.2[/B][/COLOR]
 - Torrentio results now include the video file name inside each torrent (torrent_file_name), so players can match subtitles made for that exact file.
 
