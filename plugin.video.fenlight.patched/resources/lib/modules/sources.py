@@ -1347,14 +1347,26 @@ class Sources():
 	def resolve_cached(self, debrid_provider, item_url, _hash, title, season, episode, pack, download=False, item=None, premiered=None):
 		debrid_function = self.debrid_importer(debrid_provider)
 		store_to_cloud = True if download and debrid_provider == 'TorBox' else store_resolved_to_cloud(debrid_provider, pack)
+		# TorBox picks a movie's file inside a multi-video torrent by name; it needs the year and alternative titles.
+		movie_match = self._movie_match_info(title) if debrid_provider == 'TorBox' and not season else {}
 		try:
 			debrid = debrid_function()
 			if download and debrid_provider == 'TorBox':
-				url = debrid.resolve_magnet(item_url, _hash, store_to_cloud, title, season, episode, temporary_download=True, premiered=premiered)
+				url = debrid.resolve_magnet(item_url, _hash, store_to_cloud, title, season, episode, temporary_download=True, premiered=premiered, **movie_match)
 				if item is not None: item['_torbox_download_id'] = debrid.temporary_download_id
-			else: url = debrid.resolve_magnet(item_url, _hash, store_to_cloud, title, season, episode, premiered=premiered)
+			else: url = debrid.resolve_magnet(item_url, _hash, store_to_cloud, title, season, episode, premiered=premiered, **movie_match)
 		except: url = None
 		return url
+
+	def _movie_match_info(self, title):
+		try:
+			meta = getattr(self, 'meta', None) or {}
+			if meta.get('media_type') != 'movie': return {}
+			aliases = [i['title'] for i in make_alias_dict(meta, title)]
+			for key in ('title', 'english_title', 'original_title'):
+				if meta.get(key) and meta[key] not in aliases: aliases.append(meta[key])
+			return {'year': self.get_search_year(), 'aliases': aliases}
+		except: return {}
 
 	def resolve_internal(self, scrape_provider, item_id, url_dl, direct_debrid_link=False, title='', season=None, episode=None, premiered=None):
 		url = None

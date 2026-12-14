@@ -236,6 +236,26 @@ class SubtitleSyncTest(unittest.TestCase):
         self.assertEqual(fixture['expected_offset_ms'], _offset_to_apply(result))
         self.assertGreater(result['matched_cues'], result['zero_offset_matches'] * 2)
 
+    def test_subtitle_for_another_video_is_not_confirmed_by_chance_pairs(self):
+        # Apt Pupil (1998) from a mislabeled TorBox file that holds another film.
+        # The English SDH SRT pairs ~137 cues by chance at any offset; -10.1 s
+        # reached 166 and was translated as if it fitted. It must not confirm.
+        with open(os.path.join(HERE, 'fixtures', 'apt_pupil_1998_wrong_video_timing.json'), 'r') as handle:
+            fixture = json.load(handle)
+        result = _best_embedded_match(fixture['embedded_tracks'], fixture['external_start_ms'])
+        self.assertIsNotNone(result)
+        self.assertEqual(-10100, result['offset_ms'])
+        self.assertLess(result['matched_cues'], result['chance_matches'] * 1.5)
+        self.assertFalse(_fallback_match_is_confirmed(result))
+
+    def test_real_alignment_stands_well_clear_of_chance(self):
+        with open(os.path.join(HERE, 'fixtures', 'the_mist_2007_pgs_timing.json'), 'r') as handle:
+            mist = json.load(handle)
+        result = find_offset(mist['embedded_start_ms'], mist['external_start_ms'])
+        self.assertGreater(result['matched_cues'], result['chance_matches'] * 2)
+        self.assertTrue(_fallback_match_is_confirmed(result))
+        self.assertFalse(_fallback_match_is_confirmed(dict(result, chance_matches=result['matched_cues'])))
+
     @staticmethod
     def _king_of_queens():
         with open(os.path.join(HERE, 'fixtures', 'the_king_of_queens_s08e04_timing.json'), 'r') as handle:

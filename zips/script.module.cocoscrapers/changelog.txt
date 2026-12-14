@@ -1,3 +1,6 @@
+[COLOR red][B]Version 1.0.45.2[/B][/COLOR]
+- Torrentio results now include the video file name inside each torrent (torrent_file_name), so players can match subtitles made for that exact file.
+
 [COLOR red][B]Version 1.0.45.1[/B][/COLOR]
 - Based on CocoScrapers 1.0.45.
 - Disable Bitsearch and enable Knaben and Kickass2 for existing users.

@@ -17,6 +17,8 @@ FALLBACK_MIN_EMBEDDED_CUES = 16
 FALLBACK_MIN_EXTERNAL_CUES = 30
 FALLBACK_MIN_MATCHED_CUES = 8
 FALLBACK_MAX_RESIDUAL_MS = 250
+# Matched cues must reach this multiple of what the scan pairs by chance.
+FALLBACK_MIN_CHANCE_RATIO = 1.5
 MIN_RETIME_MS = 150
 SMALL_OFFSET_RANGE_MS = 400
 # A 150-399 ms shift is often a difference in timing style (for example English
@@ -42,6 +44,16 @@ def fallback_match_is_confirmed(result):
     # and reports only a median residual. Keep it for diagnostics, but require
     # the ordered one-to-one match before changing Kodi's active subtitle.
     if result.get('method') == 'histogram':
+        return False
+
+    # Subtitles for another video (or another cut) still pair 15-20% of their
+    # cues by coincidence on a dense timeline, at roughly any offset, with a
+    # mean residual near 200 ms. Apt Pupil (2026-12-14) against a mislabeled
+    # TorBox file "matched" 166 cues at -10.1 s where chance alone gave 137,
+    # and the Dutch translation ran 10 s early on the wrong film. A real
+    # alignment stands well clear of chance (The Mist: 866 against 358).
+    chance = result.get('chance_matches')
+    if chance and result['matched_cues'] < chance * FALLBACK_MIN_CHANCE_RATIO:
         return False
 
     # The accepted ordered match must also have tightly clustered starts.

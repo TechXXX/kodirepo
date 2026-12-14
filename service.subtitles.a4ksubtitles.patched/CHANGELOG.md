@@ -1,6 +1,11 @@
 > Maintainer note: Read `README.md` first for the current file map and shipped
 > behavior. This file is release history only.
 
+* v3.23.79:
+  * `fallback_match_is_confirmed` also requires `matched_cues` of at least 1.5 times `chance_matches`, the median ordered-match count over every offset `_ordered_offset` scans. A torrent named Apt.Pupil.1998…-N0DS13 that held The Good Son (1993) gave its embedded English track to the AI source check: 166 pairs at -10.1 s against 137 by chance, and the Dutch translation ran 10 s early. A real alignment stands clear of chance (The Mist: 866 against 358).
+  * Live on the MacBook: the same file then rejected -18.5 s (101 against chance 73) and kept the embedded translation; the Apt Pupil [Prof] Dutch SRT still applied -3.9 s (648 of 708 cues).
+  * New fixture `tests/fixtures/apt_pupil_1998_wrong_video_timing.json` (timestamps only).
+
 * v3.23.78:
   * OpenSubtitles movie results with CD1 and CD2 now retain both file IDs. The downloader joins and renumbers both SRTs before Kodi loads the file.
   * When CD2 resets its clock, a4k downloads one full-length timing reference for the same movie and language. Both halves must match independently. If the join fails, automatic search can try another release.

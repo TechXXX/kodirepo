@@ -167,8 +167,13 @@ def adapt_fenlight_source(source: dict[str, Any]) -> dict[str, Any]:
         or ""
     )
 
+    # The video file a scraper saw inside the torrent (Torrentio's behaviorHints.filename).
+    file_name = source.get("torrent_file_name")
+    alternate_release_names = [str(file_name)] if file_name and str(file_name) != str(release_name) else []
+
     return {
         "release_name": str(release_name),
+        "alternate_release_names": alternate_release_names,
         "name": source.get("display_name") or source.get("name") or "",
         "scrape_provider": source.get("scrape_provider"),
         "quality": source.get("quality"),

@@ -178,17 +178,22 @@ class source:
 
 	def process_results(self, results):
 		def _process_duplicates(all_results):
-			unique_urls, unique_hashes = set(), set()
-			unique_urls_add, unique_hashes_add = unique_urls.add, unique_hashes.add
+			unique_urls, unique_hashes = set(), {}
+			unique_urls_add = unique_urls.add
 			for provider in all_results:
 				try:
+					if 'hash' in provider and provider['hash'] in unique_hashes:
+						# Keep the first copy of a torrent, but not at the cost of the file name another
+						# scraper saw inside it: the subtitle matcher scores that name too.
+						kept = unique_hashes[provider['hash']]
+						if provider.get('torrent_file_name') and not kept.get('torrent_file_name'): kept['torrent_file_name'] = provider['torrent_file_name']
+						continue
 					url = provider['url'].lower()
 					if url not in unique_urls:
 						unique_urls_add(url)
 						if 'hash' in provider:
-							if provider['hash'] not in unique_hashes:
-								unique_hashes_add(provider['hash'])
-								yield provider
+							unique_hashes[provider['hash']] = provider
+							yield provider
 						else: yield provider
 				except: yield provider
 		def _process_cache_check(provider, function):

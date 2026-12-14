@@ -19,7 +19,12 @@ The selector owns:
 - release-name normalization
 - subtitle filename versus comment scoring
 - translated-subtitle demotion
-- generic title-only fallback demotion
+- generic title-only fallback demotion (a year does not count: `Apt Pupil (1998)`
+  is as generic as `Apt Pupil`, as a subtitle and as a file name inside a torrent)
+- scoring a source by its torrent name and by `torrent_file_name`, the video file a
+  scraper saw inside the torrent (Torrentio's `behaviorHints.filename`); the better
+  match counts, so `Apt.Pupil.1998.1080p.BluRay` holding
+  `...x264.AAC-[YTS.MX].mp4` matches the `[YTS.MX]` subtitle exactly
 - returning ranked source/subtitle pairs
 
 The selector does not own:

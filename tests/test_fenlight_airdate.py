@@ -26,7 +26,8 @@ def load(path, names, namespace):
 class AirdateFilterTests(unittest.TestCase):
 	@classmethod
 	def setUpClass(cls):
-		ns = load(ROOT / 'modules/source_utils.py', ('seas_ep_filter', 'check_title', 'strip_non_ascii_and_unprintable', 'UNWANTED_TAGS'),
+		# check_title swallows any error and accepts the release, so every helper it calls must be loaded.
+		ns = load(ROOT / 'modules/source_utils.py', ('seas_ep_filter', 'check_title', '_printable_title', 'strip_non_ascii_and_unprintable', 'UNWANTED_TAGS'),
 				  {'re': re, 'unquote': unquote, 'string': str, 'printable': printable})
 		cls.match = staticmethod(ns['seas_ep_filter'])
 		cls.check_title = staticmethod(ns['check_title'])

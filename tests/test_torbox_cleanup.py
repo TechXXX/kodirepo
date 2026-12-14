@@ -10,6 +10,8 @@ from time import time
 
 
 SOURCE = Path(__file__).resolve().parents[1] / 'plugin.video.fenlight.patched/resources/lib/apis/torbox_api.py'
+MOVIE_FILES = {}
+exec(compile((SOURCE.parents[1] / 'modules/movie_files.py').read_text(encoding='utf-8'), 'movie_files.py', 'exec'), MOVIE_FILES)
 
 
 class ImmediateThread:
@@ -34,7 +36,8 @@ class TorBoxCleanupTests(unittest.TestCase):
 					 'supported_video_extensions': lambda: ('.mkv',),
 					 'EXTRAS': (),
 					 'seas_ep_filter': lambda *args, **kwargs: True,
-					 'is_multi_episode': lambda *args, **kwargs: False}
+					 'is_multi_episode': lambda *args, **kwargs: False,
+					 'pick_movie_files': MOVIE_FILES['pick_movie_files']}
 		exec(compile(ast.Module(body=[node], type_ignores=[]), str(SOURCE), 'exec'), cls.namespace)
 		cls.api_class = cls.namespace['TorBoxAPI']
 
@@ -158,6 +161,46 @@ class TorBoxCleanupTests(unittest.TestCase):
 			self.assertEqual('https://example.invalid/video', self.api.resolve_magnet('magnet', 'hash', False, 'Show', 5, 1))
 		# Not the bigger combined E01E02 file, and not E12 through its "DDP5.1" audio tag.
 		self.assertEqual(['70,2'], requested)
+
+	def _resolve_movie(self, files, title, year, aliases=None):
+		requested = []
+		self.api.add_magnet = lambda *args: {'success': True, 'data': {'torrent_id': 80}}
+		self.api.torrent_info = lambda *args: {'data': {'files': [{'id': index, 'short_name': name, 'size': size} for index, (name, size) in enumerate(files, 1)]}}
+		self.api.unrestrict_link = lambda key: requested.append(key) or 'https://example.invalid/video'
+		self.api.delete_torrent = lambda transfer_id: {'success': True}
+		url = self.api.resolve_magnet('magnet', 'hash', False, title, None, None, year=year, aliases=aliases)
+		return url, requested
+
+	def test_movie_in_a_collection_plays_its_own_file_not_the_biggest(self):
+		url, requested = self._resolve_movie([('The.Matrix.1999.1080p.mkv', 9000), ('The.Matrix.Reloaded.2003.1080p.mkv', 9500),
+											  ('The.Matrix.Revolutions.2003.1080p.mkv', 9900)], 'The Matrix', 1999)
+		self.assertEqual(['80,1'], requested)
+		self.assertTrue(any('picked movie file by name' in line and 'The.Matrix.1999' in line for line in self.logs))
+
+	def test_torrent_holding_only_other_films_is_skipped(self):
+		# Apt Pupil (1998) via Torrentio file 12 of an N0DS13 torrent: The Good Son (1993).
+		url, requested = self._resolve_movie([('The.Good.Son.1993.1080p.BluRay.x265.AAC.Stereo-N0DS13.mkv', 8600),
+											  ('Se7en.1995.1080p.BluRay.x265-N0DS13.mkv', 7000)], 'Apt Pupil', 1998)
+		self.assertIsNone(url)
+		self.assertEqual([], requested)
+		self.assertTrue(any('reason=other_film' in line and 'The.Good.Son.1993' in line for line in self.logs))
+
+	def test_translated_title_still_plays(self):
+		url, requested = self._resolve_movie([('The.Good.Son.1993.1080p.mkv', 8600), ('Sposobnyi.Uchenik.1998.DUAL.BDRip.mkv', 1400)], 'Apt Pupil', 1998)
+		self.assertEqual(['80,2'], requested)
+		url, requested = self._resolve_movie([('Alien.Romulus.2024.2160p.mkv', 30000), ('Gladiador 4Kremux2160.descargas2020.org.mkv', 20000)],
+											 'Gladiator', 2000, aliases=['Gladiador'])
+		self.assertEqual(['80,2'], requested)
+
+	def test_single_video_of_another_film_is_skipped(self):
+		url, requested = self._resolve_movie([('The.Good.Son.1993.1080p.BluRay.x265.AAC.Stereo-N0DS13.mkv', 8600)], 'Apt Pupil', 1998)
+		self.assertIsNone(url)
+		self.assertEqual([], requested)
+		self.assertTrue(any('reason=other_film' in line and 'videos=1' in line for line in self.logs))
+
+	def test_single_video_with_a_foreign_name_still_plays(self):
+		url, requested = self._resolve_movie([('Sposobnyi.Uchenik.1998.DUAL.BDRip.mkv', 1400)], 'Apt Pupil', 1998)
+		self.assertEqual(['80,1'], requested)
 
 
 if __name__ == '__main__':

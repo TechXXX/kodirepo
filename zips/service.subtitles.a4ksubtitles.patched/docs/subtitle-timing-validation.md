@@ -58,7 +58,10 @@ must leave Kodi's current subtitle in place.
    starts from the external SRT. The ordered matcher pairs starts one to one
    within 400 ms, searches fixed offsets within 30 seconds in 100 ms steps,
    and rejects an ambiguous offset peak. A subtitle change also requires at
-   least eight ordered pairs and at most 250 ms mean absolute residual. The
+   least eight ordered pairs and at most 250 ms mean absolute residual, and
+   at least 1.5 times the pairs a random shift gets (the median over every
+   offset scanned, logged as `chance_matches`): a subtitle for another video
+   still pairs 15-20% of its starts by coincidence on a dense timeline. The
    legacy histogram result is diagnostic only; it cannot change Kodi's
    subtitle.
 4. A detected shift below 150 ms is ignored. From 150 to 399 ms, retiming

@@ -89,11 +89,17 @@ class source(source_utils.SourceRegistry):
 				except: dsize = 0
 				info = ' | '.join(info)
 
-				sources_append({
+				item = {
 					'source': 'torrent', 'language': 'en', 'direct': False, 'debridonly': True,
 					'provider': 'torrentio', 'hash': hash, 'url': url, 'name': name, 'name_info': name_info,
 					'quality': quality, 'info': info, 'size': dsize, 'seeders': seeders
-				})
+				}
+				# The video file Torrentio maps to this title inside the torrent. Its name often says
+				# more than the torrent name (Apt.Pupil.1998.1080p.BluRay holds ...x264.AAC-[YTS.MX].mp4),
+				# which lets a player match subtitles made for that exact release.
+				file_name = (file.get('behaviorHints') or {}).get('filename')
+				if file_name: item['torrent_file_name'] = file_name
+				sources_append(item)
 			except:
 				source_utils.scraper_error('TORRENTIO')
 		return sources

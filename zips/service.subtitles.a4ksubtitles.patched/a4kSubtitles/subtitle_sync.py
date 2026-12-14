@@ -697,8 +697,10 @@ def _ordered_offset(reference_starts, target_starts, maximum_offset_ms=30000):
     step_ms = 100
     minimum_matches = max(5, int(min(len(reference_starts), len(target_starts)) * 0.18))
     candidates = {}
+    scan_counts = []
     for offset_ms in range(-maximum_offset_ms, maximum_offset_ms + 1, step_ms):
         errors = _ordered_match_errors(reference_starts, target_starts, offset_ms, tolerance_ms)
+        scan_counts.append(len(errors))
         if len(errors) < minimum_matches:
             continue
         # Move the coarse scan result to the median observed timing error,
@@ -746,6 +748,10 @@ def _ordered_offset(reference_starts, target_starts, maximum_offset_ms=30000):
     if runner_up and winner['matched_cues'] < runner_up_votes * 1.15 + 1:
         return None
     winner['runner_up_votes'] = runner_up_votes
+    # Dense timelines pair many cues by coincidence at any offset: the median
+    # over the whole scan is that chance level. A real alignment stands far
+    # above it (`timing_rules.fallback_match_is_confirmed` checks how far).
+    winner['chance_matches'] = _median(scan_counts)
     zero_errors = _ordered_match_errors(reference_starts, target_starts, 0, tolerance_ms)
     winner['zero_offset_matches'] = len(zero_errors)
     winner['zero_offset_mean_abs_residual_ms'] = (

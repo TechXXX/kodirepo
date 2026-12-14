@@ -80,5 +80,64 @@ class TieBreakTests(unittest.TestCase):
 		self.assertEqual('Miss.Scarlet.And.The.Duke.S02E04.1080p.HDTV.x264-NOGRP[TGx]', ranked[0]['source']['name'])
 
 
+# Apt Pupil (1998), 2026-12-14: the seven Dutch subtitles a4k found, by release name.
+APT_PUPIL_SUBTITLES = [{'action_args': {'release_name': name, 'filename': name}, 'name': name} for name in (
+	'Apt Pupil', 'Apt Pupil', 'Apt Pupil (1998)', 'Stephen.Kings.Apt.Pupil.1998.DVDRip.XviD.iNTERNAL-PorphyriA',
+	'Apt.Pupil.1998.720p.BluRay.x264-x0r', 'Apt.Pupil.1998.1080p.BluRay.x264.AAC-[YTS.MX]', 'Apt Pupil')]
+
+
+def apt_pupil_sources():
+	return [
+		{'name': 'Apt.Pupil.1998.1080p.x265.DTS-HD.MA.5.1-N0DS13', 'size': 8.01, 'quality': '1080p',
+		 'torrent_file_name': 'The.Good.Son.1993.1080p.BluRay.x265.AAC.Stereo-N0DS13.mkv'},
+		{'name': 'Apt.Pupil.(1998).(1080p.x265.HEVC.10bit.BluRay.AC3.5.1).[Prof]', 'size': 6.27, 'quality': '1080p',
+		 'torrent_file_name': 'Apt Pupil (1998).mkv'},
+		{'name': 'Apt.Pupil.1998.1080p.BluRay.x264-OFT', 'size': 4.82, 'quality': '1080p'},
+		{'name': 'Apt.Pupil.1998.1080p.BluRay', 'size': 1.85, 'quality': '1080p',
+		 'torrent_file_name': 'Apt.Pupil.1998.1080p.BluRay.x264.AAC-[YTS.MX].mp4'},
+	]
+
+
+class TitleYearAndInnerFileNameTests(unittest.TestCase):
+	def rank(self, sources):
+		from fenlightsubs import integration
+		return integration.rank_kodi_sources_by_subtitles(sources, APT_PUPIL_SUBTITLES)
+
+	def test_title_and_year_subtitle_is_generic(self):
+		ranked = selector.rank_sources_by_subtitle_match(
+			[{'name': 'Apt.Pupil.1998.1080p.x265.DTS-HD.MA.5.1-N0DS13', 'size': 8.01}], [{'name': 'Apt Pupil (1998)'}])
+		self.assertEqual((25, 'generic_title_only_fallback'), (ranked[0]['score'], ranked[0]['match_reason']))
+
+	def test_torrent_file_name_finds_the_exact_release_subtitle(self):
+		ranked = self.rank(apt_pupil_sources())
+		top = ranked[0]
+		self.assertEqual('Apt.Pupil.1998.1080p.BluRay', top['source']['name'])
+		self.assertEqual((100, 'exact_normalized_match'), (top['score'], top['match_reason']))
+		self.assertEqual('Apt.Pupil.1998.1080p.BluRay.x264.AAC-[YTS.MX]', top['matched_subtitle']['action_args']['release_name'])
+		# The Good Son inside an Apt Pupil torrent has only the generic subtitle left.
+		self.assertEqual('Apt.Pupil.1998.1080p.x265.DTS-HD.MA.5.1-N0DS13', ranked[-1]['source']['name'])
+		self.assertEqual(25, ranked[-1]['score'])
+
+	def test_bare_inner_file_name_is_no_release_identity(self):
+		# "Apt Pupil (1998).mkv" equals the subtitle "Apt Pupil (1998)" and sits inside the DVDRip
+		# subtitle's name; neither says which release it is.
+		prof = [s for s in apt_pupil_sources() if '[Prof]' in s['name']]
+		ranked = self.rank(prof)
+		self.assertEqual(68, ranked[0]['score'])
+		self.assertEqual('Apt.Pupil.1998.1080p.BluRay.x264.AAC-[YTS.MX]', ranked[0]['matched_subtitle']['action_args']['release_name'])
+
+	def test_without_file_names_nothing_scores_a_fake_80(self):
+		sources = [dict(s) for s in apt_pupil_sources()]
+		for s in sources: s.pop('torrent_file_name', None)
+		scores = {r['source']['name']: r['score'] for r in self.rank(sources)}
+		self.assertTrue(all(score < 80 for score in scores.values()), scores)
+
+	def test_adapter_passes_the_file_name_only_when_it_differs(self):
+		from fenlightsubs import integration
+		self.assertEqual(['A.mkv'], integration.adapt_fenlight_source({'name': 'A', 'torrent_file_name': 'A.mkv'})['alternate_release_names'])
+		self.assertEqual([], integration.adapt_fenlight_source({'name': 'A.mkv', 'torrent_file_name': 'A.mkv'})['alternate_release_names'])
+		self.assertEqual([], integration.adapt_fenlight_source({'name': 'A'})['alternate_release_names'])
+
+
 if __name__ == '__main__':
 	unittest.main()

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <addon id="service.subtitles.a4ksubtitles.patched"
        name="a4kSubtitles Patched"
-       version="3.23.78"
+       version="3.23.79"
        provider-name="DutchTech">
     <requires>
       <import addon="script.module.requests"/>
@@ -27,6 +27,9 @@ Supports: OpenSubtitles, BSPlayer, Podnadpisi.NET, SubDL, Addic7ed
             <screenshot>screenshot-03.png</screenshot>
         </assets>
         <news>
+[v3.23.79]:
+  * Auto-sync no longer shifts a subtitle when its timing matches the video only as often as chance would. This happened when a torrent held another film under the expected name: Apt Pupil (1998) was shifted 10 seconds early to fit The Good Son.
+
 [v3.23.78]:
   * For movies split across CD1 and CD2 on OpenSubtitles, a4k now downloads both subtitle files and joins them for single-file playback. If CD2 starts its clock over, a4k checks the timing against a full-length subtitle before joining.
 

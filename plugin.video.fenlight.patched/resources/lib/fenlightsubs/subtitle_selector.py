@@ -157,19 +157,17 @@ def rank_sources_by_subtitle_match(
         prepared_source = _prepare_release_text(_source_release_name(source))
         source_quality_rank = _source_quality_rank(source, prepared_source)
         source_size = _source_size_value(source)
-        best_direct = _best_match_for_source(
-            prepared_source,
-            prepared_subtitles,
-            allow_comments=False,
-        )
-        best_match = best_direct
-
-        if best_direct["score"] == 0:
-            best_match = _best_match_for_source(
-                prepared_source,
-                prepared_subtitles,
-                allow_comments=True,
-            )
+        best_match = _best_match_for_release(prepared_source, prepared_subtitles)
+        # A scraper can list a torrent by a short name while the video inside carries the
+        # full release name (Apt.Pupil.1998.1080p.BluRay holds ...x264.AAC-[YTS.MX].mp4).
+        # Score that name too and keep whichever matches a subtitle better.
+        for alternate_name in source.get("alternate_release_names") or []:
+            prepared_alternate = _prepare_release_text(str(alternate_name))
+            if not prepared_alternate["normalized"]:
+                continue
+            alternate_match = _best_match_for_release(prepared_alternate, prepared_subtitles)
+            if alternate_match["score"] > best_match["score"]:
+                prepared_source, best_match = prepared_alternate, alternate_match
 
         ranked.append(
             {
@@ -225,6 +223,17 @@ def rank_sources_by_subtitle_match(
         item.pop("_subtitle_is_prerelease", None)
         item.pop("_sort_index", None)
     return ranked
+
+
+def _best_match_for_release(
+    prepared_source: dict[str, Any],
+    prepared_subtitles: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Direct subtitle names first; comments only when no direct name matches."""
+    best_direct = _best_match_for_source(prepared_source, prepared_subtitles, allow_comments=False)
+    if best_direct["score"] != 0:
+        return best_direct
+    return _best_match_for_source(prepared_source, prepared_subtitles, allow_comments=True)
 
 
 def _best_match_for_source(
@@ -524,7 +533,9 @@ def _demote_bare_generic_containment_match(
     result: dict[str, Any],
     candidate: dict[str, Any],
 ) -> dict[str, Any]:
-    if result["reason"] != "containment_match" or result["score"] <= 0:
+    # An exact match on a bare title is no release identity either: a file inside the
+    # torrent named "Apt Pupil (1998).mkv" equals the subtitle "Apt Pupil (1998)".
+    if result["reason"] not in ("containment_match", "exact_normalized_match") or result["score"] <= 0:
         return result
 
     if not _is_bare_generic_subtitle_candidate(candidate):
@@ -589,17 +600,26 @@ def _prepare_release_text(value: str | None) -> dict[str, Any]:
 
 
 def _is_bare_generic_subtitle_candidate(candidate: dict[str, Any]) -> bool:
+    # "Apt Pupil (1998)" names no release any more than "Apt Pupil" does: the year
+    # must not lift a title-only subtitle to a full containment match for every source.
+    title_tokens = {token for token in candidate["meaningful_tokens"] if not _is_year_token(token)}
     return (
-        len(candidate["meaningful_tokens"]) <= 2
+        len(title_tokens) <= 2
         and not candidate["release_group"]
         and not candidate["source_type"]
         and not candidate["quality_rank"]
     )
 
 
+def _is_year_token(token: str) -> bool:
+    return bool(re.fullmatch(r"(?:19|20)\d\d", token))
+
+
 def _is_low_information_source(prepared_source: dict[str, Any]) -> bool:
+    # A year adds no release identity: "Apt Pupil (1998).mkv" says as little as "Apt Pupil".
+    title_tokens = {token for token in prepared_source["meaningful_tokens"] if not _is_year_token(token)}
     return (
-        len(prepared_source["meaningful_tokens"]) <= 2
+        len(title_tokens) <= 2
         and not prepared_source["release_group"]
         and not prepared_source["source_type"]
     )

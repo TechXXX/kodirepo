@@ -1,3 +1,7 @@
+[COLOR dodgerblue][B]Version 2.0.177[/B][/COLOR]
+- TorBox movie playback now picks the file whose name matches the film, not simply the largest. A torrent that holds only another film is skipped and the next source plays.
+- Autoplay with subtitle matching now also reads the file name Torrentio reports inside each torrent, so a subtitle made for that exact file ranks its source first. A subtitle named only by title and year no longer counts as a release match.
+
 [COLOR dodgerblue][B]Version 2.0.176[/B][/COLOR]
 - TorBox Cloud Storage now labels video files as VIDEO and caches their thumbnails locally.
 - The first two videos in a folder load thumbnails automatically. Choose View Thumbnail from the context menu to preview any video with an available thumbnail.

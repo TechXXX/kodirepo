@@ -7,6 +7,7 @@ from caches.base_cache import connect_database
 from caches.settings_cache import get_setting, set_setting
 from caches.main_cache import cache_object
 from modules.source_utils import supported_video_extensions, seas_ep_filter, is_multi_episode, EXTRAS
+from modules.movie_files import pick_movie_files
 from modules.kodi_utils import make_session, kodi_dialog, ok_dialog, notification, confirm_dialog, sleep, logger
 
 base_url = 'https://api.torbox.app/v1/api/'
@@ -363,7 +364,7 @@ class TorBoxAPI:
 			if attempt < attempts: sleep(delay)
 		return None, attempts, reason
 
-	def resolve_magnet(self, magnet_url, info_hash, store_to_cloud, title, season, episode, temporary_download=False, premiered=None):
+	def resolve_magnet(self, magnet_url, info_hash, store_to_cloud, title, season, episode, temporary_download=False, premiered=None, year=None, aliases=None):
 		step = 'start'
 		try:
 			self.temporary_download_id = None
@@ -402,7 +403,16 @@ class TorBoxAPI:
 					logger('Fen Light Patched', 'TorBox resolve rejected transfer | reason=m2ts_folder | torrent_id=%s | title=%s' % (torrent_id, title))
 					return None
 				selected_files = [i for i in selected_files if not any(x in i['filename'].lower() for x in extras_filtering_list)]
-				selected_files.sort(key=lambda k: k['size'], reverse=True)
+				candidates = selected_files
+				video_count = len(candidates)
+				selected_files, pick_reason = pick_movie_files(candidates, title, year, aliases)
+				if pick_reason == 'other_film':
+					logger('Fen Light Patched', 'TorBox resolve rejected transfer | reason=other_film | torrent_id=%s | title=%s | year=%s | videos=%s | files=%s' % (
+						torrent_id, title, year, video_count, self._log_safe(' / '.join(i['filename'] for i in sorted(candidates, key=lambda k: -k['size'])[:6]))))
+					return None
+				if selected_files:
+					logger('Fen Light Patched', 'TorBox resolve picked movie file by name | torrent_id=%s | title=%s | year=%s | videos=%s | file=%s' % (
+						torrent_id, title, year, video_count, self._log_safe(selected_files[0]['filename'])))
 			if not selected_files:
 				logger('Fen Light Patched', 'TorBox resolve rejected transfer | reason=media_filter | torrent_id=%s | title=%s' % (torrent_id, title))
 				return None
