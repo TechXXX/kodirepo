@@ -22,3 +22,7 @@ The owner has frozen these addons (2026-12-01). They are listed in `scripts/froz
 Do not edit their source, bump their version, rebuild their packages under `zips/`, change their `addons.xml` entry, or publish them. This includes repo-wide changes that would otherwise reach every skin or every Fen Light variant (for example an icon or translation sweep): leave the frozen addons out and say so in your report. A full rebuild (`scripts/build_repo.py`) repackages every addon; restore the frozen ones (`git checkout HEAD -- <addon-id> zips/<addon-id>`, then rebuild `addons.xml`) before committing.
 
 `scripts/release_safety_check.py` (the pre-commit and pre-push hooks) rejects any commit or push that changes their files or their `addons.xml` entry. Only the owner can unfreeze an addon, by removing it from `scripts/frozen_addons.json`, or allow one change by explicitly asking for it; the override is `KODIREPO_ALLOW_FROZEN=1`. Never set that override on your own initiative, and never work around the check.
+
+# Kodi log server access
+
+Read uploaded Kodi logs from the command line, not the browser. See `~/Documents/CODEX/AGENTS.md` (shared by every project in the CODEX folder).
