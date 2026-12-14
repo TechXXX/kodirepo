@@ -91,11 +91,17 @@ class source(source_utils.SourceRegistry):
 				except: dsize = 0
 				info = ' | '.join(info)
 
-				sources_append({
+				item = {
 					'source': 'torrent', 'language': 'en', 'direct': False, 'debridonly': True,
 					'provider': 'comet', 'hash': hash, 'url': url, 'name': name, 'name_info': name_info,
 					'quality': quality, 'info': info, 'size': dsize, 'seeders': seeders
-				})
+				}
+				# The video file Comet maps to this title inside the torrent, as Torrentio does. Comet's
+				# result name is sometimes the torrent name instead, so pass the file name along for
+				# subtitle matching; it matters most when Torrentio is down and has no name to share.
+				file_name = (file.get('behaviorHints') or {}).get('filename')
+				if file_name: item['torrent_file_name'] = file_name
+				sources_append(item)
 			except:
 				source_utils.scraper_error('COMET')
 		return sources
