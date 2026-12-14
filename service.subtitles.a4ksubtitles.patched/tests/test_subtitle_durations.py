@@ -6,7 +6,7 @@ import shutil
 import tempfile
 import unittest
 
-from a4kSubtitles.subtitle_durations import lengthen_short_lines, lengthen_text
+from a4kSubtitles.subtitle_durations import end_runaway_text, lengthen_short_lines, lengthen_text
 
 FLASHING = (
     '1\n00:01:00,067 --> 00:01:00,767\nLet\'s go.\n\n'
@@ -70,6 +70,30 @@ class LengthenTest(unittest.TestCase):
             handle.write(FLASHING)
         self.assertEqual(0, lengthen_short_lines(ass))
         self.assertEqual(0, lengthen_short_lines(os.path.join(folder, 'gone.srt')))
+
+
+class RunawayLineTest(unittest.TestCase):
+    # Elf's OpenSubtitles Dutch file (2026-12-14): line 204 ends 15 minutes late.
+    ELF = (
+        '203\n00:14:29,000 --> 00:14:31,500\nZo is het.\n\n'
+        '204\n00:14:32,330 --> 00:29:03,893\nDat weet ik.\n\n'
+        '205\n00:14:35,000 --> 00:14:37,000\nGa je die boeken terug komen halen?\n\n'
+        '206\n00:14:38,000 --> 00:14:40,000\nDie de betalingen niet heeft uitgevoerd.\n'
+    )
+
+    def test_a_runaway_line_ends_before_the_next_line(self):
+        fixed, changed = end_runaway_text(self.ELF)
+        self.assertEqual(1, changed)
+        self.assertIn('00:14:32,330 --> 00:14:34,330\nDat weet ik.', fixed)
+        self.assertEqual(self.ELF.replace('00:29:03,893', '00:14:34,330'), fixed)
+        self.assertEqual((fixed, 0), end_runaway_text(fixed))
+
+    def test_a_long_line_over_at_most_one_other_line_is_kept(self):
+        # A sign or a song can stay up long, with one line spoken during it.
+        sign = ('1\n00:01:00,000 --> 00:01:20,000\nNEW YORK CITY\n\n'
+                '2\n00:01:05,000 --> 00:01:07,000\nHere we are.\n\n'
+                '3\n00:01:30,000 --> 00:01:32,000\nOk.\n')
+        self.assertEqual((sign, 0), end_runaway_text(sign))
 
 
 if __name__ == '__main__':

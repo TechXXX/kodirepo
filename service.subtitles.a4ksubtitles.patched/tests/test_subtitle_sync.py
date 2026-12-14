@@ -424,50 +424,23 @@ class SubtitleSyncTest(unittest.TestCase):
         immerse = {'matched_cues': 22, 'mean_abs_residual_ms': 146, 'offset_ms': 8500}
         self.assertGreater(_fallback_match_rank(nogrp), _fallback_match_rank(immerse))
 
-    def test_small_offset_requires_material_gain_over_zero(self):
-        # S01E01's dense timeline makes 300 ms win by a few pairs even though
-        # the zero-offset residual is lower. NoGRP's sparse probe similarly
-        # reports 200 ms while the full-file comparison puts it at zero.
+    def test_a_shift_under_a_second_is_timing_style_and_never_made(self):
+        # Elf (2026-12-14): -500 ms on 23 lines of a 31-line forced track; Violent Night:
+        # -500 ms on 943 lines with zero far behind. Both were the English timing style.
         self.assertEqual(0, _offset_to_apply({
-            'offset_ms': 300, 'matched_cues': 260, 'mean_abs_residual_ms': 197,
-            'zero_offset_matches': 249, 'zero_offset_mean_abs_residual_ms': 193,
+            'offset_ms': -500, 'matched_cues': 23, 'mean_abs_residual_ms': 94,
+            'zero_offset_matches': 6, 'zero_offset_mean_abs_residual_ms': 328,
         }))
         self.assertEqual(0, _offset_to_apply({
-            'offset_ms': 200, 'matched_cues': 22, 'mean_abs_residual_ms': 146,
-            'zero_offset_matches': 18, 'zero_offset_mean_abs_residual_ms': 185,
+            'offset_ms': -500, 'matched_cues': 943, 'mean_abs_residual_ms': 166,
+            'zero_offset_matches': 444, 'zero_offset_mean_abs_residual_ms': 243,
         }))
-        self.assertEqual(250, _offset_to_apply({
-            'offset_ms': 250, 'matched_cues': 60, 'mean_abs_residual_ms': 40,
-            'zero_offset_matches': 57, 'zero_offset_mean_abs_residual_ms': 240,
-        }))
-
-    def test_small_offset_is_picky_about_sample_size_and_gain(self):
-        # Too few matched cues: a 300 ms nudge on 13 lines is noise.
-        self.assertEqual(0, _offset_to_apply({
-            'offset_ms': -300, 'matched_cues': 13, 'mean_abs_residual_ms': 30,
-            'zero_offset_matches': 5, 'zero_offset_mean_abs_residual_ms': 290,
-        }))
-        # The residual gain must be at least half the shift (150 ms for 300 ms).
-        self.assertEqual(0, _offset_to_apply({
-            'offset_ms': 300, 'matched_cues': 400, 'mean_abs_residual_ms': 100,
-            'zero_offset_matches': 390, 'zero_offset_mean_abs_residual_ms': 240,
-        }))
-        self.assertEqual(300, _offset_to_apply({
-            'offset_ms': 300, 'matched_cues': 400, 'mean_abs_residual_ms': 80,
-            'zero_offset_matches': 390, 'zero_offset_mean_abs_residual_ms': 240,
-        }))
-        # Gains that used to be enough (75 ms, or zero keeping 75% of matches) no longer are.
-        self.assertEqual(0, _offset_to_apply({
-            'offset_ms': 200, 'matched_cues': 300, 'mean_abs_residual_ms': 100,
-            'zero_offset_matches': 225, 'zero_offset_mean_abs_residual_ms': 200,
-        }))
-        self.assertEqual(200, _offset_to_apply({
-            'offset_ms': 200, 'matched_cues': 300, 'mean_abs_residual_ms': 100,
-            'zero_offset_matches': 180, 'zero_offset_mean_abs_residual_ms': 120,
-        }))
-        # Outside the small band nothing changed.
-        self.assertEqual(0, _offset_to_apply({'offset_ms': 100, 'matched_cues': 500}))
-        self.assertEqual(400, _offset_to_apply({'offset_ms': 400, 'matched_cues': 10}))
+        self.assertEqual(0, _offset_to_apply({'offset_ms': 999, 'matched_cues': 900}))
+        # From a second up the shift is made; whether the match is good enough is
+        # fallback_match_is_confirmed's call, before this.
+        self.assertEqual(1000, _offset_to_apply({'offset_ms': 1000, 'matched_cues': 10}))
+        self.assertEqual(-1300, _offset_to_apply({'offset_ms': -1300, 'matched_cues': 492}))
+        self.assertEqual(8100, _offset_to_apply({'offset_ms': 8100, 'matched_cues': 704}))
 
     def test_srt_retime_preserves_body_and_moves_cues(self):
         source = '1\n00:00:07,133 --> 00:00:08,000\nTest line\n'

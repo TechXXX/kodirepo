@@ -1,6 +1,12 @@
 > Maintainer note: Read `README.md` first for the current file map and shipped
 > behavior. This file is release history only.
 
+* v3.23.82:
+  * `timing_rules.MIN_RETIME_MS` is 1000 (was 150, with extra evidence up to 399 ms); `offset_to_apply` returns 0 below it and the shift otherwise. Used by background sync and the AI source check. A week of logs: 13 of 18 corrections were 0.2-0.6 s (Elf -0.5 s on its exact-release Dutch subtitle, from a sampled 31-start English track); the real desyncs were 1.3-8.1 s. `FALLBACK_MIN_EMBEDDED_CUES` stays 16: sampled files stop at about 30 starts.
+  * New `subtitle_durations.end_runaway_lines`, called first in `set_subtitles`: a line over 10 s while at least two later lines start during it ends at its reading time (at least 2 s), before the next line. Elf's OpenSubtitles Dutch file had "Dat weet ik." from 00:14:32 to 00:29:03; now 00:14:34. No line changes in 28 normal subtitles.
+  * Live on the MacBook: Elf with `Ended 1 runaway subtitle lines` and no 0.5 s shift.
+  * Tests: the two small-offset tests are replaced by one for the 1 s rule (Elf's and Violent Night's numbers); a sampled 31-start reference still finds a 2.5 s shift; two runaway-line tests. Tests: 211.
+
 * v3.23.81:
   * New `selector_handoff.sidecar_subtitle` reads Fen's `subs.sidecar_subtitles` hand-off (the subtitle files of the video's torrent or TorBox Cloud folder, downloaded by Fen 2.0.178) and only trusts it for the URL that is playing. `subtitle_attach.attach_sidecar_preferred` attaches a Dutch one before the selector step; `translate_sidecar_english` AI-translates an English one (full file, source `sidecar_english_full`) after the runtime Dutch search, before the embedded English track. Hansel & Gretel's Halloween (2026-12-14): the YTS torrent's English `.srt` was the only subtitle anywhere.
   * New `subtitle_durations.py`, called from `subtitle_positions.set_subtitles`: an SRT whose median line lasts under 1.3 s keeps each line up for its reading time (at least 1.2 s, 15 letters a second, at most 6 s), never closer than 0.08 s to the next line. Only end times move. The YTS file (median 0.67 s) gets 839 of 1,117 lines lengthened; 28 normal files from TorBox Cloud (median 1.8-3.4 s) and Elf's OpenSubtitles Dutch file (2.07 s) stay byte-for-byte the same.

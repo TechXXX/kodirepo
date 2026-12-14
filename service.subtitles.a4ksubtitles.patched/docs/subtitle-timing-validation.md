@@ -64,14 +64,19 @@ must leave Kodi's current subtitle in place.
    still pairs 15-20% of its starts by coincidence on a dense timeline. The
    legacy histogram result is diagnostic only; it cannot change Kodi's
    subtitle.
-4. A detected shift below 150 ms is ignored. From 150 to 399 ms, retiming
-   needs at least 50 matched cues and a clear gain over zero offset: zero has
-   at most 60% as many ordered matches, or its mean absolute residual is worse
-   by at least 125 ms and at least half the shift (150 ms for a 300 ms shift).
-   Small shifts are often a difference in timing style between the embedded
-   English track and the subtitle, not a real desync.
-   Shifts of 400 ms or more still require the strong match in step 3. The
-   400 ms **pairing window** is separate from this retiming decision.
+4. A detected shift below 1 second is ignored (3.23.82; it was 150 ms, with
+   extra evidence required up to 399 ms). A shift under a second is the
+   English reference's timing style (CC that lags the dialogue, loosely timed
+   web subtitles), not a desync, and a good Dutch subtitle is often timed
+   better than the reference. In a week of logs (2026-12-07 to 12-14) 13 of 18
+   corrections were 0.2-0.6 s (Elf -0.5 s on an exact-release subtitle,
+   Violent Night -0.5 s, Chicago Med and Miss Scarlet episodes); the real
+   desyncs were whole seconds (Devs +4.8 s, Friday After Next +8.1 s, The Wire
+   -1.3 s, Miss Scarlet -1.5 s). Shifts of a second or more still require the
+   strong match in step 3. The 400 ms **pairing window** is separate from this
+   retiming decision. The minimum of 16 embedded starts stays: a sampled file
+   stops at about 30 starts (`SAMPLE_ENOUGH_STARTS`), so a higher minimum
+   would switch off timing checks for every file without a subtitle Cue index.
    Generated filenames use `autosync.minus600ms` for a negative offset (cues
    moved earlier) and `autosync.plus600ms` for a positive offset (cues moved
    later). Kodi's subtitle stream list strips punctuation signs from filenames,

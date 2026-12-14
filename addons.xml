@@ -1816,7 +1816,7 @@ v0.1.0
 - Initial log uploader with manual uploads, startup uploads, error-triggered uploads, redaction, and a stdlib VPS receiver.</news>
         </extension>
     </addon>
-    <addon id="service.subtitles.a4ksubtitles.patched" name="a4kSubtitles Patched" version="3.23.81" provider-name="DutchTech">
+    <addon id="service.subtitles.a4ksubtitles.patched" name="a4kSubtitles Patched" version="3.23.82" provider-name="DutchTech">
         <requires>
             <import addon="script.module.requests" />
             <import addon="vfs.libarchive" optional="true" />
@@ -1841,6 +1841,10 @@ Supports: OpenSubtitles, BSPlayer, Podnadpisi.NET, SubDL, Addic7ed
                 <screenshot>screenshot-03.png</screenshot>
             </assets>
             <news>
+[v3.23.82]:
+  * Auto-sync no longer moves a subtitle by less than a second. Those small shifts came from how the video's English subtitle is timed, not from a real desync, and often moved a well-timed Dutch subtitle. Shifts of a second or more are corrected as before, also for AI translations.
+  * A subtitle line whose end time is wrong no longer stays on screen for minutes: it now ends before the next line. Elf's Dutch subtitle showed "Dat weet ik." for 15 minutes.
+
 [v3.23.81]:
   * a4k now uses the subtitle file that came with the video (Fen Light Patched 2.0.178 hands it over from the torrent or TorBox Cloud): a Dutch one is attached, an English one is AI-translated when no Dutch subtitle is found.
   * Subtitles whose lines mostly flash by in under a second now keep each line on screen long enough to read, never past the next line. Start times stay exactly as they are, and normally timed subtitles are left unchanged.

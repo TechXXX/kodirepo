@@ -13,21 +13,19 @@ from a4kSubtitles.subtitle_sync import find_best_offset
 
 # Both retiming the selected subtitle and replacing it with an alternative
 # change what Kodi renders. Require the same evidence for either operation.
+# Not higher: a file without a subtitle Cue index is sampled until about 30 starts
+# (subtitle_sync.SAMPLE_ENOUGH_STARTS), so 30-42 starts is a normal full track there (Elf).
 FALLBACK_MIN_EMBEDDED_CUES = 16
 FALLBACK_MIN_EXTERNAL_CUES = 30
 FALLBACK_MIN_MATCHED_CUES = 8
 FALLBACK_MAX_RESIDUAL_MS = 250
 # Matched cues must reach this multiple of what the scan pairs by chance.
 FALLBACK_MIN_CHANCE_RATIO = 1.5
-MIN_RETIME_MS = 150
-SMALL_OFFSET_RANGE_MS = 400
-# A 150-399 ms shift is often a difference in timing style (for example English
-# CC that lags the dialogue) rather than a real desync, and newer Dutch subs are
-# frequently timed better than the embedded reference. Only move them on
-# strong, well-sampled evidence that zero is clearly worse.
-SMALL_OFFSET_MIN_MATCHED_CUES = 50
-SMALL_OFFSET_ZERO_MATCH_RATIO = 0.6
-SMALL_OFFSET_MIN_RESIDUAL_GAIN_MS = 125
+# A shift under a second is the English reference's timing style (CC that lags the dialogue,
+# loosely timed web subtitles), not a desync, and a good Dutch subtitle is often timed better
+# than the reference. Real desyncs in a week of logs were whole seconds (1.3-8.1 s: another cut
+# or intro); 13 of 18 corrections were 0.2-0.6 s and are no longer made.
+MIN_RETIME_MS = 1000
 
 # Reading the embedded timing can pull tens of megabytes. Do not start it until
 # this many seconds after the video started, so it does not compete with Kodi
@@ -140,30 +138,11 @@ def best_embedded_match(reference_candidates, target_starts):
 
 
 def offset_to_apply(result):
-    """Require a material gain before making a small timing correction."""
+    """The shift to make: 0 under MIN_RETIME_MS, which is timing style rather than a desync."""
     offset_ms = result.get('offset_ms', 0)
     if abs(offset_ms) < MIN_RETIME_MS:
         return 0
-    if abs(offset_ms) >= SMALL_OFFSET_RANGE_MS:
-        return offset_ms
-
-    # A dense subtitle timeline can produce a broad plateau of nearly equal
-    # offset scores. Sparse sampling can also move the best bucket away from
-    # zero. A small shift is trustworthy only when zero has substantially
-    # fewer ordered matches or appreciably worse timing residuals.
-    best_matches = result.get('matched_cues', 0)
-    if best_matches < SMALL_OFFSET_MIN_MATCHED_CUES:
-        return 0
-    zero_matches = result.get('zero_offset_matches')
-    if zero_matches is not None and zero_matches <= best_matches * SMALL_OFFSET_ZERO_MATCH_RATIO:
-        return offset_ms
-    zero_residual = result.get('zero_offset_mean_abs_residual_ms')
-    best_residual = result.get('mean_abs_residual_ms')
-    # The residual gain must also be at least half the shift itself.
-    required_gain = max(SMALL_OFFSET_MIN_RESIDUAL_GAIN_MS, abs(offset_ms) // 2)
-    if zero_residual is not None and best_residual is not None and zero_residual - best_residual >= required_gain:
-        return offset_ms
-    return 0
+    return offset_ms
 
 
 def autosync_path(path, offset_ms):

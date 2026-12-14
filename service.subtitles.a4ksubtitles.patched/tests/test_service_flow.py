@@ -73,6 +73,14 @@ class AiSourceTimingTest(unittest.TestCase):
         self.assertEqual((subfile, 'offset', 2000), (checked.path, checked.kind, checked.offset_ms))
         self.assertEqual(['selected.eng.srt'], os.listdir(ctx.core.utils.temp_dir))
 
+    def test_a_sampled_reference_still_finds_a_real_shift(self):
+        # A file without a subtitle Cue index is sampled until about 30 starts (Elf: 31).
+        # That is enough to find a shift of seconds; a 0.5 s one is ignored by offset_to_apply.
+        ctx = make_ctx()
+        subfile = write(ctx, 'selected.eng.srt', [start + 2500 for start in PLAYING])
+        checked = self.check_result(ctx, subfile, embedded(PLAYING[:31]))
+        self.assertEqual(('offset', -2500), (checked.kind, checked.offset_ms))
+
     def test_pgs_reference_retimes_the_source_and_is_named_in_the_log(self):
         ctx = make_ctx()
         subfile = write(ctx, 'selected.eng.srt', [start + 10500 for start in PLAYING])

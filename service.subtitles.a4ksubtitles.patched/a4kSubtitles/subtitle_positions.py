@@ -12,9 +12,9 @@ positions are real typesetting.
 import re
 
 try:
-    from .subtitle_durations import lengthen_short_lines
+    from .subtitle_durations import end_runaway_lines, lengthen_short_lines
 except ImportError:  # loaded on its own, outside the package
-    from subtitle_durations import lengthen_short_lines
+    from subtitle_durations import end_runaway_lines, lengthen_short_lines
 
 POSITION_TAG = re.compile(r'\\an([1-9])')
 TAG_BLOCK = re.compile(r'\{([^{}\n]*)\}')
@@ -64,10 +64,16 @@ def centre_positions(path):
 
 
 def set_subtitles(core, path):
-    """Attach a subtitle to the playing video, with its position tags centred and too-short lines lengthened first."""
+    """Attach a subtitle to the playing video, with its position tags centred, runaway lines ended and too-short lines lengthened first."""
     changed = centre_positions(path)
     if changed:
         core.logger.debug('Centred %s subtitle position tags | file=%s' % (changed, path))
+    try:
+        ended = end_runaway_lines(path)
+    except Exception:
+        ended = 0
+    if ended:
+        core.logger.debug('Ended %s runaway subtitle lines before the next line | file=%s' % (ended, path))
     try:
         lengthened = lengthen_short_lines(path)
     except Exception:
