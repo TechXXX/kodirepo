@@ -1850,6 +1850,152 @@
 	                          <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_string&amp;setting_id=tb.usenet_search.aiostreams_manifest)</onclick>
 	                      </item>
 	                      <item>
+                          <visible>false</visible><!-- NZBGeek and direct Usenet streaming: not released yet -->
+	                          <visible>Container(2000).HasFocus(50)</visible>
+	                          <visible>!String.IsEqual(Window(10000).Property(fenlight.tb.token),empty_setting)</visible>
+	                          <visible>String.IsEqual(Window(10000).Property(fenlight.tb.enabled),true)</visible>
+	                          <property name="setting_label">Stream Usenet Directly (NNTP)</property>
+	                          <property name="setting_type">boolean</property>
+	                          <property name="setting_value">$INFO[Window(10000).Property(fenlight.tb.nntp.enabled)]</property>
+	                          <property name="setting_description">Play Usenet (NZB) sources straight from the TorBox news server while they play, with nothing downloaded first, so a release does not need to be cached on TorBox. If a release cannot be streamed this way, Fen falls back to TorBox. Needs your TorBox Usenet connection details (TorBox: Tools, View Usenet Connection Details).</property>
+	                          <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=tb.nntp.enabled)</onclick>
+	                      </item>
+	                      <item>
+                          <visible>false</visible><!-- NZBGeek and direct Usenet streaming: not released yet -->
+	                          <visible>Container(2000).HasFocus(50)</visible>
+	                          <visible>!String.IsEqual(Window(10000).Property(fenlight.tb.token),empty_setting)</visible>
+	                          <visible>String.IsEqual(Window(10000).Property(fenlight.tb.enabled),true)</visible>
+	                          <visible>String.IsEqual(Window(10000).Property(fenlight.tb.nntp.enabled),true)</visible>
+	                          <property name="setting_label">    - Usenet Username</property>
+	                          <property name="setting_type">string</property>
+	                          <property name="setting_value">$INFO[Window(10000).Property(fenlight.tb.nntp.user)]</property>
+	                          <property name="setting_description">The Usenet username from TorBox: Tools, View Usenet Connection Details. This is not your email address or API key.</property>
+	                          <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_string&amp;setting_id=tb.nntp.user)</onclick>
+	                      </item>
+	                      <item>
+                          <visible>false</visible><!-- NZBGeek and direct Usenet streaming: not released yet -->
+	                          <visible>Container(2000).HasFocus(50)</visible>
+	                          <visible>!String.IsEqual(Window(10000).Property(fenlight.tb.token),empty_setting)</visible>
+	                          <visible>String.IsEqual(Window(10000).Property(fenlight.tb.enabled),true)</visible>
+	                          <visible>String.IsEqual(Window(10000).Property(fenlight.tb.nntp.enabled),true)</visible>
+	                          <visible>String.IsEqual(Window(10000).Property(fenlight.tb.nntp.password),empty_setting)</visible>
+	                          <property name="setting_label">    - Usenet Password</property>
+	                          <property name="setting_type">string</property>
+	                          <property name="setting_value">Not set</property>
+	                          <property name="setting_description">The Usenet password from TorBox: Tools, View Usenet Connection Details. TorBox shows it once; resetting it there makes the old one stop working.</property>
+	                          <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_string&amp;setting_id=tb.nntp.password)</onclick>
+	                      </item>
+	                      <item>
+                          <visible>false</visible><!-- NZBGeek and direct Usenet streaming: not released yet -->
+	                          <visible>Container(2000).HasFocus(50)</visible>
+	                          <visible>!String.IsEqual(Window(10000).Property(fenlight.tb.token),empty_setting)</visible>
+	                          <visible>String.IsEqual(Window(10000).Property(fenlight.tb.enabled),true)</visible>
+	                          <visible>String.IsEqual(Window(10000).Property(fenlight.tb.nntp.enabled),true)</visible>
+	                          <visible>!String.IsEqual(Window(10000).Property(fenlight.tb.nntp.password),empty_setting)</visible>
+	                          <property name="setting_label">    - Usenet Password</property>
+	                          <property name="setting_type">string</property>
+	                          <property name="setting_value">Set (hidden)</property>
+	                          <property name="setting_description">The Usenet password from TorBox: Tools, View Usenet Connection Details. TorBox shows it once; resetting it there makes the old one stop working.</property>
+	                          <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_string&amp;setting_id=tb.nntp.password)</onclick>
+	                      </item>
+	                      <item>
+                          <visible>false</visible><!-- NZBGeek and direct Usenet streaming: not released yet -->
+	                          <visible>Container(2000).HasFocus(50)</visible>
+	                          <visible>!String.IsEqual(Window(10000).Property(fenlight.tb.token),empty_setting)</visible>
+	                          <visible>String.IsEqual(Window(10000).Property(fenlight.tb.enabled),true)</visible>
+	                          <visible>String.IsEqual(Window(10000).Property(fenlight.tb.nntp.enabled),true)</visible>
+	                          <property name="setting_label">    - Usenet Server</property>
+	                          <property name="setting_type">string</property>
+	                          <property name="setting_value">$INFO[Window(10000).Property(fenlight.tb.nntp.host)]</property>
+	                          <property name="setting_description">The news server, nntp.torbox.app by default (TLS on port 563). Add :port to use another port, such as nntp.torbox.app:119 without encryption.</property>
+	                          <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_string&amp;setting_id=tb.nntp.host)</onclick>
+	                      </item>
+	                      <item>
+                          <visible>false</visible><!-- NZBGeek and direct Usenet streaming: not released yet -->
+	                          <visible>Container(2000).HasFocus(50)</visible>
+	                          <visible>!String.IsEqual(Window(10000).Property(fenlight.tb.token),empty_setting)</visible>
+	                          <visible>String.IsEqual(Window(10000).Property(fenlight.tb.enabled),true)</visible>
+	                          <visible>String.IsEqual(Window(10000).Property(fenlight.tb.nntp.enabled),true)</visible>
+	                          <property name="setting_label">    - Usenet Connections</property>
+	                          <property name="setting_type">numeric</property>
+	                          <property name="setting_value">$INFO[Window(10000).Property(fenlight.tb.nntp.connections)]</property>
+	                          <property name="setting_description">How many connections one film may use, 2 to 10. TorBox allows 10 per account across all your devices and apps, so 8 leaves room for another one.</property>
+	                          <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_numeric&amp;setting_id=tb.nntp.connections)</onclick>
+	                      </item>
+	                      <item>
+                          <visible>false</visible><!-- NZBGeek and direct Usenet streaming: not released yet -->
+	                          <visible>Container(2000).HasFocus(50)</visible>
+	                          <visible>!String.IsEqual(Window(10000).Property(fenlight.tb.token),empty_setting)</visible>
+	                          <visible>String.IsEqual(Window(10000).Property(fenlight.tb.enabled),true)</visible>
+	                          <visible>String.IsEqual(Window(10000).Property(fenlight.tb.nntp.enabled),true)</visible>
+	                          <property name="setting_label">    - Test Usenet Connection</property>
+	                          <property name="setting_type">action</property>
+	                          <property name="setting_value">...</property>
+	                          <property name="setting_description">Log in to the news server with these details and check that the local stream server is running.</property>
+	                          <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=usenet.test_connection)</onclick>
+	                      </item>
+	                      <item>
+                          <visible>false</visible><!-- NZBGeek and direct Usenet streaming: not released yet -->
+	                          <visible>Container(2000).HasFocus(50)</visible>
+	                          <visible>!String.IsEqual(Window(10000).Property(fenlight.tb.token),empty_setting)</visible>
+	                          <visible>String.IsEqual(Window(10000).Property(fenlight.tb.enabled),true)</visible>
+	                          <property name="setting_label">Search Your Newznab Indexer (NZBGeek)</property>
+	                          <property name="setting_type">boolean</property>
+	                          <property name="setting_value">$INFO[Window(10000).Property(fenlight.nzb.newznab.enabled)]</property>
+	                          <property name="setting_description">Find NZBs on your own Newznab indexer, NZBGeek by default, when you choose Scrape Usenet from the context menu or Playback Options (only Usenet results), and in the retry when a scrape finds nothing. A normal scrape never searches your indexer alongside the torrents. They play with Stream Usenet Directly; without it, only releases TorBox already has cached will play.</property>
+	                          <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=nzb.newznab.enabled)</onclick>
+	                      </item>
+	                      <item>
+                          <visible>false</visible><!-- NZBGeek and direct Usenet streaming: not released yet -->
+	                          <visible>Container(2000).HasFocus(50)</visible>
+	                          <visible>!String.IsEqual(Window(10000).Property(fenlight.tb.token),empty_setting)</visible>
+	                          <visible>String.IsEqual(Window(10000).Property(fenlight.tb.enabled),true)</visible>
+	                          <visible>String.IsEqual(Window(10000).Property(fenlight.nzb.newznab.enabled),true)</visible>
+	                          <property name="setting_label">    - Indexer API URL</property>
+	                          <property name="setting_type">string</property>
+	                          <property name="setting_value">$INFO[Window(10000).Property(fenlight.nzb.newznab.url)]</property>
+	                          <property name="setting_description">The Newznab API address of your indexer. NZBGeek is https://api.nzbgeek.info</property>
+	                          <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_string&amp;setting_id=nzb.newznab.url)</onclick>
+	                      </item>
+	                      <item>
+                          <visible>false</visible><!-- NZBGeek and direct Usenet streaming: not released yet -->
+	                          <visible>Container(2000).HasFocus(50)</visible>
+	                          <visible>!String.IsEqual(Window(10000).Property(fenlight.tb.token),empty_setting)</visible>
+	                          <visible>String.IsEqual(Window(10000).Property(fenlight.tb.enabled),true)</visible>
+	                          <visible>String.IsEqual(Window(10000).Property(fenlight.nzb.newznab.enabled),true)</visible>
+	                          <visible>String.IsEqual(Window(10000).Property(fenlight.nzb.newznab.apikey),empty_setting)</visible>
+	                          <property name="setting_label">    - Indexer API Key</property>
+	                          <property name="setting_type">string</property>
+	                          <property name="setting_value">Not set</property>
+	                          <property name="setting_description">Your indexer API key. On NZBGeek: My Account, API key.</property>
+	                          <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_string&amp;setting_id=nzb.newznab.apikey)</onclick>
+	                      </item>
+	                      <item>
+                          <visible>false</visible><!-- NZBGeek and direct Usenet streaming: not released yet -->
+	                          <visible>Container(2000).HasFocus(50)</visible>
+	                          <visible>!String.IsEqual(Window(10000).Property(fenlight.tb.token),empty_setting)</visible>
+	                          <visible>String.IsEqual(Window(10000).Property(fenlight.tb.enabled),true)</visible>
+	                          <visible>String.IsEqual(Window(10000).Property(fenlight.nzb.newznab.enabled),true)</visible>
+	                          <visible>!String.IsEqual(Window(10000).Property(fenlight.nzb.newznab.apikey),empty_setting)</visible>
+	                          <property name="setting_label">    - Indexer API Key</property>
+	                          <property name="setting_type">string</property>
+	                          <property name="setting_value">Set (hidden)</property>
+	                          <property name="setting_description">Your indexer API key. On NZBGeek: My Account, API key.</property>
+	                          <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_string&amp;setting_id=nzb.newznab.apikey)</onclick>
+	                      </item>
+	                      <item>
+                          <visible>false</visible><!-- NZBGeek and direct Usenet streaming: not released yet -->
+	                          <visible>Container(2000).HasFocus(50)</visible>
+	                          <visible>!String.IsEqual(Window(10000).Property(fenlight.tb.token),empty_setting)</visible>
+	                          <visible>String.IsEqual(Window(10000).Property(fenlight.tb.enabled),true)</visible>
+	                          <visible>String.IsEqual(Window(10000).Property(fenlight.nzb.newznab.enabled),true)</visible>
+	                          <property name="setting_label">    - Test Indexer</property>
+	                          <property name="setting_type">action</property>
+	                          <property name="setting_value">...</property>
+	                          <property name="setting_description">Check the API URL and key, and show how many searches and NZB downloads are left today.</property>
+	                          <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=newznab.test)</onclick>
+	                      </item>
+	                      <item>
 	                          <visible>Container(2000).HasFocus(50)</visible>
 	                          <visible>!String.IsEqual(Window(10000).Property(fenlight.tb.token),empty_setting)</visible>
 	                          <visible>String.IsEqual(Window(10000).Property(fenlight.tb.enabled),true)</visible>
@@ -1954,6 +2100,16 @@
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.check.easynews)]</property>
                           <property name="setting_description">Enable this and Fen Light Patched will search for results from your Easynews service before checking other enabled scrapers</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=check.easynews)</onclick>
+                      </item>
+                      <item>
+                          <visible>Container(2000).HasFocus(50)</visible>
+                          <visible>String.IsEqual(Window(10000).Property(fenlight.provider.easynews),true)</visible>
+                          <visible>![String.IsEmpty(Window(10000).Property(fenlight.easynews_user)) + String.IsEmpty(Window(10000).Property(fenlight.easynews_password))]</visible>
+                          <property name="setting_label">Only For Scrape Usenet And Usenet Retry</property>
+                          <property name="setting_type">boolean</property>
+                          <property name="setting_value">$INFO[Window(10000).Property(fenlight.easynews.usenet_only)]</property>
+                          <property name="setting_description">Enable this and Fen Light Patched keeps Easynews out of normal scrapes and autoplay. Easynews is then only searched by Scrape Usenet in the context menu, and when a scrape finds nothing or none of the sources will play and "Retry With Usenet When Nothing Plays" is on</property>
+                          <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=easynews.usenet_only)</onclick>
                       </item>
                       <item>
                           <visible>Container(2000).HasFocus(50)</visible>
@@ -2074,10 +2230,10 @@
 	                      </item>
 	                      <item>
 	                          <visible>Container(2000).HasFocus(60)</visible>
-	                          <property name="setting_label">Retry With TorBox Usenet Search When No Results</property>
+	                          <property name="setting_label">Retry With Usenet When Nothing Plays</property>
 	                          <property name="setting_type">action</property>
 	                          <property name="setting_value">$INFO[Window(10000).Property(fenlight.results.auto_tb_usenet_search_name)]</property>
-	                          <property name="setting_description">Choose whether to retry with cached TorBox Usenet Search when no playable results are found. This retry temporarily enables TorBox Usenet Search for the current scrape. Choices are Off, Auto or Prompt</property>
+	                          <property name="setting_description">Choose whether to search Usenet once when a scrape finds nothing, or when none of the sources found will play: Easynews, when it is set to Only For Scrape Usenet And Usenet Retry. Choices are Off, Auto or Prompt</property>
 	                          <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_from_list&amp;setting_id=results.auto_tb_usenet_search)</onclick>
 	                      </item>
 	                      <item>

@@ -233,6 +233,9 @@ class Movies:
 				rescrape_index = [i[0] for i in cm].index('[B]Extras[/B]') + 1
 				cm.insert(rescrape_index, ('[B]Rescrape & Select Source[/B]', run_plugin % rescrape_params))
 				cm.insert(rescrape_index + 1, ('[B]Select Source[/B]', run_plugin % select_source_params))
+				if getattr(self, 'usenet_scrape', False):
+					usenet_params = build_url({'mode': 'playback_choice', 'media_type': 'movie', 'meta': tmdb_id, 'choice': 'scrape_usenet'})
+					cm.insert(rescrape_index + 2, ('[B]Scrape Usenet[/B]', run_plugin % usenet_params))
 			except: pass
 			if movieset_active: url_params = build_url({'mode': 'open_movieset_choice', 'key_id': movieset_id, 'name': movieset_name, 'is_external': self.is_external})
 			elif self.open_extras: url_params = extras_params
@@ -330,6 +333,7 @@ class Movies:
 		open_action = media_open_action('movie')
 		self.open_movieset = open_action in (2, 3) and not self.movieset_list_active
 		self.open_extras = open_action in (1, 3)
+		self.usenet_scrape = settings.usenet_scrape_available()
 		if self.collection_search_active:
 			threads = list(make_thread_list_enumerate(self.build_collection_content, self.list))
 			[i.join() for i in threads]

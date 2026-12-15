@@ -239,6 +239,7 @@ def playback_choice(params):
 			{'line': 'Scrape with DEFAULT External Scrapers', 'function': 'scrape_with_default'},
 			{'line': 'Scrape with ALL External Scrapers', 'function': 'scrape_with_disabled'},
 			{'line': 'Scrape With All Filters Ignored', 'function': 'scrape_with_filters_ignored'}]
+	if settings.usenet_scrape_available(): items.insert(2, {'line': 'Scrape Usenet', 'function': 'scrape_usenet'})
 	if media_type == 'episode': items.append({'line': 'Scrape with Custom Episode Groups Value', 'function': 'scrape_with_episode_group'})
 	if aliases: items.append({'line': 'Scrape with an Alias', 'function': 'scrape_with_aliases'})
 	items.append({'line': 'Scrape with Custom Values', 'function': 'scrape_with_custom_values'})
@@ -262,6 +263,10 @@ def playback_choice(params):
 	elif choice == 'clear_and_rescrape':
 		if media_type == 'movie': play_params = {'mode': 'playback.media', 'media_type': 'movie', 'tmdb_id': meta['tmdb_id'], 'autoplay': 'false'}
 		else: play_params = {'mode': 'playback.media', 'media_type': 'episode', 'tmdb_id': meta['tmdb_id'], 'season': season, 'episode': episode, 'autoplay': 'false'}
+	elif choice == 'scrape_usenet':
+		if media_type == 'movie': play_params = {'mode': 'playback.media', 'media_type': 'movie', 'tmdb_id': meta['tmdb_id'], 'usenet_only': 'true', 'prescrape': 'false', 'autoplay': 'false'}
+		else: play_params = {'mode': 'playback.media', 'media_type': 'episode', 'tmdb_id': meta['tmdb_id'], 'season': season, 'episode': episode,
+							'usenet_only': 'true', 'prescrape': 'false', 'autoplay': 'false'}
 	elif choice == 'scrape_with_default':
 		if media_type == 'movie': play_params = {'mode': 'playback.media', 'media_type': 'movie', 'tmdb_id': meta['tmdb_id'],
 												'default_ext_only': 'true', 'prescrape': 'false', 'autoplay': 'false'}

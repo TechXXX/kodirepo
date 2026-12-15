@@ -247,9 +247,14 @@ def check_title(title, release_title, aliases, year, season, episode, premiered=
 		cleaned_titles_append = cleaned_titles.append
 		year = string(year)
 		for i in all_titles:
-			cleaned_titles_append(
-				i.lower().replace('\'', '').replace(':', '').replace('!', '').replace('(', '').replace(')', '').replace('&', 'and').replace(' ', '.').replace(year, ''))
-		release_title = _printable_title(release_title).lstrip('/ ').replace(' ', '.').replace(':', '.').lower()
+			cleaned = i.lower().replace('\'', '').replace('\u2019', '').replace(',', '').replace(':', '').replace('!', '').replace('(', '').replace(')', '').replace(' ', '.').replace(year, '')
+			cleaned_titles_append(cleaned.replace('&', 'and'))
+			# Release groups usually drop an ampersand: "Hansel & Gretel's Halloween" is released as Hansel.Gretels.Halloween.
+			# Only between two words: "& Juliet" must not become a film called "Juliet".
+			if re.search(r'[^.&]\.*&\.*[^.&]', cleaned):
+				dropped = re.sub(r'\.{2,}', '.', cleaned.replace('&', '')).strip('.')
+				if dropped and not dropped in cleaned_titles: cleaned_titles_append(dropped)
+		release_title = _printable_title(release_title).lstrip('/ ').replace(' ', '.').replace(':', '.').replace('\'', '').replace('\u2019', '').replace(',', '').lower()
 		releasetitle_startswith = release_title.startswith
 		for i in UNWANTED_TAGS:
 			if releasetitle_startswith(i):

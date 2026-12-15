@@ -1,3 +1,4 @@
+import re
 import requests
 from hashlib import sha256
 from threading import Thread
@@ -49,11 +50,11 @@ class TorBoxAPI:
 		response = session.get(url, params=data, headers=headers, timeout=timeout)
 		return response.json()
 
-	def _post(self, url, params=None, json=None, data=None):
+	def _post(self, url, params=None, json=None, data=None, files=None):
 		if self.token in ('empty_setting', '') and not 'token' in url: return None
 		headers = {'Authorization': 'Bearer %s' % self.token}
 		url = base_url + url
-		response = session.post(url, params=params, json=json, data=data, headers=headers, timeout=timeout)
+		response = session.post(url, params=params, json=json, data=data, files=files, headers=headers, timeout=timeout)
 		return response.json()
 
 	def add_headers_to_url(self, url):
@@ -229,9 +230,14 @@ class TorBoxAPI:
 		data = {'magnet': magnet, 'seed': 3, 'allow_zip': False}
 		return self._post(cloud, data=data)
 
-	def add_usenet(self, link, name=''):
-		data = {'link': link, 'post_processing': -1, 'as_queued': False, 'add_only_if_cached': True}
+	def add_usenet(self, link, name='', nzb_bytes=None):
+		# nzb_bytes: the NZB itself. Used for your own Newznab indexer, whose links carry your API key:
+		# TorBox must not download them (NZBGeek flags a key used from TorBox's servers too).
+		data = {'post_processing': -1, 'as_queued': False, 'add_only_if_cached': True}
 		if name: data['name'] = name
+		if nzb_bytes:
+			return self._post(cloud_usenet, data=data, files={'file': ('%s.nzb' % (name or 'release'), nzb_bytes, 'application/x-nzb')})
+		data['link'] = link
 		return self._post(cloud_usenet, data=data)
 
 	def check_cache_single(self, _hash):
@@ -246,21 +252,21 @@ class TorBoxAPI:
 		if not result['success']: return ''
 		return result['data'].get('torrent_id', '')
 
-	def create_usenet_transfer(self, link, name=''):
-		result = self.add_usenet(link, name)
+	def create_usenet_transfer(self, link, name='', nzb_bytes=None):
+		result = self.add_usenet(link, name, nzb_bytes)
 		if not result or not result.get('success'): return ''
 		data = result.get('data') or {}
 		if isinstance(data, int): return data
 		return data.get('usenet_id') or data.get('usenetdownload_id') or data.get('usenetdownloadId') or data.get('id') or ''
 
-	def resolve_usenet_search(self, link, name, title, season, episode, premiered=None):
+	def resolve_usenet_search(self, link, name, title, season, episode, premiered=None, nzb_bytes=None):
 		file_url, usenet_id = None, None
 		keep_in_cloud = get_setting('fenlight.store_resolved_to_cloud.torbox', '0') == '1'
 		try:
 			extensions = supported_video_extensions()
 			extras_filtering_list = tuple(i for i in EXTRAS if not i in (title or '').lower())
 			logger('Fen Light Patched', 'TorBox Usenet Search resolve start | name=%s | title=%s | season=%s | episode=%s' % (name, title, season, episode))
-			usenet_id = self.create_usenet_transfer(link, name)
+			usenet_id = self.create_usenet_transfer(link, name, nzb_bytes)
 			if not usenet_id:
 				logger('Fen Light Patched', 'TorBox Usenet Search resolve failed | reason=create_transfer | name=%s' % name)
 				return None
@@ -272,11 +278,16 @@ class TorBoxAPI:
 				logger('Fen Light Patched', 'TorBox Usenet Search resolve failed | reason=no_video_files | usenet_id=%s' % usenet_id)
 				return None
 			if season:
-				pre_filter_count = len(selected_files)
+				pre_filter_count, all_video_files = len(selected_files), selected_files
 				selected_files = [i for i in selected_files if seas_ep_filter(season, episode, i['filename'], premiered=premiered)]
 				selected_files = [i for i in selected_files if not any(x in i['filename'].lower() for x in extras_filtering_list)]
 				# A single-episode file beats a bigger multi-episode one (it starts at an earlier episode).
 				selected_files.sort(key=lambda k: (is_multi_episode(k['filename']), -k['size']))
+				if not selected_files and self._obfuscated_single_episode(all_video_files, name, season, episode, premiered):
+					# Usenet posters scramble file names (8usEYk14jarSwMIpWBX5jubByReNjgpS.mkv). With one video file in an
+					# NZB whose release name is this episode, that file is the episode.
+					selected_files = all_video_files
+					logger('Fen Light Patched', 'TorBox Usenet Search accepted obfuscated file | usenet_id=%s | target=S%02dE%02d' % (usenet_id, int(season), int(episode)))
 				if not selected_files:
 					logger('Fen Light Patched', 'TorBox Usenet Search resolve failed | reason=episode_filter | usenet_id=%s | before=%s | target=S%02dE%02d' % (
 						usenet_id, pre_filter_count, int(season), int(episode)))
@@ -302,6 +313,13 @@ class TorBoxAPI:
 				if not file_url or not keep_in_cloud:
 					if keep_in_cloud: self._queue_temporary_transfer('usenet', usenet_id)
 					Thread(target=self.cleanup_temporary_transfer, args=('usenet', usenet_id)).start()
+
+	def _obfuscated_single_episode(self, video_files, release_name, season, episode, premiered=None):
+		if len(video_files) != 1: return False
+		file_name = video_files[0].get('filename') or ''
+		if re.search(r'(?i)s\d{1,2}\W?e\d{1,3}|\b\d{1,2}x\d{2,3}\b|season|episode', file_name): return False
+		try: return bool(seas_ep_filter(season, episode, release_name or '', premiered=premiered))
+		except: return False
 
 	def _debug_usenet_files(self, selected_files):
 		return ' / '.join(['%s (%s)' % (i.get('filename', '')[:120], i.get('size')) for i in selected_files[:5]])

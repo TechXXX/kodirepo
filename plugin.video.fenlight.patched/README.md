@@ -89,6 +89,39 @@ Do not invent sources in Fen. If there are no provider results, keep the empty
 result honest and debug metadata, provider settings, debrid auth, cache state,
 or external module behavior.
 
+### Usenet (2.0.180)
+
+Usenet is the last resort, never part of a normal scrape, and only Easynews plays
+in this release:
+
+- **Easynews kept for Usenet.** `easynews.usenet_only` ("Only For Scrape Usenet
+  And Usenet Retry") removes Easynews from `settings.active_internal_scrapers()`;
+  `settings.usenet_scrapers()` gives it to the two Usenet paths below.
+- **Usenet retry.** `Sources._usenet_retry` runs once per playback, under
+  `results.auto_tb_usenet_search` (Off/Auto/Prompt, label "Retry With Usenet When
+  Nothing Plays"): from `_process_post_results` when a scrape found nothing, and
+  from `play_file` when every source was tried and none played
+  (`_retry_usenet_after_failed_playback`; not after a cancel, not from Scrape
+  Usenet, and after a prescrape only once the full scrape failed too). Easynews
+  that already took part in the scrape is not searched again. The 2.0.179 retry
+  through TorBox Usenet Search (AIOStreams) is gone; TorBox no longer answers it.
+- **Scrape Usenet.** Context menu and Playback Options, `usenet_only=true`:
+  only `settings.usenet_scrapers()`, always a source list, never autoplay.
+
+Built but unreleased, behind `usenet.RELEASED = False` (`resources/lib/usenet/__init__.py`):
+direct NNTP streaming from the TorBox news server (the engine in
+`resources/lib/usenet/`, from luc_kodi 2.0.49 by apoyotech, GPL-3.0,
+`LICENSE.txt` there) and the Newznab indexer search (`apis/newznab_api.py`,
+NZBGeek). Their settings rows are hidden, they stay off whatever was saved, and
+the local stream server does not start. NZBGeek flagged the owner's account on
+2026-12-15 while they were tested: Fen grabbed about 57 NZBs for one episode in
+minutes, kept going after error 106, and handed TorBox the API-keyed NZB links,
+so TorBox's servers used the key from seven more IPs. Fixed before release and
+guarded by `tests/test_newznab_safety.py`: TorBox gets the NZB file, never the
+keyed link; at most three indexer releases per play; account errors pause every
+indexer request for a day, also across a restart. `tests/test_fenlight_usenet_retry.py`
+covers the release gate and the retry.
+
 ## a4k Subtitle Contract
 
 Fen uses patched a4k in two separate ways.

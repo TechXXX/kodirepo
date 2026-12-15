@@ -37,6 +37,12 @@ def routing(sys):
 	if 'menu_editor.' in mode:
 		from modules.menu_editor import MenuEditor
 		return exec('MenuEditor(params).%s()' % mode.split('.')[1])
+	if mode == 'newznab.test':
+		from apis.newznab_api import NewznabAPI
+		return NewznabAPI().test()
+	if mode == 'usenet.test_connection':
+		from usenet.fen import test_connection
+		return test_connection()
 	if 'easynews.' in mode:
 		from indexers import easynews
 		return exec('easynews.%s(params)' % mode.split('.')[1])

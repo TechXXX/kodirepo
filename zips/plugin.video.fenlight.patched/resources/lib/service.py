@@ -465,6 +465,15 @@ class DatabaseGuard:
 		logger('Fen Light Patched', 'DatabaseGuard pass finished in %.1fs%s' % (time() - started, ', repaired %s' % ', '.join(repaired) if repaired else ''))
 		return True
 
+class UsenetStreamServer:
+	def run(self):
+		# Direct Usenet (NNTP) streaming: a local server on 127.0.0.1 that only
+		# opens NNTP connections when a Usenet source plays.
+		try:
+			from usenet.fen import start_service
+			start_service()
+		except Exception as exc: logger('Fen Light Patched', 'Usenet stream server failed to start: %s' % exc)
+
 class AutoStart:
 	def run(self):
 		logger('Fen Light Patched', 'AutoStart Service Starting')
@@ -499,6 +508,7 @@ class FenLightMonitor(xbmc.Monitor):
 		Thread(target=Prefetcher().run).start()
 		Thread(target=WidgetRecovery().run).start()
 		Thread(target=guard.run).start()
+		Thread(target=UsenetStreamServer().run).start()
 		AutoStart().run()
 
 	def onNotification(self, sender, method, data):
@@ -511,4 +521,8 @@ class FenLightMonitor(xbmc.Monitor):
 
 logger('Fen Light Patched', 'Main Monitor Service Starting')
 FenLightMonitor().waitForAbort()
+try:
+	from usenet.fen import stop_service
+	stop_service()
+except Exception: pass
 logger('Fen Light Patched', 'Main Monitor Service Finished')

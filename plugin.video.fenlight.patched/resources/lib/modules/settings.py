@@ -239,6 +239,29 @@ def filter_by_name(scraper):
 	if get_property('fs_filterless_search') == 'true': return False
 	return get_setting('fenlight.%s.title_filter' % scraper, 'false') == 'true'
 
+def newznab_usenet_available():
+	# TorBox for the news server and your own Newznab indexer (NZBGeek) for the NZBs.
+	from usenet import RELEASED
+	if not RELEASED: return False
+	if get_setting('fenlight.nzb.newznab.enabled', 'false') != 'true': return False
+	if get_setting('fenlight.nzb.newznab.apikey', '') in ('', 'empty_setting', None): return False
+	return enabled_debrids_check('tb')
+
+def easynews_usenet_only():
+	# Easynews is on but kept out of normal scrapes: only Scrape Usenet and the no-results retry use it.
+	return easynews_active() and get_setting('fenlight.easynews.usenet_only', 'false') == 'true'
+
+def usenet_scrapers():
+	# Scrapers for Scrape Usenet and the Usenet retry: Easynews, and TorBox only with your Newznab indexer.
+	scrapers = []
+	if easynews_active(): scrapers.append('easynews')
+	if newznab_usenet_available(): scrapers.append('tb_cloud')
+	return scrapers
+
+def usenet_scrape_available():
+	# The Scrape Usenet context menu item: Easynews, or TorBox with your Newznab indexer.
+	return easynews_active() or newznab_usenet_available()
+
 def torbox_usenet_search_enabled(media_type, force=False):
 	if force: return True
 	setting_id = {'movie': 'fenlight.tb.usenet_search.movies', 'episode': 'fenlight.tb.usenet_search.episodes'}.get(media_type)
@@ -267,6 +290,7 @@ def active_internal_scrapers():
 	for item in internal_scrapers_clouds_list:
 		if enabled_debrids_check(item[0]): settings_append(item[1])
 	active = [i.split('.')[1] for i in settings if get_setting('fenlight.%s' % i) == 'true']
+	if 'easynews' in active and get_setting('fenlight.easynews.usenet_only', 'false') == 'true': active.remove('easynews')
 	return active
 
 def provider_sort_ranks():

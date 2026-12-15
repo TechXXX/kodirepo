@@ -247,7 +247,7 @@ v0.1.0
 INFO: For latest changes see Changelog within Tools of add-on.</news>
         </extension>
     </addon>
-    <addon id="plugin.video.fenlight.patched" name="Fen Light Patched" provider-name="DutchTech" version="2.0.179">
+    <addon id="plugin.video.fenlight.patched" name="Fen Light Patched" provider-name="DutchTech" version="2.0.180">
         <requires>
             <import addon="xbmc.python" version="3.0.0" />
             <import addon="script.module.requests" version="2.19.1" />
@@ -271,7 +271,13 @@ INFO: For latest changes see Changelog within Tools of add-on.</news>
                 <icon>resources/media/baslite_icon_blue.png</icon>
                 <fanart>resources/media/fenlight_fanart2.jpg</fanart>
             </assets>
-            <news>[v2.0.179]:
+            <news>[v2.0.180]:
+  * Usenet as the last resort, with Easynews: when a scrape finds nothing, or none of the sources it found will play, Fen searches Easynews once and plays from there. Turn on Easynews and its new switch Only For Scrape Usenet And Usenet Retry to keep it out of normal scrapes (Settings &gt; Results: Retry With Usenet When Nothing Plays, Auto by default). The old retry through TorBox Usenet Search is gone: TorBox no longer answers it.
+  * New Scrape Usenet in the context menu of movies and episodes and in Playback Options: only Usenet results (Easynews), always as a list.
+  * Titles with "&amp;", apostrophes or commas now match their releases, such as Hansel &amp; Gretel's Halloween (Hansel.Gretels.Halloween) and Love, Death &amp; Robots.
+  * A cached TorBox Usenet release whose video file has a scrambled name now plays when the release itself is the right episode.
+
+[v2.0.179]:
   * Fen no longer asks you to authorize Trakt again when your Trakt login renews itself (every 90 days) while several parts of Fen are busy, such as right after Kodi starts. The login is now renewed once and every part of Fen uses that renewal.
 
 [v2.0.178]:

@@ -64,7 +64,7 @@ class Sources():
 		self.prescrape_scrapers, self.prescrape_threads, self.prescrape_sources, self.uncached_results = [], [], [], []
 		self.threads, self.providers, self.sources, self.internal_scraper_names, self.remove_scrapers = [], [], [], [], ['external']
 		self.rescrape_with_all, self.rescrape_with_episode_group, self.rescrape_with_tb_usenet_search = False, False, False
-		self.force_tb_usenet_search = False
+		self.force_tb_usenet_search, self.usenet_only = False, False
 		self.clear_properties, self.filters_ignored, self.active_folders, self.resolve_dialog_made, self.episode_group_used = True, False, False, False, False
 		self.sources_total = self.sources_4k = self.sources_1080p = self.sources_720p = self.sources_sd = 0
 		self.prescrape, self.disabled_ext_ignored, self.default_ext_only = 'true', 'false', 'false'
@@ -94,6 +94,11 @@ class Sources():
 		self.ignore_scrape_filters = params_get('ignore_scrape_filters', 'false') == 'true'
 		self.disabled_ext_ignored = params_get('disabled_ext_ignored', self.disabled_ext_ignored) == 'true'
 		self.default_ext_only = params_get('default_ext_only', self.default_ext_only) == 'true'
+		# Scrape Usenet (context menu): only Usenet results, always a source list, no "no results, retry with..." chain.
+		self.usenet_only = params_get('usenet_only', 'false') == 'true'
+		if self.usenet_only:
+			self.prescrape, self.force_tb_usenet_search = False, True
+			self.rescrape_with_all = self.rescrape_with_episode_group = self.rescrape_with_tb_usenet_search = True
 		self.folders_ignore_filters = get_setting('fenlight.results.folders_ignore_filters', 'false') == 'true'
 		self.filter_size_method = int(get_setting('fenlight.results.filter_size_method', '0'))
 		self.media_type, self.tmdb_id = params_get('media_type'), params_get('tmdb_id')		
@@ -104,7 +109,8 @@ class Sources():
 			self.custom_season, self.custom_episode = params_get('custom_season', None), params_get('custom_episode', None)
 			self.check_episode_group()
 		else: self.season, self.episode, self.custom_season, self.custom_episode = '', '', '', ''
-		if 'autoplay' in self.params: self.autoplay = params_get('autoplay', 'false') == 'true'
+		if self.usenet_only: self.autoplay = False
+		elif 'autoplay' in self.params: self.autoplay = params_get('autoplay', 'false') == 'true'
 		else: self.autoplay = auto_play(self.media_type)
 		self.get_meta()
 		self.determine_scrapers_status()
@@ -128,6 +134,9 @@ class Sources():
 		except: self.custom_season, self.custom_episode = None, None
 
 	def determine_scrapers_status(self):
+		if self.usenet_only:
+			self.active_internal_scrapers, self.remove_scrapers, self.active_external = settings.usenet_scrapers(), [], False
+			return
 		self.active_internal_scrapers = active_internal_scrapers()
 		if not 'external' in self.active_internal_scrapers and (self.disabled_ext_ignored or self.default_ext_only): self.active_internal_scrapers.append('external')
 		self.active_external = 'external' in self.active_internal_scrapers
@@ -845,20 +854,29 @@ class Sources():
 						self.params.update({'custom_season': season, 'custom_episode': episode, 'episode_group_label': '[B]CUSTOM GROUP: S%02dE%02d[/B]' % (season, episode)})
 						self.threads, self.rescrape_with_episode_group, self.rescrape_with_all, self.disabled_ext_ignored, self.prescrape = [], True, True, True, False
 						return self.playback_prep()
-		if self.auto_tb_usenet_search in (1, 2) and not self.rescrape_with_tb_usenet_search and settings.enabled_debrids_check('tb'):
-			if self.auto_tb_usenet_search == 1 or confirm_dialog(heading=self.meta.get('rootname', ''), text='No results.[CR]Retry With TorBox Usenet Search?'):
-				self.rescrape_with_tb_usenet_search, self.force_tb_usenet_search = True, True
-				self.threads, self.providers, self.sources, self.prescrape = [], [], [], False
-				self.sources_total = self.sources_4k = self.sources_1080p = self.sources_720p = self.sources_sd = 0
-				self.active_external, self.active_folders = False, False
-				self.active_internal_scrapers, self.remove_scrapers = ['tb_cloud'], []
-				self.make_search_info()
-				return self.get_sources()
+		if self._usenet_retry('No results.'): return self.get_sources()
 		if self.orig_results and not self.background:
 			if self.ignore_results_filter == 0: return self._no_results()
 			if self.ignore_results_filter == 1 or confirm_dialog(heading=self.meta.get('rootname', ''), text='No results. Access Filtered Results?'):
 				return self._process_ignore_filters()
 		return self._no_results()
+
+	def _usenet_retry(self, reason):
+		# Usenet as the last resort, once per playback: when a scrape found nothing, or nothing it found would play.
+		# Only Usenet the user switched on: Easynews kept for Usenet only (a normal scrape already searched it otherwise).
+		if self.auto_tb_usenet_search not in (1, 2) or self.rescrape_with_tb_usenet_search or self.usenet_only: return False
+		usenet_scrapers = settings.usenet_scrapers()
+		if 'easynews' in usenet_scrapers and not settings.easynews_usenet_only(): usenet_scrapers.remove('easynews')
+		if not usenet_scrapers: return False
+		if self.auto_tb_usenet_search == 2 and not confirm_dialog(heading=self.meta.get('rootname', ''), text='%s[CR]Retry With Usenet?' % reason): return False
+		logger('Fen Light Patched', 'Usenet retry | reason=%s | scrapers=%s' % (reason, ','.join(usenet_scrapers)))
+		self.rescrape_with_tb_usenet_search, self.force_tb_usenet_search = True, True
+		self.threads, self.providers, self.sources, self.prescrape = [], [], [], False
+		self.sources_total = self.sources_4k = self.sources_1080p = self.sources_720p = self.sources_sd = 0
+		self.active_external, self.active_folders = False, False
+		self.active_internal_scrapers, self.remove_scrapers = usenet_scrapers, []
+		self.make_search_info()
+		return True
 
 	def _process_ignore_filters(self):
 		if self.autoplay: notification('Filters Ignored & Autoplay Disabled')
@@ -970,6 +988,7 @@ class Sources():
 		self.search_info = {'media_type': self.media_type, 'title': title, 'year': year, 'tmdb_id': self.tmdb_id, 'imdb_id': self.meta.get('imdb_id'), 'aliases': aliases,
 							'season': self.get_season(), 'episode': self.get_episode(), 'tvdb_id': self.meta.get('tvdb_id'), 'ep_name': ep_name, 'expiry_times': expiry_times,
 							'total_seasons': self.meta.get('total_seasons', 1), 'force_tb_usenet_search': self.force_tb_usenet_search,
+							'usenet_only': self.usenet_only,
 							'premiered': self.get_episode_premiered()}
 
 	def _get_module(self, module_type, function):
@@ -1175,6 +1194,7 @@ class Sources():
 
 	def play_file(self, results, source={}):
 		self.playback_successful, self.cancel_all_playback = None, False
+		all_failed = False
 		try:
 			hide_busy_dialog()
 			url = None
@@ -1194,6 +1214,7 @@ class Sources():
 				items_prev.reverse()
 				items_next = results[source_index:]
 				items = items + items_next + items_prev
+			items = self._cap_newznab_attempts(items)
 			processed_items = []
 			processed_items_append = processed_items.append
 			for count, item in enumerate(items, 1):
@@ -1251,16 +1272,30 @@ class Sources():
 						if self.cancel_all_playback: break
 						if self.playback_successful: break
 						if count == len(items):
-							self.cancel_all_playback = True
+							all_failed, self.cancel_all_playback = True, True
 							player.stop()
 							break
 					except: pass
 				except: pass
+			else: all_failed = not self.playback_successful and bool(items)
 		except: self._kill_progress_dialog()
+		if all_failed and self._retry_usenet_after_failed_playback(): return
 		if self.cancel_all_playback: return self._kill_progress_dialog()
 		if not self.playback_successful or not url: self.playback_failed_action()
 		try: del monitor
 		except: pass
+
+	def _cap_newznab_attempts(self, items, cap=3):
+		# Each NZBGeek release tried is an NZB download. Trying a whole list in seconds is what indexers flag
+		# as broken automation, so one play tries at most three of them; pick another from the list to go on.
+		kept, seen = [], 0
+		for item in items:
+			if item.get('newznab'):
+				seen += 1
+				if seen > cap: continue
+			kept.append(item)
+		if seen > cap: logger('Fen Light Patched', 'Usenet attempts capped | tried=%s | skipped=%s' % (cap, seen - cap))
+		return kept
 
 	def get_playback_percent(self):
 		# Kodi also maintains a resume bookmark for the plugin URL. Keep an
@@ -1282,6 +1317,21 @@ class Sources():
 	def get_resume_status(self, percent):
 		if auto_resume(self.media_type): return float(percent)
 		return self._make_resume_dialog(percent)
+
+	def _retry_usenet_after_failed_playback(self):
+		# Every source was tried and none played (not a cancel): search Usenet once, as when nothing is found.
+		# After a prescrape the full scrape comes first (playback_failed_action); Usenet follows if that fails too.
+		if self.prescrape: return False
+		cancel_all_playback = self.cancel_all_playback
+		self._kill_progress_dialog()
+		try: retry = self._usenet_retry('No source would play.')
+		except: retry = False
+		if not retry:
+			self.cancel_all_playback = cancel_all_playback
+			return False
+		self.cancel_all_playback, self.resolve_dialog_made = False, False
+		self.get_sources()
+		return True
 
 	def playback_failed_action(self):
 		logger('Fen Light Patched', 'playback_failed_action | successful=%s | cancelled=%s | prescrape=%s | autoplay=%s' % (
@@ -1380,10 +1430,36 @@ class Sources():
 					else: title, season, episode = self.get_search_title(), self.get_season(), self.get_episode()
 				else: title, season, episode = self.get_search_title(), None, None
 				url = self.resolve_internal(item['scrape_provider'], item['id'], item['url_dl'], item.get('direct_debrid_link', False), title, season, episode,
-											premiered=self.get_episode_premiered())
+											premiered=self.get_episode_premiered(), package=item.get('nzb_package'))
 			else: url = item['url']
 		except: pass
 		return url
+
+	def _newznab_link(self, url):
+		# Any NZB link that carries an API key stays on this device.
+		if 'apikey=' in str(url or '').lower(): return True
+		try:
+			from apis.newznab_api import NewznabAPI
+			return NewznabAPI().owns(url)
+		except: return False
+
+	def resolve_usenet_direct(self, nzb_url, name, season, episode, package):
+		# Direct Usenet (NNTP) streaming from the TorBox news server, when it is switched on.
+		# None means: let TorBox resolve the NZB as before.
+		try:
+			from usenet import fen as usenet_direct
+			if not usenet_direct.enabled(): return None
+			try: runtime = int((getattr(self, 'meta', None) or {}).get('duration') or 0) or None
+			except: runtime = None
+			logger('Fen Light Patched', 'Direct Usenet resolve start | season=%s | episode=%s | package=%s' % (season, episode, package or ''))
+			url, reason = usenet_direct.resolve(nzb_url, name, season, episode, package, runtime)
+			if url:
+				logger('Fen Light Patched', 'Direct Usenet resolve done | success=True')
+				return url
+			logger('Fen Light Patched', 'Direct Usenet resolve failed, falling back to TorBox | reason=%s' % reason)
+		except Exception as e:
+			logger('Fen Light Patched', 'Direct Usenet resolve exception, falling back to TorBox | error=%s' % str(e))
+		return None
 
 	def resolve_cached(self, debrid_provider, item_url, _hash, title, season, episode, pack, download=False, item=None, premiered=None):
 		debrid_function = self.debrid_importer(debrid_provider)
@@ -1410,14 +1486,24 @@ class Sources():
 			return {'year': self.get_search_year(), 'aliases': aliases}
 		except: return {}
 
-	def resolve_internal(self, scrape_provider, item_id, url_dl, direct_debrid_link=False, title='', season=None, episode=None, premiered=None):
+	def resolve_internal(self, scrape_provider, item_id, url_dl, direct_debrid_link=False, title='', season=None, episode=None, premiered=None, package=None):
 		url = None
 		try:
 			if scrape_provider == 'tb_cloud' and direct_debrid_link == 'usenet_search':
-				logger('Fen Light Patched', 'TorBox Usenet Search source resolve start | item_id=%s | title=%s | season=%s | episode=%s' % (
-					item_id, title, season, episode))
+				url = self.resolve_usenet_direct(url_dl, item_id, season, episode, package)
+				if url: return url
+				nzb_bytes = None
+				if self._newznab_link(url_dl):
+					# Your indexer's links carry your API key: TorBox gets the NZB Fen already downloaded, never the link.
+					from usenet import fen as usenet_direct
+					nzb_bytes = usenet_direct.read_nzb(url_dl)
+					if not nzb_bytes:
+						logger('Fen Light Patched', 'TorBox Usenet Search skipped: the NZB could not be downloaded from your indexer')
+						return None
+				logger('Fen Light Patched', 'TorBox Usenet Search source resolve start | item_id=%s | title=%s | season=%s | episode=%s | upload=%s' % (
+					item_id, title, season, episode, bool(nzb_bytes)))
 				debrid_function = self.debrid_importer(scrape_provider)()
-				url = debrid_function.resolve_usenet_search(url_dl, item_id, title, season, episode, premiered=premiered)
+				url = debrid_function.resolve_usenet_search(url_dl, item_id, title, season, episode, premiered=premiered, nzb_bytes=nzb_bytes)
 				logger('Fen Light Patched', 'TorBox Usenet Search source resolve done | success=%s' % bool(url))
 			elif scrape_provider == 'tb_cloud' and direct_debrid_link in ('usenet', 'webdl'):
 				logger('Fen Light Patched', 'TorBox Cloud source resolve start | direct=%s | item_id=%s' % (direct_debrid_link, item_id))

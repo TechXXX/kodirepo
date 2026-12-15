@@ -31,17 +31,21 @@ class source:
 			self.year, self.season, self.episode = int(info.get('year')), info.get('season'), info.get('episode')
 			self.premiered = info.get('premiered') if info.get('media_type') == 'episode' else None
 			self.tmdb_id, self.imdb_id = info.get('tmdb_id'), info.get('imdb_id')
+			self.tvdb_id = info.get('tvdb_id')
 			self.force_usenet_search = info.get('force_tb_usenet_search') in (True, 'true', 'True')
+			self.usenet_only = info.get('usenet_only') in (True, 'true', 'True')
 			self.search_title = clean_file_name(title).replace('&', 'and')
 			self.aliases = get_aliases_titles(info.get('aliases', []))
 			self.aliases += [i for i in self._alternate_search_titles(title) if not i in self.aliases]
 			self.sports_event_queries = self._sports_event_queries(title)
 			self.folder_query = clean_title(normalize(title))
 			self.folder_queries = self._cloud_folder_queries(title)
-			self._scrape_cloud()
-			self._scrape_cloud_usenet()
-			self._scrape_cloud_webdl()
-			if not self.scrape_results or self.force_usenet_search: self._scrape_usenet_search()
+			if self.usenet_only: self._scrape_usenet_search()
+			else:
+				self._scrape_cloud()
+				self._scrape_cloud_usenet()
+				self._scrape_cloud_webdl()
+				if not self.scrape_results or self.force_usenet_search: self._scrape_usenet_search()
 			if not self.scrape_results: return internal_results(self.scrape_provider, self.sources)
 			def _process():
 				for item in self.scrape_results:
@@ -60,6 +64,7 @@ class source:
 						if direct_debrid_link in ('usenet_search', 'aiostreams_usenet'):
 							is_pack = item.get('package') and not item.get('package') == 'episode'
 							source_label = 'NZB PACK' if is_pack else 'NZB'
+							if item.get('newznab_label'): source_label = '%s %s' % (item['newznab_label'], source_label)
 							source_site = 'torbox'
 							file_dl = item['nzb'] if direct_debrid_link == 'usenet_search' else item['url']
 							source_id = file_name
@@ -89,7 +94,7 @@ class source:
 						source_item = {'name': file_name, 'display_name': display_name, 'quality': video_quality, 'size': size, 'size_label': size_label,
 									'extraInfo': details, 'url_dl': file_dl, 'id': source_id, 'downloads': False, 'direct': True, 'source': source_site,
 								'scrape_provider': self.scrape_provider, 'direct_debrid_link': direct_debrid_link, 'hash': item.get('hash'),
-								'cloud_subtitles': cloud_subtitles,
+								'cloud_subtitles': cloud_subtitles, 'nzb_package': item.get('package') or '', 'newznab': bool(item.get('newznab_label')),
 								'sports_event_cloud': sports_event_cloud, 'sports_event_part': sports_event_part, 'sports_event_pack_id': sports_event_pack_id}
 						yield source_item
 					except: pass
@@ -200,7 +205,42 @@ class source:
 		try:
 			if not torbox_usenet_search_enabled(self.media_type, self.force_usenet_search): return
 			self._scrape_aiostreams_usenet_search()
+			self._scrape_newznab_usenet_search()
 		except: return
+
+	def _scrape_newznab_usenet_search(self):
+		# NZBs straight from your Newznab indexer (NZBGeek): no TorBox search involved.
+		# Only for Scrape Usenet from the context menu and the no-results retry (force_usenet_search):
+		# never alongside the torrents of a normal scrape.
+		if not (self.usenet_only or self.force_usenet_search): return False
+		try:
+			from apis.newznab_api import NewznabAPI
+			newznab = NewznabAPI()
+			if not newznab.enabled(): return False
+			append = self.scrape_results.append
+			seen = set(i.get('short_name') or i.get('name') for i in self.scrape_results)
+			results = newznab.search(self.media_type, self.title, self.year, self.imdb_id, self.tvdb_id, self.season, self.episode)
+			for entry in results:
+				try:
+					file_name = entry.get('title') or ''
+					if not file_name or file_name in seen: continue
+					item = {'name': file_name, 'short_name': file_name, 'size': entry.get('size') or 0, 'nzb': entry['nzb'],
+							'hash': entry.get('guid') or entry['nzb'], 'direct_debrid_link': 'usenet_search', 'package': '',
+							'indexer': newznab.label, 'newznab_label': newznab.label, 'age': entry.get('posted')}
+					if self.media_type == 'episode':
+						package = self._episode_result_type(file_name)
+						if not package: continue
+						item['package'] = package
+						if package != 'episode':
+							item['package_size'], item['size'] = item['size'], 0
+					seen.add(file_name)
+					append(item)
+				except: pass
+			return True
+		except Exception as e:
+			from modules.kodi_utils import logger
+			logger('Fen Light Patched', 'Newznab search exception | %s' % type(e).__name__)
+			return False
 
 	def _scrape_aiostreams_usenet_search(self):
 		try:

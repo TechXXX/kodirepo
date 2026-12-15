@@ -33,6 +33,7 @@ category_name_dict = {'episode.progress': 'In Progress Episodes', 'episode.recen
 					'episode.trakt': {'true': 'Recently Aired Episodes', None: 'Trakt Calendar'}}
 
 def build_episode_list(params):
+	usenet_scrape = settings.usenet_scrape_available()
 	def _process():
 		for item in episodes_data:
 			try:
@@ -68,6 +69,8 @@ def build_episode_list(params):
 				cm_append(('[B]Extras[/B]', run_plugin % extras_params))
 				cm_append(('[B]Rescrape & Select Source[/B]', run_plugin % rescrape_params))
 				cm_append(('[B]Select Source[/B]', run_plugin % select_source_params))
+				if usenet_scrape: cm_append(('[B]Scrape Usenet[/B]', run_plugin % build_url({'mode': 'playback_choice', 'media_type': 'episode', 'meta': tmdb_id,
+											'season': season, 'episode': episode, 'episode_id': episode_id, 'choice': 'scrape_usenet'})))
 				cm_append(('[B]Add to favourites[/B]', run_plugin % build_url({'mode': 'kodi_favourites.add', 'name': display, 'path': url_params, 'thumb': thumb})))
 				cm_append(('[B]Options[/B]', run_plugin % options_params))
 				cm_append(('[B]Playback Options[/B]', run_plugin % \
@@ -146,6 +149,7 @@ def build_episode_list(params):
 	set_view_mode(list_view, content_type, is_external)
 
 def build_single_episode(list_type, params={}):
+	usenet_scrape = settings.usenet_scrape_available()
 	def _get_category_name():
 		try:
 			cat_name = category_name_dict[list_type]
@@ -232,6 +236,8 @@ def build_single_episode(list_type, params={}):
 			cm_append(('[B]Extras[/B]', run_plugin % extras_params))
 			cm_append(('[B]Rescrape & Select Source[/B]', run_plugin % rescrape_params))
 			cm_append(('[B]Select Source[/B]', run_plugin % select_source_params))
+			if usenet_scrape: cm_append(('[B]Scrape Usenet[/B]', run_plugin % build_url({'mode': 'playback_choice', 'media_type': 'episode', 'meta': tmdb_id,
+										'season': season, 'episode': episode, 'episode_id': episode_id, 'choice': 'scrape_usenet'})))
 			cm_append(('[B]Add to favourites[/B]', run_plugin % build_url({'mode': 'kodi_favourites.add', 'name': display, 'path': url_params, 'thumb': thumb})))
 			cm_append(('[B]Options[/B]', run_plugin % options_params))
 			cm_append(('[B]Playback Options[/B]', run_plugin % \
