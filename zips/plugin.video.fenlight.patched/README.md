@@ -237,6 +237,24 @@ For a completed playback, the decisive lines are usually in `kodi.log` under:
 
 ## Known Edge Cases
 
+### Trakt Token Renewal
+
+Trakt hands out a new refresh token with every renewal and retires the old one
+at once. The 90-day login runs out while Kodi is busy (service Trakt sync,
+widgets, prefetch, each plugin call in its own Python process), so several
+callers want to renew at the same moment. Before 2.0.179 they all did: one won,
+the rest sent the retired refresh token, got `400 Bad Request` from
+`auth.trakt.tv/oauth/token`, and Fen showed the Authorize Trakt prompt although
+a fresh login had just been saved (MacBook, 2026-12-15 14:57).
+
+`apis/trakt_api.py` `trakt_refresh_token` now renews once: a thread lock inside
+one process plus the `fenlight.trakt.refresh_lock` Window(10000) property across
+processes (stale after 45 s). After the lock it re-reads token, refresh token
+and expiry from the settings database, not the window-property copy, and skips
+the renewal when another caller already renewed. A refused renewal still counts
+when the stored refresh token changed meanwhile. A genuinely dead login still
+prompts. Tests: `tests/test_trakt_token_refresh.py`.
+
 ### a4k Nested Release Names
 
 Captured `Mean Girls` debugging on 2026-07-25 showed why Fen must rank on

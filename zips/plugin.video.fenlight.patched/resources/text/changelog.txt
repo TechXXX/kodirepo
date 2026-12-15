@@ -1,3 +1,6 @@
+[COLOR dodgerblue][B]Version 2.0.179[/B][/COLOR]
+- Fen no longer asks you to authorize Trakt again when your Trakt login renews itself (every 90 days) while several parts of Fen are busy, such as right after Kodi starts. The login is now renewed once and every part of Fen uses that renewal.
+
 [COLOR dodgerblue][B]Version 2.0.178[/B][/COLOR]
 - When a cached TorBox torrent ships a subtitle file with its video (YTS does), Fen now keeps it instead of throwing it away. A Dutch one is shown directly; an English one is AI-translated by a4kSubtitles when it finds no Dutch subtitle.
 - The source list now also shows the video's file name when it says more than the torrent's name, such as the release group: Torrentio names YTS torrents by the film only.
