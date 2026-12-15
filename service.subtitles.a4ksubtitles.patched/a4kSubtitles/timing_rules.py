@@ -21,11 +21,13 @@ FALLBACK_MIN_MATCHED_CUES = 8
 FALLBACK_MAX_RESIDUAL_MS = 250
 # Matched cues must reach this multiple of what the scan pairs by chance.
 FALLBACK_MIN_CHANCE_RATIO = 1.5
-# A shift under a second is the English reference's timing style (CC that lags the dialogue,
-# loosely timed web subtitles), not a desync, and a good Dutch subtitle is often timed better
-# than the reference. Real desyncs in a week of logs were whole seconds (1.3-8.1 s: another cut
-# or intro); 13 of 18 corrections were 0.2-0.6 s and are no longer made.
-MIN_RETIME_MS = 1000
+# A small shift is the English reference's timing style (CC that lags the dialogue, loosely
+# timed web subtitles), not a desync, and a good Dutch subtitle is often timed better than the
+# reference. Real desyncs in a week of logs were whole seconds (1.3-8.1 s: another cut or
+# intro); 13 of 18 corrections were 0.2-0.6 s and are no longer made. 0.8 s, not 1 s: a Dutch
+# subtitle 0.9 s late (Dexter: Resurrection S02E07, 547 matched cues) was visibly off and had to
+# be fixed with the sync button.
+MIN_RETIME_MS = 800
 # The OSD sync button: the viewer sees the subtitle is off, so a confirmed shift from this size
 # up is made. Below it the measured offset is noise of the cue-start match.
 MANUAL_MIN_RETIME_MS = 200

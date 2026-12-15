@@ -64,8 +64,8 @@ must leave Kodi's current subtitle in place.
    still pairs 15-20% of its starts by coincidence on a dense timeline. The
    legacy histogram result is diagnostic only; it cannot change Kodi's
    subtitle.
-4. A detected shift below 1 second is ignored (3.23.82; it was 150 ms, with
-   extra evidence required up to 399 ms). A shift under a second is the
+4. A detected shift below 0.8 seconds is ignored (3.23.84; 1 second in 3.23.82,
+   150 ms before that, with extra evidence required up to 399 ms). A small shift is the
    English reference's timing style (CC that lags the dialogue, loosely timed
    web subtitles), not a desync, and a good Dutch subtitle is often timed
    better than the reference. In a week of logs (2026-12-07 to 12-14) 13 of 18

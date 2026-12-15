@@ -1,6 +1,10 @@
 > Maintainer note: Read `README.md` first for the current file map and shipped
 > behavior. This file is release history only.
 
+* v3.23.84:
+  * `timing_rules.MIN_RETIME_MS` 1000 -> 800: automatic sync now makes confirmed shifts from 0.8 s. Live on the MacBook (2026-12-15), Dexter: Resurrection S02E07's Dutch OpenSubtitles file was 900 ms late against the release's English SDH track (547 matched cues, residual 120 ms against 217 ms unshifted); auto-sync logged it as aligned and the OSD SYNC button had to fix it.
+  * `test_a_shift_under_0_8_seconds_is_timing_style_and_never_made` pins 799 ms (left alone), 800 ms and the Dexter case (made). README and docs updated. Tests: 221.
+
 * v3.23.83:
   * New `manual_sync.py`: the DutchTech Fuse 3 OSD SYNC button sets the Home property `a4k.manual_sync`, the service loop takes it within a second (also with auto-search off) and runs `background_sync` in manual mode on the subtitle a4k attached last: no auto-sync setting check, no once-per-file key, a notification for every outcome. An `.autosync.` copy on screen is checked again from its original, which is put back when it fits as it is. Subtitles picked in Kodi's subtitle search, never synced automatically, can now be synced this way (shift only; alternatives only for a4k's own picks).
   * The button makes confirmed shifts from 200 ms up (`timing_rules.MANUAL_MIN_RETIME_MS`, passed to `offset_to_apply`); automatic sync keeps `MIN_RETIME_MS` 1000. Without that the button could not fix anything auto-sync had not already fixed for a4k's own picks.

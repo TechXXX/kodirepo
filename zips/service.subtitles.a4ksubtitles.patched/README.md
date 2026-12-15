@@ -218,8 +218,8 @@ its original, and puts the original back if that fits as it is. A subtitle a4k
 picked itself may still be replaced by a confirmed alternative in its language;
 a subtitle picked by hand is only shifted (fixed offset or per section).
 The button makes any confirmed shift from 200 ms up
-(`timing_rules.MANUAL_MIN_RETIME_MS`); automatic sync keeps its one-second
-minimum, because a smaller offset is usually the English reference's timing
+(`timing_rules.MANUAL_MIN_RETIME_MS`); automatic sync keeps its 0.8-second
+minimum (`timing_rules.MIN_RETIME_MS`), because a smaller offset is usually the English reference's timing
 style. A wrong small shift is easy to undo: the original stays in Kodi's
 subtitle list. The video's timing is read once per video
 (`background_sync.embedded_timing`): a press after automatic sync reuses that

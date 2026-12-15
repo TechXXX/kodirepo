@@ -424,7 +424,7 @@ class SubtitleSyncTest(unittest.TestCase):
         immerse = {'matched_cues': 22, 'mean_abs_residual_ms': 146, 'offset_ms': 8500}
         self.assertGreater(_fallback_match_rank(nogrp), _fallback_match_rank(immerse))
 
-    def test_a_shift_under_a_second_is_timing_style_and_never_made(self):
+    def test_a_shift_under_0_8_seconds_is_timing_style_and_never_made(self):
         # Elf (2026-12-14): -500 ms on 23 lines of a 31-line forced track; Violent Night:
         # -500 ms on 943 lines with zero far behind. Both were the English timing style.
         self.assertEqual(0, _offset_to_apply({
@@ -435,9 +435,15 @@ class SubtitleSyncTest(unittest.TestCase):
             'offset_ms': -500, 'matched_cues': 943, 'mean_abs_residual_ms': 166,
             'zero_offset_matches': 444, 'zero_offset_mean_abs_residual_ms': 243,
         }))
-        self.assertEqual(0, _offset_to_apply({'offset_ms': 999, 'matched_cues': 900}))
-        # From a second up the shift is made; whether the match is good enough is
-        # fallback_match_is_confirmed's call, before this.
+        self.assertEqual(0, _offset_to_apply({'offset_ms': 799, 'matched_cues': 900}))
+        # From 0.8 s up the shift is made; whether the match is good enough is
+        # fallback_match_is_confirmed's call, before this. Dexter: Resurrection S02E07
+        # (2026-12-15): a Dutch subtitle 0.9 s late on 547 matched cues was visibly off.
+        self.assertEqual(800, _offset_to_apply({'offset_ms': 800, 'matched_cues': 10}))
+        self.assertEqual(900, _offset_to_apply({
+            'offset_ms': 900, 'matched_cues': 547, 'mean_abs_residual_ms': 120,
+            'zero_offset_matches': 148, 'zero_offset_mean_abs_residual_ms': 217,
+        }))
         self.assertEqual(1000, _offset_to_apply({'offset_ms': 1000, 'matched_cues': 10}))
         self.assertEqual(-1300, _offset_to_apply({'offset_ms': -1300, 'matched_cues': 492}))
         self.assertEqual(8100, _offset_to_apply({'offset_ms': 8100, 'matched_cues': 704}))

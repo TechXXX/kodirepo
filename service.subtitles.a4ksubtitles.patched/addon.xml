@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <addon id="service.subtitles.a4ksubtitles.patched"
        name="a4kSubtitles Patched"
-       version="3.23.83"
+       version="3.23.84"
        provider-name="DutchTech">
     <requires>
       <import addon="script.module.requests"/>
@@ -27,6 +27,9 @@ Supports: OpenSubtitles, BSPlayer, Podnadpisi.NET, SubDL, Addic7ed
             <screenshot>screenshot-03.png</screenshot>
         </assets>
         <news>
+[v3.23.84]:
+  * Auto-sync now also corrects subtitles that are 0.8 to 1 second off. A Dutch subtitle 0.9 s late on Dexter: Resurrection was visibly off and needed the SYNC button. Smaller shifts are still left alone; the SYNC button still corrects from 0.2 s.
+
 [v3.23.83]:
   * New SYNC button in the DutchTech Fuse 3 video OSD: it checks the subtitle on screen against the video's own subtitle timing right away and corrects it, also when auto-sync is off and for subtitles picked by hand in the subtitle search. Unlike auto-sync it also corrects shifts under a second (from 0.2 s). It reuses the timing auto-sync already read, so it answers in about a second. A notification tells what it did.
 

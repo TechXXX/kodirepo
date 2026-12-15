@@ -213,7 +213,7 @@ more than `core` take `ctx` as their first argument. `PlaybackState` fields
 - A runaway line is a typo in its end time and is ended in every file: Elf's OpenSubtitles Dutch
   file (2026-12-14) showed "Dat weet ik." from 00:14:32 to 00:29:03, under 205 later lines. A
   long line with at most one other line during it (a sign, a song) is kept.
-- Automatic timing shifts under 1 second are never made (`timing_rules.MIN_RETIME_MS`): they are the
+- Automatic timing shifts under 0.8 seconds are never made (`timing_rules.MIN_RETIME_MS`): they are the
   English reference's timing style. Only the OSD sync button goes lower (`MANUAL_MIN_RETIME_MS`, 200 ms). The 16-start minimum for a reference track stays, because a file
   without a subtitle Cue index is sampled to about 30 starts.
 - A sidecar hand-off is used only for the URL it names: Fen sets it before each playback and
