@@ -1215,6 +1215,7 @@ class Sources():
 				items_next = results[source_index:]
 				items = items + items_next + items_prev
 			items = self._cap_newznab_attempts(items)
+			items = self._usenet_passes(items)
 			processed_items = []
 			processed_items_append = processed_items.append
 			for count, item in enumerate(items, 1):
@@ -1222,7 +1223,7 @@ class Sources():
 				provider = item['scrape_provider']
 				if provider == 'external': provider = item['debrid'].replace('.me', '')
 				elif provider == 'folders': provider = item['source']
-				provider_text = provider.upper()
+				provider_text = self._source_kind(item, provider)
 				extra_info = '[B]%s[/B] | [B]%s[/B] | %s' %  (item['quality'], item['size_label'], item['extraInfo'])
 				display_name = source_display_name(item).upper()
 				resolve_item['resolve_display'] = '%02d. [B]%s[/B][CR]%s[CR]%s' % (count, provider_text, extra_info, display_name)
@@ -1296,6 +1297,31 @@ class Sources():
 			kept.append(item)
 		if seen > cap: logger('Fen Light Patched', 'Usenet attempts capped | tried=%s | skipped=%s' % (cap, seen - cap))
 		return kept
+
+	def _source_kind(self, item, provider=''):
+		# First line of the resolve window: where this attempt plays from.
+		scrape_provider, link = item.get('scrape_provider'), item.get('direct_debrid_link')
+		if scrape_provider == 'tb_cloud' and link in ('usenet_search', 'aiostreams_usenet'):
+			return 'TORBOX USENET DIRECT' if item.get('usenet_pass') == 'direct' else 'TORBOX USENET CACHED'
+		if scrape_provider == 'tb_cloud': return 'TORBOX CLOUD'
+		cloud = {'rd_cloud': 'REAL-DEBRID', 'pm_cloud': 'PREMIUMIZE', 'ad_cloud': 'ALLDEBRID', 'oc_cloud': 'OFFCLOUD', 'ed_cloud': 'EASYDEBRID'}
+		if scrape_provider in cloud: return '%s CLOUD' % cloud[scrape_provider]
+		if scrape_provider == 'easynews': return 'EASYNEWS'
+		if scrape_provider == 'folders': return (provider or 'LOCAL').upper()
+		return '%s CACHED' % (provider or item.get('debrid') or 'DEBRID').replace('.me', '').upper()
+
+	def _usenet_passes(self, items):
+		# Indexer releases: TorBox's cached copy of every one of them first (fast, plays like a cached torrent),
+		# then direct streaming from the news server for the same releases. The NZBs are reused from disk,
+		# so the second pass downloads nothing more from the indexer.
+		if not any(i.get('newznab') for i in items): return items
+		try:
+			from usenet import fen as usenet_direct
+			direct = usenet_direct.enabled()
+		except: direct = False
+		if not direct: return items
+		cached = [dict(i, usenet_pass='cached') if i.get('newznab') else i for i in items]
+		return cached + [dict(i, usenet_pass='direct') for i in items if i.get('newznab')]
 
 	def get_playback_percent(self):
 		# Kodi also maintains a resume bookmark for the plugin URL. Keep an
@@ -1430,7 +1456,7 @@ class Sources():
 					else: title, season, episode = self.get_search_title(), self.get_season(), self.get_episode()
 				else: title, season, episode = self.get_search_title(), None, None
 				url = self.resolve_internal(item['scrape_provider'], item['id'], item['url_dl'], item.get('direct_debrid_link', False), title, season, episode,
-											premiered=self.get_episode_premiered(), package=item.get('nzb_package'))
+											premiered=self.get_episode_premiered(), package=item.get('nzb_package'), usenet_pass=item.get('usenet_pass'))
 			else: url = item['url']
 		except: pass
 		return url
@@ -1442,6 +1468,23 @@ class Sources():
 			from apis.newznab_api import NewznabAPI
 			return NewznabAPI().owns(url)
 		except: return False
+
+	def resolve_usenet_cached(self, url_dl, item_id, title, season, episode, premiered):
+		# TorBox's cached copy of a Usenet release; TorBox downloads nothing new (add_only_if_cached).
+		nzb_bytes = None
+		if self._newznab_link(url_dl):
+			# Your indexer's links carry your API key: TorBox gets the NZB Fen already downloaded, never the link.
+			from usenet import fen as usenet_direct
+			nzb_bytes = usenet_direct.read_nzb(url_dl)
+			if not nzb_bytes:
+				logger('Fen Light Patched', 'TorBox Usenet Search skipped: the NZB could not be downloaded from your indexer')
+				return None
+		logger('Fen Light Patched', 'TorBox Usenet Search source resolve start | item_id=%s | title=%s | season=%s | episode=%s | upload=%s' % (
+			item_id, title, season, episode, bool(nzb_bytes)))
+		debrid_function = self.debrid_importer('tb_cloud')()
+		url = debrid_function.resolve_usenet_search(url_dl, item_id, title, season, episode, premiered=premiered, nzb_bytes=nzb_bytes)
+		logger('Fen Light Patched', 'TorBox Usenet Search source resolve done | success=%s' % bool(url))
+		return url
 
 	def resolve_usenet_direct(self, nzb_url, name, season, episode, package):
 		# Direct Usenet (NNTP) streaming from the TorBox news server, when it is switched on.
@@ -1456,9 +1499,9 @@ class Sources():
 			if url:
 				logger('Fen Light Patched', 'Direct Usenet resolve done | success=True')
 				return url
-			logger('Fen Light Patched', 'Direct Usenet resolve failed, falling back to TorBox | reason=%s' % reason)
+			logger('Fen Light Patched', 'Direct Usenet resolve failed | reason=%s' % reason)
 		except Exception as e:
-			logger('Fen Light Patched', 'Direct Usenet resolve exception, falling back to TorBox | error=%s' % str(e))
+			logger('Fen Light Patched', 'Direct Usenet resolve exception | error=%s' % str(e))
 		return None
 
 	def resolve_cached(self, debrid_provider, item_url, _hash, title, season, episode, pack, download=False, item=None, premiered=None):
@@ -1486,25 +1529,16 @@ class Sources():
 			return {'year': self.get_search_year(), 'aliases': aliases}
 		except: return {}
 
-	def resolve_internal(self, scrape_provider, item_id, url_dl, direct_debrid_link=False, title='', season=None, episode=None, premiered=None, package=None):
+	def resolve_internal(self, scrape_provider, item_id, url_dl, direct_debrid_link=False, title='', season=None, episode=None, premiered=None, package=None, usenet_pass=None):
 		url = None
 		try:
 			if scrape_provider == 'tb_cloud' and direct_debrid_link == 'usenet_search':
-				url = self.resolve_usenet_direct(url_dl, item_id, season, episode, package)
-				if url: return url
-				nzb_bytes = None
-				if self._newznab_link(url_dl):
-					# Your indexer's links carry your API key: TorBox gets the NZB Fen already downloaded, never the link.
-					from usenet import fen as usenet_direct
-					nzb_bytes = usenet_direct.read_nzb(url_dl)
-					if not nzb_bytes:
-						logger('Fen Light Patched', 'TorBox Usenet Search skipped: the NZB could not be downloaded from your indexer')
-						return None
-				logger('Fen Light Patched', 'TorBox Usenet Search source resolve start | item_id=%s | title=%s | season=%s | episode=%s | upload=%s' % (
-					item_id, title, season, episode, bool(nzb_bytes)))
-				debrid_function = self.debrid_importer(scrape_provider)()
-				url = debrid_function.resolve_usenet_search(url_dl, item_id, title, season, episode, premiered=premiered, nzb_bytes=nzb_bytes)
-				logger('Fen Light Patched', 'TorBox Usenet Search source resolve done | success=%s' % bool(url))
+				# TorBox's cached copy first, then direct streaming from the news server.
+				# usenet_pass 'cached' or 'direct' does only that step (autoplay runs them as two passes).
+				if usenet_pass != 'direct':
+					url = self.resolve_usenet_cached(url_dl, item_id, title, season, episode, premiered)
+					if url: return url
+				if usenet_pass != 'cached': url = self.resolve_usenet_direct(url_dl, item_id, season, episode, package)
 			elif scrape_provider == 'tb_cloud' and direct_debrid_link in ('usenet', 'webdl'):
 				logger('Fen Light Patched', 'TorBox Cloud source resolve start | direct=%s | item_id=%s' % (direct_debrid_link, item_id))
 				debrid_function = self.debrid_importer(scrape_provider)()

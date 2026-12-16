@@ -22,7 +22,7 @@ BASE = 'http://127.0.0.1:%d' % srv.server_port
 SETTINGS = {'fenlight.nzb.newznab.enabled': 'true', 'fenlight.nzb.newznab.url': BASE, 'fenlight.nzb.newznab.apikey': 'SECRETKEY'}
 PROPS, CACHE, LOGS = {}, {}, []
 import usenet
-usenet.RELEASED = True   # the indexer is unreleased (hidden, off); its safety code is still checked here
+usenet.RELEASED = True
 from apis import newznab_api
 newznab_api.get_setting = lambda k, f='': SETTINGS.get(k, f)
 newznab_api.get_property = lambda k: PROPS.get(k, '')
@@ -95,5 +95,75 @@ check('NZB refused -> TorBox not asked, link not passed on', u is None and calls
 items = [{'newznab': True, 'n': i} for i in range(20)] + [{'newznab': False, 'n': 'torrent'}]
 kept = src._cap_newznab_attempts(items)
 check('one play tries at most 3 NZBGeek releases', sum(1 for i in kept if i.get('newznab')) == 3 and kept[-1]['n'] == 'torrent')
+# 5b. order: TorBox's cached copy of every indexer release first, then direct streaming for the same releases
+from usenet import fen as fen_mod
+fen_mod.enabled = lambda: True
+items = [{'newznab': True, 'n': 1}, {'n': 'easynews'}, {'newznab': True, 'n': 2}, {'newznab': True, 'n': 3}]
+order = [(i.get('n'), i.get('usenet_pass')) for i in src._usenet_passes(items)]
+check('cached pass for all 3, Easynews in place, then the direct pass', order == [(1, 'cached'), ('easynews', None), (2, 'cached'), (3, 'cached'), (1, 'direct'), (2, 'direct'), (3, 'direct')], str(order))
+fen_mod.enabled = lambda: False
+check('direct streaming off: no direct pass, list unchanged', src._usenet_passes(items) == items)
+steps = []
+src.resolve_usenet_cached = lambda *a: steps.append('cached') or None
+src.resolve_usenet_direct = lambda *a: steps.append('direct') or 'http://127.0.0.1:47361/stream/x'
+u = src.resolve_internal('tb_cloud', 'R', BASE + '/api?t=get&id=good2&apikey=SECRETKEY', 'usenet_search', 'T')
+check('a release picked by hand: cached first, then direct', steps == ['cached', 'direct'] and u, str(steps))
+steps.clear(); src.resolve_internal('tb_cloud', 'R', 'x', 'usenet_search', 'T', usenet_pass='cached')
+check('cached pass: only the cached step', steps == ['cached'], str(steps))
+steps.clear(); src.resolve_internal('tb_cloud', 'R', 'x', 'usenet_search', 'T', usenet_pass='direct')
+check('direct pass: only the direct step', steps == ['direct'], str(steps))
+src.resolve_usenet_cached = lambda *a: steps.append('cached') or 'https://cdn/x'
+steps.clear(); src.resolve_internal('tb_cloud', 'R', 'x', 'usenet_search', 'T')
+check('cached copy found: no direct attempt', steps == ['cached'], str(steps))
+del src.resolve_usenet_cached, src.resolve_usenet_direct
+fen_mod.enabled = lambda: True
+one = src._usenet_passes([{'newznab': True, 'n': 1}])
+check('a release picked by hand becomes two steps: cached, then direct', [i.get('usenet_pass') for i in one] == ['cached', 'direct'])
+fen_mod.enabled = lambda: False
+kinds = {
+    'torrent': {'scrape_provider': 'external', 'debrid': 'TorBox', 'cache_provider': 'TorBox'},
+    'usenet cached': {'scrape_provider': 'tb_cloud', 'direct_debrid_link': 'usenet_search', 'usenet_pass': 'cached'},
+    'usenet direct': {'scrape_provider': 'tb_cloud', 'direct_debrid_link': 'usenet_search', 'usenet_pass': 'direct'},
+    'usenet cached (direct off)': {'scrape_provider': 'tb_cloud', 'direct_debrid_link': 'usenet_search'},
+    'easynews': {'scrape_provider': 'easynews'},
+    'own cloud': {'scrape_provider': 'tb_cloud', 'direct_debrid_link': 'usenet'},
+}
+got = {k: src._source_kind(v, 'TorBox' if k == 'torrent' else '') for k, v in kinds.items()}
+check('resolve window labels', got == {'torrent': 'TORBOX CACHED', 'usenet cached': 'TORBOX USENET CACHED', 'usenet direct': 'TORBOX USENET DIRECT',
+      'usenet cached (direct off)': 'TORBOX USENET CACHED', 'easynews': 'EASYNEWS', 'own cloud': 'TORBOX CLOUD'}, str(got))
+check('every label line has balanced bold tags', all('[/B]' not in l for l in got.values()))
+
+# 6. TorBox refuses any request that carries an indexer key, whatever route it came from
+sent = []
+class FakeSession:
+    def get(self, url, params=None, headers=None, timeout=None): sent.append(('get', url, params)); return MagicMock(json=lambda: {'success': True})
+    def post(self, url, params=None, json=None, data=None, files=None, headers=None, timeout=None):
+        sent.append(('post', url, params, json, data)); return MagicMock(json=lambda: {'success': True, 'data': {'usenetdownload_id': 7}})
+torbox_api.session = FakeSession()
+torbox_api.TorBoxAPI.__init__ = lambda self: setattr(self, 'token', 't')
+import modules.kodi_utils as ku
+real_tb = torbox_api.TorBoxAPI()
+keyed = BASE + '/api?t=get&id=good2&apikey=SECRETKEY'
+check('add_usenet with a keyed link and no file: refused, nothing sent', real_tb.add_usenet(keyed, 'R') is None and not sent)
+check('create_usenet_transfer with a keyed link: refused', real_tb.create_usenet_transfer(keyed, 'R') == '' and not sent)
+check('add_magnet with a keyed link: refused', real_tb.add_magnet(keyed) is None and not sent)
+check('cache check with a keyed link: refused', real_tb.check_cache([keyed]) is None and not sent)
+check('any GET with a keyed link: refused', real_tb._get('usenet/requestdl', data={'link': keyed.upper()}) is None and not sent)
+real_tb.add_usenet(keyed, 'R', NZB)
+check('the NZB file upload still goes through, without the link', len(sent) == 1 and 'SECRETKEY' not in repr(sent[-1]))
+# 7. a row's hash is never the keyed link
+from scrapers import tb_cloud
+row_src = tb_cloud.source(); row_src.scrape_results = []; row_src.usenet_only, row_src.force_usenet_search = True, False
+row_src.media_type, row_src.title, row_src.year, row_src.imdb_id, row_src.tvdb_id, row_src.season, row_src.episode = 'movie', 'X', 2026, 'tt1', '', None, None
+newznab_api.NewznabAPI.search = lambda self, *a: [{'title': 'X.2026.1080p.WEB-DL-GRP', 'nzb': keyed, 'size': 1}]
+CACHE.clear(); PROPS.clear()
+row_src._scrape_newznab_usenet_search()
+row = row_src.scrape_results[0] if row_src.scrape_results else {}
+check('NZBGeek row without a guid: hash is a digest, not the link', row and 'apikey' not in row['hash'] and row['hash'].startswith('nzb:'))
+# 8. Fen's logger masks any API key before it reaches kodi.log
+logged = []
+ku.log = lambda text, level=1: logged.append(text)
+ku.logger('Fen Light Patched', 'requests error ... url: /api?t=get&id=1&apikey=SECRETKEY&o=xml')
+check('logger masks apikey= values', logged and 'SECRETKEY' not in logged[-1] and 'apikey=***' in logged[-1])
 check('API key never in the log', not any('SECRETKEY' in l for l in LOGS))
 print('ALL OK' if ok else 'SOME FAILED')

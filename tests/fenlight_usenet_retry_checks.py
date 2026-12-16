@@ -26,21 +26,26 @@ def base(**kw):
     SET.clear()
     SET.update({'fenlight.provider.easynews': 'true', 'fenlight.easynews_user': 'u', 'fenlight.easynews_password': 'p',
                 'fenlight.easynews.usenet_only': 'true', 'fenlight.provider.external': 'true',
-                # saved by a tester: still off while unreleased
-                'fenlight.nzb.newznab.enabled': 'true', 'fenlight.nzb.newznab.apikey': 'k', 'fenlight.tb.nntp.enabled': 'true'})
+                'fenlight.nzb.newznab.enabled': 'false', 'fenlight.nzb.newznab.apikey': 'k', 'fenlight.tb.nntp.enabled': 'true'})
     SET.update(kw)
 
-# 1. Unreleased: NZBGeek, direct streaming and the stream server stay off whatever was saved
+# 1. Released: NZBGeek through TorBox joins Scrape Usenet and the retry only when switched on with a key
+NZB_ON = {'fenlight.nzb.newznab.enabled': 'true'}
 base()
-check('release flag is off', usenet.RELEASED, False)
-check('NZBGeek off although switched on and keyed', newznab_api.NewznabAPI().enabled(), False)
-check('direct NNTP streaming off although switched on', fen.enabled(), False)
-check('stream server not started', fen.start_service(), None)
-check('TorBox+NZBGeek Usenet not available', settings.newznab_usenet_available(), False)
-check('Scrape Usenet and the retry: Easynews only', settings.usenet_scrapers(), ['easynews'])
+check('release flag is on', usenet.RELEASED, True)
+check('NZBGeek off while its switch is off', newznab_api.NewznabAPI().enabled(), False)
+check('NZBGeek switched off: Easynews only', settings.usenet_scrapers(), ['easynews'])
+base(**NZB_ON)
+check('NZBGeek on with a key', newznab_api.NewznabAPI().enabled(), True)
+check('Scrape Usenet and the retry: Easynews and TorBox+NZBGeek', settings.usenet_scrapers(), ['easynews', 'tb_cloud'])
+base(**dict(NZB_ON, **{'fenlight.nzb.newznab.apikey': ''}))
+check('NZBGeek on without a key: not used', settings.newznab_usenet_available(), False)
 base(**{'fenlight.provider.easynews': 'false'})
-check('Easynews off: no Usenet at all', settings.usenet_scrapers(), [])
-check('Easynews off: no Scrape Usenet item', settings.usenet_scrape_available(), False)
+check('Easynews and NZBGeek off: no Usenet at all', settings.usenet_scrapers(), [])
+check('Easynews and NZBGeek off: no Scrape Usenet item', settings.usenet_scrape_available(), False)
+base(**dict(NZB_ON, **{'fenlight.provider.easynews': 'false'}))
+check('Easynews off, NZBGeek on: TorBox+NZBGeek only', settings.usenet_scrapers(), ['tb_cloud'])
+check('Easynews off, NZBGeek on: Scrape Usenet item shown', settings.usenet_scrape_available(), True)
 
 # 2. The retry, for "no results" and for "nothing would play"
 def make_src(**kw):
@@ -62,6 +67,12 @@ base(); src = make_src(); src._process_post_results()
 check('no results: retry searches Easynews', src.seen.get('scrapers'), ['easynews'])
 base(**{'fenlight.easynews.usenet_only': 'false'}); src = make_src(); src._process_post_results()
 check('no results, Easynews already in the scrape: no retry', src.seen.get('scrapers'), 'no retry')
+base(**NZB_ON); src = make_src(); src._process_post_results()
+check('no results, NZBGeek on: retry searches Easynews and TorBox+NZBGeek', src.seen.get('scrapers'), ['easynews', 'tb_cloud'])
+base(**dict(NZB_ON, **{'fenlight.provider.easynews': 'false'})); src = make_src(); src._process_post_results()
+check('no results, only NZBGeek: retry searches TorBox+NZBGeek', src.seen.get('scrapers'), ['tb_cloud'])
+base(**dict(NZB_ON, **{'fenlight.easynews.usenet_only': 'false'})); src = make_src(); src._process_post_results()
+check('no results, Easynews in the scrape: retry with TorBox+NZBGeek only', src.seen.get('scrapers'), ['tb_cloud'])
 base(); src = make_src(auto_tb_usenet_search=0); src._process_post_results()
 check('no results, retry set to Off: no retry', src.seen.get('scrapers'), 'no retry')
 base(); src = make_src()

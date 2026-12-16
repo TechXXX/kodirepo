@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+import hashlib
 # Thanks to kodifitzwell for allowing me to borrow his code
 import re
 from threading import Thread
@@ -225,7 +226,7 @@ class source:
 					file_name = entry.get('title') or ''
 					if not file_name or file_name in seen: continue
 					item = {'name': file_name, 'short_name': file_name, 'size': entry.get('size') or 0, 'nzb': entry['nzb'],
-							'hash': entry.get('guid') or entry['nzb'], 'direct_debrid_link': 'usenet_search', 'package': '',
+							'hash': entry.get('guid') or 'nzb:%s' % hashlib.sha1(entry['nzb'].encode('utf-8')).hexdigest(), 'direct_debrid_link': 'usenet_search', 'package': '',
 							'indexer': newznab.label, 'newznab_label': newznab.label, 'age': entry.get('posted')}
 					if self.media_type == 'episode':
 						package = self._episode_result_type(file_name)

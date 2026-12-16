@@ -1,10 +1,10 @@
-"""Usenet in Fen Light Patched 2.0.180: Easynews only, as the last resort, without Kodi.
+"""Usenet in Fen Light Patched: the last resort, without Kodi.
 
-NZBGeek and direct NNTP streaming are built but unreleased (usenet.RELEASED is False): hidden, off whatever
-was saved, and the stream server does not start. Usenet is searched once when a scrape finds nothing, or when
-none of the sources found will play, and only Easynews kept for Usenet ("Only For Scrape Usenet And Usenet
-Retry"): never after a cancel, never twice, and after a prescrape only once the full scrape failed too.
-tests/fenlight_usenet_retry_checks.py runs the checks; they replace Kodi modules, so in a child process.
+NZBGeek through TorBox (usenet.RELEASED is True) joins only when switched on with a key; Easynews only when kept
+for Usenet ("Only For Scrape Usenet And Usenet Retry"). Usenet is searched once when a scrape finds nothing, or
+when none of the sources found will play: never after a cancel, never twice, and after a prescrape only once the
+full scrape failed too. tests/fenlight_usenet_retry_checks.py runs the checks; they replace Kodi modules, so in
+a child process.
 """
 import subprocess
 import sys

@@ -102,6 +102,10 @@ class NewznabAPI:
 
 	@staticmethod
 	def indexer_name(base):
+		# A proxy at https://host/nzbgeek is labelled by its path: NZBGEEK.
+		try: path = urlsplit(base).path.strip('/')
+		except Exception: path = ''
+		if path and re.fullmatch(r'[A-Za-z0-9_]{1,32}', path.split('/')[-1]): return path.split('/')[-1].upper()
 		host = (_host(base) or '').lower()
 		for prefix in ('api.', 'www.', 'feed.'):
 			if host.startswith(prefix): host = host[len(prefix):]

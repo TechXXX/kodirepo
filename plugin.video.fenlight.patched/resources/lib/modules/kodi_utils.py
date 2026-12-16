@@ -244,7 +244,11 @@ def append_path(_path):
 	sys.path.append(translatePath(_path))
 
 def logger(heading, function):
-	log('###%s###: %s' % (heading, function), 1)
+	text = '###%s###: %s' % (heading, function)
+	if 'apikey=' in text.lower():
+		import re
+		text = re.sub(r'(?i)(apikey=)[^&\s\'"]+', r'\1***', text)
+	log(text, 1)
 
 def kodi_window():
 	return Window(10000)

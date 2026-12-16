@@ -43,8 +43,26 @@ class TorBoxAPI:
 	def __init__(self):
 		self.token = get_setting('fenlight.tb.token')
 
+	def _carries_indexer_key(self, *values):
+		# An NZB link with an indexer API key (apikey=) must never reach TorBox: TorBox would fetch it from its own
+		# servers and the indexer sees the key used from several IPs (NZBGeek flagged the owner's account for this).
+		def strings(v):
+			if isinstance(v, dict):
+				for i in v.values(): yield from strings(i)
+			elif isinstance(v, (list, tuple)):
+				for i in v: yield from strings(i)
+			elif isinstance(v, str): yield v
+		for v in values:
+			for s in strings(v):
+				if 'apikey=' in s.lower():
+					from modules.kodi_utils import logger
+					logger('Fen Light Patched', 'TorBox request refused: it carried an indexer API key')
+					return True
+		return False
+
 	def _get(self, url, data={}):
 		if self.token in ('empty_setting', ''): return None
+		if self._carries_indexer_key(data): return None
 		headers = {'Authorization': 'Bearer %s' % self.token}
 		url = base_url + url
 		response = session.get(url, params=data, headers=headers, timeout=timeout)
@@ -52,6 +70,7 @@ class TorBoxAPI:
 
 	def _post(self, url, params=None, json=None, data=None, files=None):
 		if self.token in ('empty_setting', '') and not 'token' in url: return None
+		if self._carries_indexer_key(params, json, data): return None
 		headers = {'Authorization': 'Bearer %s' % self.token}
 		url = base_url + url
 		response = session.post(url, params=params, json=json, data=data, files=files, headers=headers, timeout=timeout)

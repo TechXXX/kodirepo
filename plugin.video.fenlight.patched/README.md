@@ -89,6 +89,32 @@ Do not invent sources in Fen. If there are no provider results, keep the empty
 result honest and debug metadata, provider settings, debrid auth, cache state,
 or external module behavior.
 
+### Usenet (2.0.181)
+
+Released in 2.0.181 (`usenet.RELEASED = True`): the Newznab indexer search
+(`apis/newznab_api.py`, NZBGeek by default) and direct NNTP streaming from the
+TorBox news server (the engine in `resources/lib/usenet/`, from luc_kodi 2.0.49 by
+apoyotech, GPL-3.0, `LICENSE.txt` there). Still never part of a normal scrape:
+
+- **Where the indexer runs.** Only in Scrape Usenet and in the Usenet retry
+  (`settings.usenet_scrapers()` adds `tb_cloud` when `newznab_usenet_available()`).
+- **Order per play.** `Sources._usenet_passes`: TorBox's cached copy of every indexer
+  release first (`resolve_usenet_cached`, `add_only_if_cached`, the NZB uploaded as a
+  file), then direct streaming of the same releases (`resolve_usenet_direct`). A
+  release picked by hand gets the same two steps. At most three indexer releases per
+  play (`_cap_newznab_attempts`); the NZBs are reused from disk for the second pass.
+- **The key stays on the device.** `TorBoxAPI._carries_indexer_key` refuses any
+  TorBox request with `apikey=` in it, whatever the route; source rows carry the
+  indexer guid, never the keyed link; `kodi_utils.logger` masks `apikey=` values.
+  Account errors (100-102, 106) pause every indexer request for a day.
+- **Proxies.** An indexer URL with a path (`https://host/nzbgeek`) is labelled by the
+  path (`NewznabAPI.indexer_name`), for a Newznab proxy that keeps one key on one IP.
+- **Resolve window.** `Sources._source_kind` names each attempt: TORBOX CACHED,
+  TORBOX USENET CACHED, TORBOX USENET DIRECT, EASYNEWS, TORBOX CLOUD.
+
+`tests/test_newznab_safety.py` and `tests/test_fenlight_usenet_retry.py` cover the
+guards, the order, the labels and the retry.
+
 ### Usenet (2.0.180)
 
 Usenet is the last resort, never part of a normal scrape, and only Easynews plays

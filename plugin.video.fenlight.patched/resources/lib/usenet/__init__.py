@@ -8,7 +8,7 @@
 # port range (47361-47370), and TorBox's '482 too many connections' reply read
 # as a connection cap instead of a bad login. fen.py is the Fen glue.
 
-# Direct NNTP streaming and the Newznab indexer (NZBGeek) are built and tested but not released:
-# their settings are hidden and they stay off, whatever was saved, until this is True.
-# NZBGeek flagged the owner's account on 2026-12-15 while they were tested; see tests/test_newznab_safety.py.
-RELEASED = False
+# Direct NNTP streaming and the Newznab indexer (NZBGeek). While False their settings are hidden and they stay off.
+# NZBGeek flagged the owner's account on 2026-12-15 while they were tested (keyed NZB links handed to TorBox);
+# the guards in tests/test_newznab_safety.py keep the key on this device. Unflagged 2026-12-16.
+RELEASED = True

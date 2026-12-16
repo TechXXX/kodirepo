@@ -1850,7 +1850,6 @@
 	                          <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_string&amp;setting_id=tb.usenet_search.aiostreams_manifest)</onclick>
 	                      </item>
 	                      <item>
-                          <visible>false</visible><!-- NZBGeek and direct Usenet streaming: not released yet -->
 	                          <visible>Container(2000).HasFocus(50)</visible>
 	                          <visible>!String.IsEqual(Window(10000).Property(fenlight.tb.token),empty_setting)</visible>
 	                          <visible>String.IsEqual(Window(10000).Property(fenlight.tb.enabled),true)</visible>
@@ -1861,7 +1860,6 @@
 	                          <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=tb.nntp.enabled)</onclick>
 	                      </item>
 	                      <item>
-                          <visible>false</visible><!-- NZBGeek and direct Usenet streaming: not released yet -->
 	                          <visible>Container(2000).HasFocus(50)</visible>
 	                          <visible>!String.IsEqual(Window(10000).Property(fenlight.tb.token),empty_setting)</visible>
 	                          <visible>String.IsEqual(Window(10000).Property(fenlight.tb.enabled),true)</visible>
@@ -1873,7 +1871,6 @@
 	                          <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_string&amp;setting_id=tb.nntp.user)</onclick>
 	                      </item>
 	                      <item>
-                          <visible>false</visible><!-- NZBGeek and direct Usenet streaming: not released yet -->
 	                          <visible>Container(2000).HasFocus(50)</visible>
 	                          <visible>!String.IsEqual(Window(10000).Property(fenlight.tb.token),empty_setting)</visible>
 	                          <visible>String.IsEqual(Window(10000).Property(fenlight.tb.enabled),true)</visible>
@@ -1886,7 +1883,6 @@
 	                          <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_string&amp;setting_id=tb.nntp.password)</onclick>
 	                      </item>
 	                      <item>
-                          <visible>false</visible><!-- NZBGeek and direct Usenet streaming: not released yet -->
 	                          <visible>Container(2000).HasFocus(50)</visible>
 	                          <visible>!String.IsEqual(Window(10000).Property(fenlight.tb.token),empty_setting)</visible>
 	                          <visible>String.IsEqual(Window(10000).Property(fenlight.tb.enabled),true)</visible>
@@ -1899,7 +1895,6 @@
 	                          <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_string&amp;setting_id=tb.nntp.password)</onclick>
 	                      </item>
 	                      <item>
-                          <visible>false</visible><!-- NZBGeek and direct Usenet streaming: not released yet -->
 	                          <visible>Container(2000).HasFocus(50)</visible>
 	                          <visible>!String.IsEqual(Window(10000).Property(fenlight.tb.token),empty_setting)</visible>
 	                          <visible>String.IsEqual(Window(10000).Property(fenlight.tb.enabled),true)</visible>
@@ -1911,7 +1906,6 @@
 	                          <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_string&amp;setting_id=tb.nntp.host)</onclick>
 	                      </item>
 	                      <item>
-                          <visible>false</visible><!-- NZBGeek and direct Usenet streaming: not released yet -->
 	                          <visible>Container(2000).HasFocus(50)</visible>
 	                          <visible>!String.IsEqual(Window(10000).Property(fenlight.tb.token),empty_setting)</visible>
 	                          <visible>String.IsEqual(Window(10000).Property(fenlight.tb.enabled),true)</visible>
@@ -1923,7 +1917,6 @@
 	                          <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_numeric&amp;setting_id=tb.nntp.connections)</onclick>
 	                      </item>
 	                      <item>
-                          <visible>false</visible><!-- NZBGeek and direct Usenet streaming: not released yet -->
 	                          <visible>Container(2000).HasFocus(50)</visible>
 	                          <visible>!String.IsEqual(Window(10000).Property(fenlight.tb.token),empty_setting)</visible>
 	                          <visible>String.IsEqual(Window(10000).Property(fenlight.tb.enabled),true)</visible>
@@ -1935,18 +1928,16 @@
 	                          <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=usenet.test_connection)</onclick>
 	                      </item>
 	                      <item>
-                          <visible>false</visible><!-- NZBGeek and direct Usenet streaming: not released yet -->
 	                          <visible>Container(2000).HasFocus(50)</visible>
 	                          <visible>!String.IsEqual(Window(10000).Property(fenlight.tb.token),empty_setting)</visible>
 	                          <visible>String.IsEqual(Window(10000).Property(fenlight.tb.enabled),true)</visible>
 	                          <property name="setting_label">Search Your Newznab Indexer (NZBGeek)</property>
 	                          <property name="setting_type">boolean</property>
 	                          <property name="setting_value">$INFO[Window(10000).Property(fenlight.nzb.newznab.enabled)]</property>
-	                          <property name="setting_description">Find NZBs on your own Newznab indexer, NZBGeek by default, when you choose Scrape Usenet from the context menu or Playback Options (only Usenet results), and in the retry when a scrape finds nothing. A normal scrape never searches your indexer alongside the torrents. They play with Stream Usenet Directly; without it, only releases TorBox already has cached will play.</property>
+	                          <property name="setting_description">Find NZBs on your own Newznab indexer, NZBGeek by default, when you choose Scrape Usenet from the context menu or Playback Options (only Usenet results), and in the Usenet retry when nothing is found or nothing plays. A normal scrape never searches your indexer alongside the torrents. Fen downloads each NZB itself and gives TorBox the file, never the link, so your API key only ever leaves this device to your indexer; at most 3 of its releases are tried per play. Use your own key on your own devices only: the indexer flags a key used from several places. They play with Stream Usenet Directly; without it, only releases TorBox already has cached will play.</property>
 	                          <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=nzb.newznab.enabled)</onclick>
 	                      </item>
 	                      <item>
-                          <visible>false</visible><!-- NZBGeek and direct Usenet streaming: not released yet -->
 	                          <visible>Container(2000).HasFocus(50)</visible>
 	                          <visible>!String.IsEqual(Window(10000).Property(fenlight.tb.token),empty_setting)</visible>
 	                          <visible>String.IsEqual(Window(10000).Property(fenlight.tb.enabled),true)</visible>
@@ -1958,7 +1949,6 @@
 	                          <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_string&amp;setting_id=nzb.newznab.url)</onclick>
 	                      </item>
 	                      <item>
-                          <visible>false</visible><!-- NZBGeek and direct Usenet streaming: not released yet -->
 	                          <visible>Container(2000).HasFocus(50)</visible>
 	                          <visible>!String.IsEqual(Window(10000).Property(fenlight.tb.token),empty_setting)</visible>
 	                          <visible>String.IsEqual(Window(10000).Property(fenlight.tb.enabled),true)</visible>
@@ -1971,7 +1961,6 @@
 	                          <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_string&amp;setting_id=nzb.newznab.apikey)</onclick>
 	                      </item>
 	                      <item>
-                          <visible>false</visible><!-- NZBGeek and direct Usenet streaming: not released yet -->
 	                          <visible>Container(2000).HasFocus(50)</visible>
 	                          <visible>!String.IsEqual(Window(10000).Property(fenlight.tb.token),empty_setting)</visible>
 	                          <visible>String.IsEqual(Window(10000).Property(fenlight.tb.enabled),true)</visible>
@@ -1984,7 +1973,6 @@
 	                          <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_string&amp;setting_id=nzb.newznab.apikey)</onclick>
 	                      </item>
 	                      <item>
-                          <visible>false</visible><!-- NZBGeek and direct Usenet streaming: not released yet -->
 	                          <visible>Container(2000).HasFocus(50)</visible>
 	                          <visible>!String.IsEqual(Window(10000).Property(fenlight.tb.token),empty_setting)</visible>
 	                          <visible>String.IsEqual(Window(10000).Property(fenlight.tb.enabled),true)</visible>
@@ -2233,7 +2221,7 @@
 	                          <property name="setting_label">Retry With Usenet When Nothing Plays</property>
 	                          <property name="setting_type">action</property>
 	                          <property name="setting_value">$INFO[Window(10000).Property(fenlight.results.auto_tb_usenet_search_name)]</property>
-	                          <property name="setting_description">Choose whether to search Usenet once when a scrape finds nothing, or when none of the sources found will play: Easynews, when it is set to Only For Scrape Usenet And Usenet Retry. Choices are Off, Auto or Prompt</property>
+	                          <property name="setting_description">Choose whether to search Usenet once when a scrape finds nothing, or when none of the sources found will play: your Newznab indexer through TorBox, when it is switched on, and Easynews, when it is set to Only For Scrape Usenet And Usenet Retry. Choices are Off, Auto or Prompt</property>
 	                          <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_from_list&amp;setting_id=results.auto_tb_usenet_search)</onclick>
 	                      </item>
 	                      <item>
