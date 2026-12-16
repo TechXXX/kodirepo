@@ -121,5 +121,21 @@ class CheckInTest(unittest.TestCase):
 		self.assertEqual(self.calls, [])
 
 
+
+class SettingsWindowTest(unittest.TestCase):
+	XML = LIB.parent / 'skins/Default/1080i/settings_manager.xml'
+
+	def test_conditions_group_with_square_brackets(self):
+		"""Kodi groups conditions with [ ]; '!(' is read as false and hid Link This Device (2.0.182)."""
+		import re
+		bad = [m.group(0)[:80] for m in re.finditer(r'<visible>[^<]*(?<![A-Za-z.])\((?!\))[^<]*</visible>', self.XML.read_text()) if re.search(r'(^|[!+|\[]\s*)\(', m.group(0)[9:])]
+		self.assertEqual(bad, [])
+
+	def test_family_rows_are_there(self):
+		text = self.XML.read_text()
+		self.assertIn('mode=family.link', text)
+		self.assertIn('mode=family.check_in', text)
+		self.assertIn('<property name="setting_value">Not linked</property>', text)
+
 if __name__ == '__main__':
 	unittest.main()

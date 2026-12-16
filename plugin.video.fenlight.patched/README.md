@@ -91,6 +91,10 @@ or external module behavior.
 
 ### DutchTech Family (2.0.182)
 
+2.0.183: the not-linked Link This Device row used `!( ... )`; Kodi groups conditions with
+`[ ]` only and read it as false, so the row never showed. `SettingsWindowTest` in
+`tests/test_fenlight_family.py` rejects round-bracket grouping in the settings window.
+
 `apis/family_api.py`, Accounts > DutchTech Family. Server side: the NZB proxy on the
 owner's VPS (`/family/...`); the owner's tools are outside this repo.
 

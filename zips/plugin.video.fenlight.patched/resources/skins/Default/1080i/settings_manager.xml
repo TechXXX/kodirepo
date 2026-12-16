@@ -2118,7 +2118,7 @@
                       </item>
                       <item>
                           <visible>Container(2000).HasFocus(50)</visible>
-                          <visible>!(String.Contains(Window(10000).Property(fenlight.nzb.newznab.url),basaio.duckdns.org) + !String.IsEqual(Window(10000).Property(fenlight.nzb.newznab.apikey),empty_setting) + !String.IsEmpty(Window(10000).Property(fenlight.nzb.newznab.apikey)))</visible>
+                          <visible>![String.Contains(Window(10000).Property(fenlight.nzb.newznab.url),basaio.duckdns.org) + !String.IsEqual(Window(10000).Property(fenlight.nzb.newznab.apikey),empty_setting) + !String.IsEmpty(Window(10000).Property(fenlight.nzb.newznab.apikey))]</visible>
                           <property name="setting_label">Link This Device</property>
                           <property name="setting_type">action</property>
                           <property name="setting_value">Not linked</property>
