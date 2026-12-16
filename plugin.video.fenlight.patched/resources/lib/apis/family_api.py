@@ -245,6 +245,6 @@ def check_in(manual=False):
 				logger('Fen Light Patched', 'Family command ran | id=%s | ok=%d/%d' % (cid, sum(r['ok'] for r in results), len(results)))
 		try: requests.post('%s/report' % FAMILY_URL, headers=headers, json={'id': cid, 'results': results}, timeout=timeout)
 		except Exception as e: logger('Fen Light Patched', 'Family report failed | id=%s | error=%s' % (cid, type(e).__name__))
-	if changed: notification('Instellingen bijgewerkt door Bas', 5000)
+	if changed: notification('Instellingen bijgewerkt', 5000)
 	if manual and not ran: notification('Geen nieuwe instellingen%s' % (' (%d wacht tot het afspelen stopt)' % waiting if waiting else ''), 4000)
 	return ran, waiting

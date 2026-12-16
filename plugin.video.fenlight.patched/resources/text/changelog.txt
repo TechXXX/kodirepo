@@ -1,3 +1,6 @@
+[COLOR dodgerblue][B]Version 2.0.185[/B][/COLOR]
+- After a settings update the notice just says Instellingen bijgewerkt.
+
 [COLOR dodgerblue][B]Version 2.0.184[/B][/COLOR]
 - The family section is now in Dutch: Accounts > Familie van Bas, with Apparaat koppelen and Nu instellingen ophalen. Its messages are in Dutch too and name Bas.
 
