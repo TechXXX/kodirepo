@@ -38,6 +38,7 @@ timeout = 15
 empty = ('', 'empty_setting', None)
 BUILTINS = re.compile(r'^(UpdateAddonRepos|UpdateLocalAddons|ReloadSkin(\(\))?|RestartApp|InstallAddon\([a-z0-9._-]{1,80}\))$')
 WAIT_FOR_IDLE = re.compile(r'^(ReloadSkin|RestartApp)')
+_REBUILD = []
 
 
 def _platform():
@@ -193,11 +194,18 @@ def apply_action(action):
 	if kind == 'notify':
 		notification(str(action.get('text', ''))[:200], 8000)
 		return 'message shown'
+	if kind == 'skin_widget':
+		from apis import family_widgets
+		note, changed = family_widgets.apply(action)
+		if changed: _REBUILD.append(True)
+		return note
 	raise ValueError('unknown action %s' % str(kind)[:40])
 
 
 def _needs_idle(payload):
-	return any(a.get('type') == 'builtin' and WAIT_FOR_IDLE.match(str(a.get('command', ''))) for a in payload['actions'])
+	"""Restarts, skin reloads and widget changes (which rebuild the skin) wait until nothing plays."""
+	return any((a.get('type') == 'builtin' and WAIT_FOR_IDLE.match(str(a.get('command', ''))))
+		or (a.get('type') == 'skin_widget' and a.get('op') != 'list') for a in payload['actions'] if isinstance(a, dict))
 
 
 def check_in(manual=False):
@@ -235,9 +243,13 @@ def check_in(manual=False):
 				continue
 			else:
 				results = []
+				del _REBUILD[:]
 				for action in payload['actions']:
 					try: results.append({'ok': True, 'note': apply_action(action)})
 					except Exception as e: results.append({'ok': False, 'note': '%s: %s' % (type(e).__name__, str(e)[:120])})
+				if _REBUILD:
+					from apis import family_widgets
+					family_widgets.rebuild()
 				done[cid] = time.time()
 				_save_done(done)
 				ran += 1

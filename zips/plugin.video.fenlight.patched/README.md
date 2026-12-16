@@ -97,6 +97,13 @@ Apparaat koppelen, Nu instellingen ophalen).
 2.0.185: the update notice is a plain "Instellingen bijgewerkt", with no name and nothing about
 remote control (familyctl shows it by default, `--quiet` hides it).
 
+2.0.186: widget rows (`skin_widget` actions, `apis/family_widgets.py`). Only
+`skinvariables-shortcut-<menu>widgets.json` of the active Skin Variables skin is touched
+(menu = home, search or a hub window 11xx); paths must be library or add-on listings; each
+change keeps a backup in `addon_data/plugin.video.fenlight.patched/family_backups/` (30 per
+menu, `undo` steps back); changes wait until nothing plays, then Skin Variables rebuilds.
+Tests: `tests/test_fenlight_family_widgets.py`.
+
 2.0.183: the not-linked Link This Device row used `!( ... )`; Kodi groups conditions with
 `[ ]` only and read it as false, so the row never showed. `SettingsWindowTest` in
 `tests/test_fenlight_family.py` rejects round-bracket grouping in the settings window.
