@@ -247,7 +247,7 @@ v0.1.0
 INFO: For latest changes see Changelog within Tools of add-on.</news>
         </extension>
     </addon>
-    <addon id="plugin.video.fenlight.patched" name="Fen Light Patched" provider-name="DutchTech" version="2.0.183">
+    <addon id="plugin.video.fenlight.patched" name="Fen Light Patched" provider-name="DutchTech" version="2.0.184">
         <requires>
             <import addon="xbmc.python" version="3.0.0" />
             <import addon="script.module.requests" version="2.19.1" />
@@ -271,7 +271,10 @@ INFO: For latest changes see Changelog within Tools of add-on.</news>
                 <icon>resources/media/baslite_icon_blue.png</icon>
                 <fanart>resources/media/fenlight_fanart2.jpg</fanart>
             </assets>
-            <news>[v2.0.183]:
+            <news>[v2.0.184]:
+  * The family section is now in Dutch: Accounts &gt; Familie van Bas, with Apparaat koppelen and Nu instellingen ophalen. Its messages are in Dutch too and name Bas.
+
+[v2.0.183]:
   * Link This Device in Accounts &gt; DutchTech Family now shows on devices that are not linked yet. In 2.0.182 only the heading appeared.
 
 [v2.0.182]:

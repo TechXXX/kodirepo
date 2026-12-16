@@ -52,11 +52,11 @@ def _device():
 
 def link_device():
 	if get_setting('fenlight.nzb.newznab.url', '').startswith(FAMILY_URL.rsplit('/', 1)[0]) and get_setting('fenlight.nzb.newznab.apikey', ''):
-		if not confirm_dialog(heading='Link This Device', text='This device is already linked. Link it again with a new token?', ok_label='Link Again', cancel_label='Cancel'):
+		if not confirm_dialog(heading='Apparaat koppelen', text='Dit apparaat is al gekoppeld. Opnieuw koppelen met een nieuwe sleutel?', ok_label='Opnieuw koppelen', cancel_label='Annuleren'):
 			return
-	elif not confirm_dialog(heading='Link This Device',
-			text='This asks DutchTech to link [B]%s[/B] to the family Usenet indexer. A code appears on screen: tell it to DutchTech, who approves it. Continue?' % _device(),
-			ok_label='Continue', cancel_label='Cancel'):
+	elif not confirm_dialog(heading='Apparaat koppelen',
+			text='Hiermee vraag je Bas om [B]%s[/B] te koppelen. Er verschijnt een code op het scherm: geef die door aan Bas. Na goedkeuring stelt dit apparaat zichzelf in. Doorgaan?' % _device(),
+			ok_label='Doorgaan', cancel_label='Annuleren'):
 		return
 	token = secrets.token_urlsafe(24)
 	key_hash = hashlib.sha256(token.encode()).hexdigest()
@@ -65,14 +65,14 @@ def link_device():
 		answer = response.json()
 	except Exception as e:
 		logger('Fen Light Patched', 'Family link request failed | error=%s' % type(e).__name__)
-		return ok_dialog(heading='Link This Device', text='Could not reach the family server (%s). Try again later.' % type(e).__name__)
+		return ok_dialog(heading='Apparaat koppelen', text='Kan de server van Bas niet bereiken (%s). Probeer het later opnieuw.' % type(e).__name__)
 	code = answer.get('code') if response.status_code == 200 else None
 	if not code:
-		return ok_dialog(heading='Link This Device', text='The family server refused: %s' % answer.get('error', 'HTTP %s' % response.status_code))
+		return ok_dialog(heading='Apparaat koppelen', text='De server van Bas weigert: %s' % answer.get('error', 'HTTP %s' % response.status_code))
 	logger('Fen Light Patched', 'Family link requested | code=%s | device=%s' % (code, _device()))
 	expires = time.time() + int(answer.get('expires_in', 600))
-	content = '[CR]Tell DutchTech this code:[CR][CR][B][COLOR dodgerblue]%s %s[/COLOR][/B][CR][CR]This window closes by itself once the device is approved.' % (code[:3], code[3:])
-	dialog = progress_dialog('Link This Device')
+	content = '[CR]Geef deze code door aan Bas:[CR][CR][B][COLOR dodgerblue]%s %s[/COLOR][/B][CR][CR]Dit venster sluit vanzelf zodra Bas het apparaat heeft goedgekeurd.' % (code[:3], code[3:])
+	dialog = progress_dialog('Apparaat koppelen')
 	dialog.update(content, 0)
 	state, result, cancelled = 'pending', {}, False
 	try:
@@ -92,7 +92,7 @@ def link_device():
 	if state != 'approved':
 		if state == 'pending': state = 'cancelled' if cancelled else 'expired'
 		logger('Fen Light Patched', 'Family link not approved | state=%s' % state)
-		if state == 'expired': ok_dialog(heading='Link This Device', text='The code was not approved within 10 minutes. Choose Link This Device again for a new code.')
+		if state == 'expired': ok_dialog(heading='Apparaat koppelen', text='De code is niet binnen 10 minuten goedgekeurd. Kies opnieuw Apparaat koppelen voor een nieuwe code.')
 		return
 	set_setting('nzb.newznab.url', result.get('url') or FAMILY_URL.rsplit('/', 1)[0] + '/nzbgeek')
 	set_setting('nzb.newznab.apikey', token)
@@ -100,7 +100,7 @@ def link_device():
 	set_setting('family.token', token)
 	set_setting('family.name', result.get('name', ''))
 	logger('Fen Light Patched', 'Family link approved | name=%s' % result.get('name', ''))
-	notification('Linked as %s: Usenet indexer ready' % result.get('name', 'this device'), 5000)
+	notification('Gekoppeld als %s: Usenet staat klaar' % result.get('name', 'dit apparaat'), 5000)
 
 
 # ------------------------------------------------------------------ remote control
@@ -204,7 +204,7 @@ def check_in(manual=False):
 	"""Fetch, check and run this device's commands; report each result. Returns (ran, waiting)."""
 	token = family_token()
 	if not token:
-		if manual: ok_dialog(heading='DutchTech Family', text='This device is not linked yet: choose Link This Device first.')
+		if manual: ok_dialog(heading='Familie van Bas', text='Dit apparaat is nog niet gekoppeld: kies eerst Apparaat koppelen.')
 		return 0, 0
 	if not manual and _playing(): return 0, 0
 	headers = {'X-Family-Token': token, 'X-Fen-Version': xbmcaddon.Addon('plugin.video.fenlight.patched').getAddonInfo('version')}
@@ -212,11 +212,11 @@ def check_in(manual=False):
 		answer = requests.get('%s/inbox' % FAMILY_URL, headers=headers, timeout=timeout).json()
 	except Exception as e:
 		logger('Fen Light Patched', 'Family check-in failed | error=%s' % type(e).__name__)
-		if manual: ok_dialog(heading='DutchTech Family', text='Could not reach the family server (%s).' % type(e).__name__)
+		if manual: ok_dialog(heading='Familie van Bas', text='Kan de server van Bas niet bereiken (%s).' % type(e).__name__)
 		return 0, 0
 	if answer.get('error'):
 		logger('Fen Light Patched', 'Family check-in refused | error=%s' % answer['error'])
-		if manual: ok_dialog(heading='DutchTech Family', text='The family server refused: %s' % answer['error'])
+		if manual: ok_dialog(heading='Familie van Bas', text='De server van Bas weigert: %s' % answer['error'])
 		return 0, 0
 	if answer.get('name') and answer['name'] != get_setting('fenlight.family.name', ''): set_setting('family.name', answer['name'])
 	done, ran, waiting, changed = _load_done(), 0, 0, []
@@ -245,6 +245,6 @@ def check_in(manual=False):
 				logger('Fen Light Patched', 'Family command ran | id=%s | ok=%d/%d' % (cid, sum(r['ok'] for r in results), len(results)))
 		try: requests.post('%s/report' % FAMILY_URL, headers=headers, json={'id': cid, 'results': results}, timeout=timeout)
 		except Exception as e: logger('Fen Light Patched', 'Family report failed | id=%s | error=%s' % (cid, type(e).__name__))
-	if changed: notification('Settings updated by DutchTech', 5000)
-	if manual and not ran: notification('No new commands%s' % (' (%d waiting for playback to stop)' % waiting if waiting else ''), 4000)
+	if changed: notification('Instellingen bijgewerkt door Bas', 5000)
+	if manual and not ran: notification('Geen nieuwe instellingen%s' % (' (%d wacht tot het afspelen stopt)' % waiting if waiting else ''), 4000)
 	return ran, waiting

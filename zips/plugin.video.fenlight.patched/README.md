@@ -91,6 +91,9 @@ or external module behavior.
 
 ### DutchTech Family (2.0.182)
 
+2.0.184: the section and its dialogs are in Dutch and name Bas (Familie van Bas,
+Apparaat koppelen, Nu instellingen ophalen, "Instellingen bijgewerkt door Bas").
+
 2.0.183: the not-linked Link This Device row used `!( ... )`; Kodi groups conditions with
 `[ ]` only and read it as false, so the row never showed. `SettingsWindowTest` in
 `tests/test_fenlight_family.py` rejects round-bracket grouping in the settings window.

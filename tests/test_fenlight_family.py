@@ -135,7 +135,7 @@ class SettingsWindowTest(unittest.TestCase):
 		text = self.XML.read_text()
 		self.assertIn('mode=family.link', text)
 		self.assertIn('mode=family.check_in', text)
-		self.assertIn('<property name="setting_value">Not linked</property>', text)
+		self.assertIn('<property name="setting_value">Niet gekoppeld</property>', text)
 
 if __name__ == '__main__':
 	unittest.main()
