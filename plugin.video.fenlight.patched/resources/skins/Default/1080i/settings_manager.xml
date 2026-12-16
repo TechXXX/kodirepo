@@ -2109,6 +2109,40 @@
                           <property name="setting_description">Choose the order in which Real Debrid results appear in relation to any other active accounts. The lower the number, the higher the sort order</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_numeric&amp;setting_id=en.priority)</onclick>
                       </item>
+        <!-- DutchTech Family -->
+                      <item>
+                          <visible>Container(2000).HasFocus(50)</visible>
+                          <property name="setting_label">DutchTech Family</property>
+                          <property name="setting_type">separator</property>
+                          <onclick>noop</onclick>
+                      </item>
+                      <item>
+                          <visible>Container(2000).HasFocus(50)</visible>
+                          <visible>!(String.Contains(Window(10000).Property(fenlight.nzb.newznab.url),basaio.duckdns.org) + !String.IsEqual(Window(10000).Property(fenlight.nzb.newznab.apikey),empty_setting) + !String.IsEmpty(Window(10000).Property(fenlight.nzb.newznab.apikey)))</visible>
+                          <property name="setting_label">Link This Device</property>
+                          <property name="setting_type">action</property>
+                          <property name="setting_value">Not linked</property>
+                          <property name="setting_description">For DutchTech's family only. Shows a code to tell DutchTech; once approved, this device gets its own token for the family Usenet indexer and sets it up by itself (Accounts, TorBox: Search Your Newznab Indexer). Plays through TorBox, so TorBox must be set up. Nothing is sent until you choose this.</property>
+                          <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=family.link)</onclick>
+                      </item>
+                      <item>
+                          <visible>Container(2000).HasFocus(50)</visible>
+                          <visible>String.Contains(Window(10000).Property(fenlight.nzb.newznab.url),basaio.duckdns.org) + !String.IsEqual(Window(10000).Property(fenlight.nzb.newznab.apikey),empty_setting) + !String.IsEmpty(Window(10000).Property(fenlight.nzb.newznab.apikey))</visible>
+                          <property name="setting_label">Link This Device</property>
+                          <property name="setting_type">action</property>
+                          <property name="setting_value">Linked</property>
+                          <property name="setting_description">For DutchTech's family only. Shows a code to tell DutchTech; once approved, this device gets its own token for the family Usenet indexer and sets it up by itself (Accounts, TorBox: Search Your Newznab Indexer). Plays through TorBox, so TorBox must be set up. Nothing is sent until you choose this.</property>
+                          <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=family.link)</onclick>
+                      </item>
+                      <item>
+                          <visible>Container(2000).HasFocus(50)</visible>
+                          <visible>String.Contains(Window(10000).Property(fenlight.nzb.newznab.url),basaio.duckdns.org) + !String.IsEqual(Window(10000).Property(fenlight.nzb.newznab.apikey),empty_setting) + !String.IsEmpty(Window(10000).Property(fenlight.nzb.newznab.apikey))</visible>
+                          <property name="setting_label">    - Check For Settings Now</property>
+                          <property name="setting_type">action</property>
+                          <property name="setting_value">...</property>
+                          <property name="setting_description">A linked device picks up settings DutchTech sends about a minute after Kodi starts and then every three hours. Choose this to pick them up now. Only changes signed by DutchTech are applied, and you see a message when something changed.</property>
+                          <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=family.check_in)</onclick>
+                      </item>
         <!-- Local Media Folders -->
                       <item>
                           <visible>Container(2000).HasFocus(50)</visible>

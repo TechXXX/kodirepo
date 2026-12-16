@@ -89,6 +89,26 @@ Do not invent sources in Fen. If there are no provider results, keep the empty
 result honest and debug metadata, provider settings, debrid auth, cache state,
 or external module behavior.
 
+### DutchTech Family (2.0.182)
+
+`apis/family_api.py`, Accounts > DutchTech Family. Server side: the NZB proxy on the
+owner's VPS (`/family/...`); the owner's tools are outside this repo.
+
+- **Pairing.** Link This Device makes a random token on the device and sends only its
+  sha256 and the device name to `/family/pair/request`; the screen shows a 6-digit code
+  the owner approves on the server. Fen then saves the proxy URL and token as its Newznab
+  indexer (`nzb.newznab.*`) and as `family.token`. Nothing is sent before the user
+  chooses Link This Device.
+- **Remote settings.** `service.FamilyCheckIn` calls `check_in()` a minute after start
+  and every three hours on a linked device, never while something plays (retry after ten
+  minutes); unlinked devices never call out. `open_command()` accepts a command only with
+  a valid Ed25519 signature (`modules/ed25519.py`, pure Python) against
+  `FAMILY_PUBLIC_KEY`, whose private key is on the owner's Mac and never on the server;
+  with `target` equal to sha256 of this device's token; unexpired; not run before
+  (`family_done.json`). Actions: Fen, Kodi (JSON-RPC) and add-on settings, enabling add-ons,
+  the builtins in `BUILTINS` (RestartApp and ReloadSkin wait for playback to stop), log
+  upload, a message. Every result is reported back. `tests/test_fenlight_family.py`.
+
 ### Usenet (2.0.181)
 
 Released in 2.0.181 (`usenet.RELEASED = True`): the Newznab indexer search

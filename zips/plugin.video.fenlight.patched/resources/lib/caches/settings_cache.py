@@ -372,6 +372,8 @@ default_settings = [
 {'setting_id': 'nzb.newznab.enabled', 'setting_type': 'boolean', 'setting_default': 'false'},
 {'setting_id': 'nzb.newznab.url', 'setting_type': 'string', 'setting_default': 'https://api.nzbgeek.info'},
 {'setting_id': 'nzb.newznab.apikey', 'setting_type': 'string', 'setting_default': 'empty_setting'},
+{'setting_id': 'family.token', 'setting_type': 'string', 'setting_default': 'empty_setting'},
+{'setting_id': 'family.name', 'setting_type': 'string', 'setting_default': 'empty_setting'},
 {'setting_id': 'check.tb_cloud', 'setting_type': 'boolean', 'setting_default': 'false'},
 {'setting_id': 'results.sort_tbcloud_first', 'setting_type': 'boolean', 'setting_default': 'true'},
 {'setting_id': 'tb.priority', 'setting_type': 'action', 'setting_default': '10', 'min_value': '1', 'max_value': '10'},

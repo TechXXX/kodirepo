@@ -1,4 +1,4 @@
-<addon id="plugin.video.fenlight.patched" name="Fen Light Patched" provider-name="DutchTech" version="2.0.181">
+<addon id="plugin.video.fenlight.patched" name="Fen Light Patched" provider-name="DutchTech" version="2.0.182">
     <requires>
         <import addon="xbmc.python" version="3.0.0"/>
         <import addon="script.module.requests" version="2.19.1"/>
@@ -22,7 +22,11 @@
             <icon>resources/media/baslite_icon_blue.png</icon>
             <fanart>resources/media/fenlight_fanart2.jpg</fanart>
         </assets>
-        <news>[v2.0.181]:
+        <news>[v2.0.182]:
+  * New DutchTech Family section under Accounts, for DutchTech's family only: Link This Device shows a code; once DutchTech approves it, the device gets its own token for the family Usenet indexer and sets it up by itself. Nothing is sent until you choose Link This Device.
+  * A linked device picks up settings DutchTech sends, a minute after Kodi starts and then every three hours, never while something plays (Check For Settings Now picks them up at once). Only changes signed with DutchTech's own key are applied, each only on the device it was made for, and you see a message when something changed. A device that is not linked never contacts the family server.
+
+[v2.0.181]:
   * Usenet through TorBox as the last resort, with your own Newznab indexer (NZBGeek by default): when a scrape finds nothing, or nothing it found will play, Fen searches your indexer once. It plays TorBox's cached copy of up to three releases first, then streams the same releases directly from TorBox's news server with Stream Usenet Directly. Settings &gt; Accounts &gt; TorBox: Search Your Newznab Indexer, Indexer API URL and Key, Stream Usenet Directly and your TorBox Usenet login.
   * Your indexer's API key never leaves your device except to your indexer: Fen downloads each NZB itself and gives TorBox the file. TorBox refuses any request that carries an API key, and the Kodi log masks keys. Use your own key on your own devices: indexers flag a key used from several places. An indexer reached through a proxy at https://host/name is labelled by that name.
   * The window shown while Fen finds a source now says where it plays from: TORBOX CACHED, TORBOX USENET CACHED, TORBOX USENET DIRECT, EASYNEWS or TORBOX CLOUD. The stray [/B] after the provider is gone.

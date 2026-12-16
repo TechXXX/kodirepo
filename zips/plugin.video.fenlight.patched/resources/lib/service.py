@@ -474,6 +474,25 @@ class UsenetStreamServer:
 			start_service()
 		except Exception as exc: logger('Fen Light Patched', 'Usenet stream server failed to start: %s' % exc)
 
+class FamilyCheckIn:
+	def run(self):
+		# A device linked to the DutchTech family asks for signed remote commands, a minute
+		# after Kodi starts and then every few hours, never while something plays (it tries
+		# again ten minutes later). Unlinked devices never call out.
+		monitor = xbmc.Monitor()
+		if monitor.waitForAbort(60): return
+		while not monitor.abortRequested():
+			try:
+				from apis.family_api import family_token, check_in, CHECK_IN_SECONDS, PLAYING_RETRY_SECONDS
+				if xbmc.Player().isPlaying(): wait = PLAYING_RETRY_SECONDS   # never during playback
+				else:
+					if family_token(): check_in()
+					wait = CHECK_IN_SECONDS
+			except Exception as exc:
+				logger('Fen Light Patched', 'Family check-in failed: %s' % exc)
+				wait = 3600
+			if monitor.waitForAbort(wait): return
+
 class AutoStart:
 	def run(self):
 		logger('Fen Light Patched', 'AutoStart Service Starting')
@@ -509,6 +528,7 @@ class FenLightMonitor(xbmc.Monitor):
 		Thread(target=WidgetRecovery().run).start()
 		Thread(target=guard.run).start()
 		Thread(target=UsenetStreamServer().run).start()
+		Thread(target=FamilyCheckIn().run).start()
 		AutoStart().run()
 
 	def onNotification(self, sender, method, data):

@@ -37,6 +37,12 @@ def routing(sys):
 	if 'menu_editor.' in mode:
 		from modules.menu_editor import MenuEditor
 		return exec('MenuEditor(params).%s()' % mode.split('.')[1])
+	if mode == 'family.link':
+		from apis.family_api import link_device
+		return link_device()
+	if mode == 'family.check_in':
+		from apis.family_api import check_in
+		return check_in(manual=True)
 	if mode == 'newznab.test':
 		from apis.newznab_api import NewznabAPI
 		return NewznabAPI().test()
