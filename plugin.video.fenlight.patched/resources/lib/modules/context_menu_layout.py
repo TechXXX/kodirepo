@@ -16,6 +16,7 @@ CATALOG = (
 	('Browse', 'TV Shows, Episodes'),
 	('Rescrape & Select Source', 'Movies, Episodes'),
 	('Select Source', 'Movies, Episodes'),
+	('Scrape Usenet', 'Movies, Episodes'),
 	('Options', 'Movies, TV Shows, Seasons, Episodes'),
 	('Playback Options', 'Movies, Episodes'),
 	('Check for Kodi Updates', 'Movies, TV Shows'),
@@ -66,6 +67,19 @@ def full_order(order):
 		result.insert(result.index(previous[-1]) + 1 if previous else 0, key)
 	return result
 
+def _ordered(keyed, rank):
+	# Known items follow the user's order. Any item missing from the catalog stays right after
+	# the item it followed in Fen's own menu, so it keeps its natural spot instead of sinking to the bottom.
+	known = sorted((i for i in keyed if i[0] in rank), key=lambda i: rank[i[0]])
+	result, follows = list(known), []
+	for index, item in enumerate(keyed):
+		if item[0] in rank: continue
+		previous = next((keyed[j] for j in range(index - 1, -1, -1) if keyed[j][0] in rank), None)
+		follows.append((previous, item))
+	for previous, item in reversed(follows):
+		result.insert(result.index(previous) + 1 if previous else 0, item)
+	return result
+
 def apply_layout(cm_items, raw):
 	if not raw or raw == EMPTY_LAYOUT: return cm_items
 	if _parsed['raw'] != raw:
@@ -76,7 +90,5 @@ def apply_layout(cm_items, raw):
 	if not rank and not names: return cm_items
 	keyed = [(item_key(label), label, action) for label, action in cm_items]
 	if not any(i[0] for i in keyed): return cm_items
-	if rank:
-		unknown_base = len(rank)
-		keyed = [i[1] for i in sorted(((rank.get(item[0], unknown_base + index), item) for index, item in enumerate(keyed)), key=lambda x: x[0])]
+	if rank: keyed = _ordered(keyed, rank)
 	return [(('[B]%s[/B]' % names[key]) if key in names else label, action) for key, label, action in keyed]

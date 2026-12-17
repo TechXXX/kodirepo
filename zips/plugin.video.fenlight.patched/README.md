@@ -104,6 +104,12 @@ change keeps a backup in `addon_data/plugin.video.fenlight.patched/family_backup
 menu, `undo` steps back); changes wait until nothing plays, then Skin Variables rebuilds.
 Tests: `tests/test_fenlight_family_widgets.py`.
 
+2.0.187: Scrape Usenet (2.0.180) was missing from `CATALOG` in `modules/context_menu_layout.py`, so the
+editor never listed it and a saved order sorted it last. It now sits after Select Source. Menu items
+missing from the catalog keep their spot after the item they followed instead of sinking to the bottom.
+`tests/test_fenlight_context_menu_layout.py` fails if a movie, show, season or episode menu item is not
+in the catalog: add new context menu items there.
+
 2.0.183: the not-linked Link This Device row used `!( ... )`; Kodi groups conditions with
 `[ ]` only and read it as false, so the row never showed. `SettingsWindowTest` in
 `tests/test_fenlight_family.py` rejects round-bracket grouping in the settings window.

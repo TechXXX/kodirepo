@@ -1,3 +1,6 @@
+[COLOR dodgerblue][B]Version 2.0.187[/B][/COLOR]
+- Scrape Usenet now shows in Customise Context Menu, so you can move or rename it, and it no longer drops to the bottom of the menu after you change the order.
+
 [COLOR dodgerblue][B]Version 2.0.186[/B][/COLOR]
 - Linked family devices can receive widget row changes for Skin Variables skins such as Arctic Fuse 3: add, remove, move, hide or show a row, with a backup kept on the device. Changes wait until nothing plays.
 
