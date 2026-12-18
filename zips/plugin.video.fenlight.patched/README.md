@@ -110,6 +110,9 @@ missing from the catalog keep their spot after the item they followed instead of
 `tests/test_fenlight_context_menu_layout.py` fails if a movie, show, season or episode menu item is not
 in the catalog: add new context menu items there.
 
+2.0.188: the owner can approve or reject a pairing code without Claude: `familyctl pending|approve|reject CODE`
+(see Approving a code below). A rejected code makes Link This Device say "Bas heeft dit koppelverzoek afgewezen".
+
 2.0.183: the not-linked Link This Device row used `!( ... )`; Kodi groups conditions with
 `[ ]` only and read it as false, so the row never showed. `SettingsWindowTest` in
 `tests/test_fenlight_family.py` rejects round-bracket grouping in the settings window.
@@ -119,9 +122,19 @@ owner's VPS (`/family/...`); the owner's tools are outside this repo.
 
 - **Pairing.** Link This Device makes a random token on the device and sends only its
   sha256 and the device name to `/family/pair/request`; the screen shows a 6-digit code
-  the owner approves on the server. Fen then saves the proxy URL and token as its Newznab
+  (text only, no QR code). Fen then saves the proxy URL and token as its Newznab
   indexer (`nzb.newznab.*`) and as `family.token`. Nothing is sent before the user
   chooses Link This Device.
+- **Approving a code (owner).** In a terminal on the owner's Mac, no Claude needed:
+  `familyctl pending` (code, device, platform, IP, age), `familyctl approve 123 456 [NAME]`,
+  or `familyctl reject 123 456` for a box that is not expected. familyctl runs
+  `nzbp pending|approve|reject` on the VPS over the owner's SSH key, so there is no web
+  endpoint to approve through and no secret in any URL; it passes on only six digits and a
+  plain name. Codes expire after 10 minutes. `/family/pair/status` answers `rejected` for a
+  rejected request: the dialog closes, nothing is saved, the request cannot be approved or
+  asked again, and Fen says "Bas heeft dit koppelverzoek afgewezen" (older Fen closes the
+  dialog without a message). `LinkDeviceTest` in `tests/test_fenlight_family.py`; the
+  server and familyctl side are tested in the NZB proxy's own tests (outside this repo).
 - **Remote settings.** `service.FamilyCheckIn` calls `check_in()` a minute after start
   and every three hours on a linked device, never while something plays (retry after ten
   minutes); unlinked devices never call out. `open_command()` accepts a command only with

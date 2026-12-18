@@ -1,3 +1,6 @@
+[COLOR dodgerblue][B]Version 2.0.188[/B][/COLOR]
+- Link This Device: when Bas turns a code down, the device now says so ("Bas heeft dit koppelverzoek afgewezen") instead of just closing the window.
+
 [COLOR dodgerblue][B]Version 2.0.187[/B][/COLOR]
 - Scrape Usenet now shows in Customise Context Menu, so you can move or rename it, and it no longer drops to the bottom of the menu after you change the order.
 

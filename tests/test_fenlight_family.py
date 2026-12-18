@@ -121,6 +121,60 @@ class CheckInTest(unittest.TestCase):
 		self.assertEqual(self.calls, [])
 
 
+class LinkDeviceTest(unittest.TestCase):
+	"""Link This Device: the owner approves or rejects the code with familyctl on the Mac."""
+	NAMES = ('requests', 'get_setting', 'set_setting', 'confirm_dialog', 'ok_dialog', 'notification', 'progress_dialog', 'sleep', 'logger', 'POLL_SECONDS')
+
+	def setUp(self):
+		self.saved = {n: getattr(fa, n) for n in self.NAMES}
+		self.settings, self.shown, self.posts, self.logs = {}, [], [], []
+		self.states = []
+		fa.requests = MagicMock()
+		def post(url, json=None, timeout=0):
+			self.posts.append((url, json))
+			return MagicMock(status_code=200, json=lambda: {'code': '123456', 'expires_in': 600})
+		def get(url, params=None, timeout=0):
+			return MagicMock(json=lambda: self.states.pop(0) if self.states else {'state': 'pending'})
+		fa.requests.post.side_effect, fa.requests.get.side_effect = post, get
+		fa.get_setting = lambda k, f='': self.settings.get(k.replace('fenlight.', ''), f)
+		fa.set_setting = lambda k, v: self.settings.__setitem__(k, v)
+		fa.confirm_dialog = lambda **kw: True
+		fa.ok_dialog = lambda **kw: self.shown.append(kw.get('text', ''))
+		fa.notification = lambda text, time=0: self.shown.append(text)
+		dialog = MagicMock()
+		dialog.iscanceled.return_value = False
+		fa.progress_dialog = lambda heading='': dialog
+		fa.sleep, fa.POLL_SECONDS = (lambda ms: None), 0
+		fa.logger = lambda h, line: self.logs.append(line)
+
+	def tearDown(self):
+		for n, v in self.saved.items(): setattr(fa, n, v)
+
+	def test_only_the_token_hash_is_sent(self):
+		self.states = [{'state': 'rejected'}]
+		fa.link_device()
+		url, body = self.posts[0]
+		self.assertTrue(url.endswith('/pair/request'))
+		self.assertRegex(body['key_hash'], r'^[0-9a-f]{64}$')
+		self.assertEqual(set(body), {'key_hash', 'device', 'platform'})
+
+	def test_rejected_code_says_so_and_saves_nothing(self):
+		self.states = [{'state': 'pending'}, {'state': 'rejected'}]
+		fa.link_device()
+		self.assertEqual(self.settings, {})
+		self.assertEqual(self.shown, ['Bas heeft dit koppelverzoek afgewezen.'])
+		self.assertIn('Family link not approved | state=rejected', self.logs)
+
+	def test_approved_code_links_the_box(self):
+		self.states = [{'state': 'approved', 'name': 'dad_shield', 'url': 'https://example.test/nzbgeek'}]
+		fa.link_device()
+		token = self.settings['family.token']
+		self.assertEqual(self.settings['nzb.newznab.apikey'], token)
+		self.assertEqual(self.settings['nzb.newznab.url'], 'https://example.test/nzbgeek')
+		self.assertEqual(self.settings['family.name'], 'dad_shield')
+		self.assertFalse(any(token in line for line in self.logs), 'the token never reaches the log')
+		self.assertEqual(self.posts[0][1]['key_hash'], hashlib.sha256(token.encode()).hexdigest())
+
 
 class SettingsWindowTest(unittest.TestCase):
 	XML = LIB.parent / 'skins/Default/1080i/settings_manager.xml'

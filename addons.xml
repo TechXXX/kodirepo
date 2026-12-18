@@ -247,7 +247,7 @@ v0.1.0
 INFO: For latest changes see Changelog within Tools of add-on.</news>
         </extension>
     </addon>
-    <addon id="plugin.video.fenlight.patched" name="Fen Light Patched" provider-name="DutchTech" version="2.0.187">
+    <addon id="plugin.video.fenlight.patched" name="Fen Light Patched" provider-name="DutchTech" version="2.0.188">
         <requires>
             <import addon="xbmc.python" version="3.0.0" />
             <import addon="script.module.requests" version="2.19.1" />
@@ -271,7 +271,10 @@ INFO: For latest changes see Changelog within Tools of add-on.</news>
                 <icon>resources/media/baslite_icon_blue.png</icon>
                 <fanart>resources/media/fenlight_fanart2.jpg</fanart>
             </assets>
-            <news>[v2.0.187]:
+            <news>[v2.0.188]:
+  * Link This Device: when Bas turns a code down, the device now says so ("Bas heeft dit koppelverzoek afgewezen") instead of just closing the window.
+
+[v2.0.187]:
   * Scrape Usenet now shows in Customise Context Menu, so you can move or rename it, and it no longer drops to the bottom of the menu after you change the order.
 
 [v2.0.186]:

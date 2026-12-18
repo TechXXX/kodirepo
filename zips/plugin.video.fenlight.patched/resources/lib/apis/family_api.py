@@ -94,6 +94,7 @@ def link_device():
 		if state == 'pending': state = 'cancelled' if cancelled else 'expired'
 		logger('Fen Light Patched', 'Family link not approved | state=%s' % state)
 		if state == 'expired': ok_dialog(heading='Apparaat koppelen', text='De code is niet binnen 10 minuten goedgekeurd. Kies opnieuw Apparaat koppelen voor een nieuwe code.')
+		elif state == 'rejected': ok_dialog(heading='Apparaat koppelen', text='Bas heeft dit koppelverzoek afgewezen.')
 		return
 	set_setting('nzb.newznab.url', result.get('url') or FAMILY_URL.rsplit('/', 1)[0] + '/nzbgeek')
 	set_setting('nzb.newznab.apikey', token)
