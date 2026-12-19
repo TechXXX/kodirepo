@@ -74,6 +74,9 @@ There are three main entry patterns:
   Timing check of the English source before a full-file AI translation.
 - `a4kSubtitles/background_sync.py`
   Background timing check and retime/replace of a directly attached subtitle.
+- `a4kSubtitles/source_skip.py`
+  Asks Fen Light for the next source (`subs.skip_source`) when the only subtitle
+  cannot fit a release whose own subtitle tracks are all Russian.
 - `a4kSubtitles/manual_sync.py`
   The OSD sync button: the same timing check, at once, for the subtitle on screen.
 - `a4kSubtitles/timing_rules.py`

@@ -12,7 +12,9 @@ that fixed-offset check, the last resort is per-section timing: a subtitle made
 for a broadcast whose ad breaks differ from this video is shifted per section
 (`subtitle_sync.find_section_offsets`). When nothing in the selected language
 fits even per section and AI translation is set up, a timing-confirmed English
-subtitle is translated with AI instead. The timing reads wait until
+subtitle is translated with AI instead. When even that finds nothing, the selected
+subtitle was the only one in its language and the video's own subtitle tracks are
+all Russian, Fen is asked to play the next source (`source_skip`). The timing reads wait until
 `TIMING_READ_START_DELAY_SECONDS` after playback start, so they do not compete
 with Kodi buffering the start of the video. Log lines start with `Background subtitle`.
 
@@ -27,6 +29,7 @@ from a4kSubtitles import selector_handoff as selector
 from a4kSubtitles.ai_source_timing import best_timed_alternative_source
 from a4kSubtitles.ai_translate import ai_settings, translate_and_attach_subfile
 from a4kSubtitles.embedded_translate import translate_embedded_live
+from a4kSubtitles.source_skip import request_source_skip
 from a4kSubtitles.subtitle_positions import set_subtitles
 from a4kSubtitles.subtitle_sync import (
     embedded_cue_candidates,
@@ -171,6 +174,8 @@ def start_background_subtitle_sync(ctx, subfile, selected_result=None, manual=Fa
         ctx.state.sync_started_subfiles.add(sync_key)
     playback_started_at = ctx.state.playback_started_at
     selector_source_key = core.kodi.get_property(selector.selector_source_key_prop)
+    # What the alternative search saw, for the source-skip decision at the end of the chain.
+    alternative_search = {'searched': False, 'others': 0}
     log(
         '%s queued | subtitle=%s | on_screen=%s | playback=%s | selector_source=%s' % (
             log_prefix, subfile, active_subfile or subfile, selector.short_text(playback_url), selector.short_text(selector_source_key),
@@ -252,6 +257,11 @@ def start_background_subtitle_sync(ctx, subfile, selected_result=None, manual=Fa
         except Exception as exc:
             log('Background subtitle fallback search failed: %s' % exc)
             return False
+        alternative_search['searched'] = True
+        alternative_search['others'] = len([
+            alternative for alternative in alternatives
+            if selector.result_identity(alternative) != selected_identity
+        ])
 
         attempted = 0
         confirmed = []
@@ -558,6 +568,8 @@ def start_background_subtitle_sync(ctx, subfile, selected_result=None, manual=Fa
                         and not try_section_fallback(eligible_candidates, rejected)
                         and not try_ai_english_fallback(eligible_candidates)):
                     tell('No reliable timing match found; subtitle unchanged')
+                    if not manual and alternative_search['searched'] and playback_is_current():
+                        request_source_skip(core, playback_url, subfile, alternative_search['others'], log)
                 return
 
             detected_offset_ms = result['offset_ms']

@@ -241,6 +241,12 @@ Runtime handoff:
   them to `addon_data/.../torrent_subtitles` and reads their language with
   `subtitle_language.detect_srt_language`) or of its TorBox Cloud folder. Kodi
   also gets them as listitem subtitles.
+- a4k sets `subs.skip_source` (JSON with `playback_url`) when the only Dutch subtitle
+  cannot fit a release whose own subtitle tracks are all Russian.
+  `Player.check_subtitle_source_skip` reads it during the first 120 s of a source: when
+  another source is left (`Sources.sources_left`, at most two skips per play) it reopens the
+  resolve window, stops, and `Sources.play_file` goes on to the next source at the point
+  playback had reached. Each source clears the property when it starts.
 - a4k's service loop reads those properties and may attach the exact matched
   subtitle, after first preferring an embedded preferred-language subtitle
   stream already present in Kodi. A Dutch sidecar is attached before the

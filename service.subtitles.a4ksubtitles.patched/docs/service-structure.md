@@ -194,6 +194,12 @@ more than `core` take `ctx` as their first argument. `PlaybackState` fields
 - The AI English fallback comes after the section step only, and only with AI
   translation on and a key; the English source must pass the fixed-offset
   check first.
+- When even that finds nothing, `source_skip.request_source_skip` asks Fen Light for the next
+  source (`subs.skip_source`), but only after an automatic run, when no other subtitle in the
+  selected language was there to compare and every embedded subtitle track Kodi lists is
+  Russian. Fen decides whether another source is left (at most two skips per play, within 120 s
+  of the start). Miss Scarlet S04E03 (2026-12-19): a Russian voice-over release whose only
+  Dutch subtitle was made for a cut 7 minutes shorter.
 - The timing fallback's own downloads (`preserve_existing=True`) never write
   the suspend marker. The marker makes the poll loop reset the video, and a
   reset in the middle of the fallback reselected the rejected first Dutch

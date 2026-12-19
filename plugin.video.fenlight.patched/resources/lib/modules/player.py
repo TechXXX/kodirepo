@@ -34,6 +34,13 @@ playback_time_jump_threshold = 90
 playback_time_jump_settle_checks = 8
 nextep_near_end_confirmations = 3
 introdb_skip_expiry_grace = 3
+# a4kSubtitles Patched asks for the next source (`subs.skip_source`, its source_skip module) when
+# the only Dutch subtitle cannot be made to fit a release whose own subtitles are all Russian
+# (Miss Scarlet S04E03, 2026-12-19). Its verdict comes about 10 s into playback; later than
+# this it is ignored, and at most this many sources are skipped in one play.
+subtitle_skip_prop = 'subs.skip_source'
+subtitle_skip_window_seconds = 120
+subtitle_skip_max = 2
 unwanted_audio_language_map = {
 	'ru': 'Russian',
 	'rus': 'Russian',
@@ -165,6 +172,7 @@ class FenLightPlayer(xbmc_player):
 						if audio_language_decision == 'skip': return
 						ensure_dialog_dead = True
 						self.playback_close_dialogs()
+					if self.check_subtitle_source_skip(): return
 					if not self.preferred_audio_done: self._prefer_audio_track()
 					self.update_playback_time_guard()
 					self.introdb_handle_skip_segments()
@@ -235,6 +243,50 @@ class FenLightPlayer(xbmc_player):
 		self.clear_playback_properties()
 		self.stop()
 		return 'skip'
+
+	def check_subtitle_source_skip(self):
+		# The resolve window was closed once playback settled: reopen it, so the source loop in
+		# Sources.play_file goes on to the next source, at the point playback had reached.
+		if self.subtitle_skip_done: return False
+		if monotonic() - self.subtitle_skip_started > subtitle_skip_window_seconds:
+			self.subtitle_skip_done = True
+			return False
+		raw = ku.get_property(subtitle_skip_prop)
+		if not raw: return False
+		clear_property(subtitle_skip_prop)
+		try: request = json.loads(raw)
+		except: return False
+		requested_url = request.get('playback_url') or ''
+		try: playing_file = self.getPlayingFile()
+		except: playing_file = ''
+		if requested_url not in (self.url, playing_file):
+			logger('Fen Light Patched', 'Player.subtitle_source_skip ignored: for another playback | requested=%s | playing=%s' % (requested_url[:80], (playing_file or self.url)[:80]))
+			return False
+		self.subtitle_skip_done = True
+		sources = self.sources_object
+		skips, left = getattr(sources, 'subtitle_source_skips', 0), getattr(sources, 'sources_left', 0)
+		if skips >= subtitle_skip_max or left <= 0:
+			logger('Fen Light Patched', 'Player.subtitle_source_skip declined: keeping this source | skips=%s | sources_left=%s | reason=%s' % (
+				skips, left, request.get('reason')))
+			return False
+		percent = 0.0
+		try: percent = round(float(self.getTime()) / float(self.getTotalTime()) * 100, 1)
+		except: pass
+		sources.subtitle_source_skips = skips + 1
+		sources.playback_percent, sources.force_start_over = max(percent, 0.0), False
+		logger('Fen Light Patched', 'Player.subtitle_source_skip | reason=%s | embedded_subtitles=%s | resume_percent=%s | sources_left=%s | file=%s' % (
+			request.get('reason'), ','.join(request.get('embedded_subtitles') or []), percent, left, self.playing_filename))
+		notification('Skipping source: the Dutch subtitle does not fit', 3000)
+		self.playback_successful, self.cancel_all_playback = False, False
+		sources.playback_successful, sources.cancel_all_playback = False, False
+		try:
+			if not getattr(sources, 'progress_dialog', None): sources.progress_dialog, sources.progress_thread = None, None
+			sources._make_resolve_dialog()
+		except Exception as exc:
+			logger('Fen Light Patched', 'Player.subtitle_source_skip could not reopen the resolve window | error=%s' % str(exc))
+		self.clear_playback_properties()
+		self.stop()
+		return True
 
 	def _avoid_unwanted_selected_audio(self):
 		self.unwanted_audio_selected_name = None
@@ -780,6 +832,9 @@ class FenLightPlayer(xbmc_player):
 			self.playback_started = False
 			self.playback_successful, self.cancel_all_playback = None, False
 			self.playing_item = self.sources_object.playing_item
+			# A skip request belongs to the source it was made for; a new source starts clean.
+			clear_property(subtitle_skip_prop)
+			self.subtitle_skip_done, self.subtitle_skip_started = False, monotonic()
 
 	def set_playback_properties(self):
 		try:

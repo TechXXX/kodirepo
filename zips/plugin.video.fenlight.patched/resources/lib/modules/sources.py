@@ -1268,6 +1268,8 @@ class Sources():
 							self.progress_dialog.busy_spinner('false')
 							self.progress_dialog.update_resolver(percent=resolve_percent)
 							sleep(50)
+							# For the player's subtitle source skip: is there another source to go on to?
+							self.sources_left = len(items) - count
 							player.run(url, self)
 						else: continue
 						if self.cancel_all_playback: break

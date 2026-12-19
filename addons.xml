@@ -247,7 +247,7 @@ v0.1.0
 INFO: For latest changes see Changelog within Tools of add-on.</news>
         </extension>
     </addon>
-    <addon id="plugin.video.fenlight.patched" name="Fen Light Patched" provider-name="DutchTech" version="2.0.188">
+    <addon id="plugin.video.fenlight.patched" name="Fen Light Patched" provider-name="DutchTech" version="2.0.189">
         <requires>
             <import addon="xbmc.python" version="3.0.0" />
             <import addon="script.module.requests" version="2.19.1" />
@@ -271,7 +271,10 @@ INFO: For latest changes see Changelog within Tools of add-on.</news>
                 <icon>resources/media/baslite_icon_blue.png</icon>
                 <fanart>resources/media/fenlight_fanart2.jpg</fanart>
             </assets>
-            <news>[v2.0.188]:
+            <news>[v2.0.189]:
+  * When a4kSubtitles says the only Dutch subtitle cannot fit a release whose own subtitles are all Russian, Fen now goes on to the next source at the same point ("Skipping source: the Dutch subtitle does not fit"), at most twice per play and only when another source is left.
+
+[v2.0.188]:
   * Link This Device: when Bas turns a code down, the device now says so ("Bas heeft dit koppelverzoek afgewezen") instead of just closing the window.
 
 [v2.0.187]:
@@ -1853,7 +1856,7 @@ v0.1.0
 - Initial log uploader with manual uploads, startup uploads, error-triggered uploads, redaction, and a stdlib VPS receiver.</news>
         </extension>
     </addon>
-    <addon id="service.subtitles.a4ksubtitles.patched" name="a4kSubtitles Patched" version="3.23.84" provider-name="DutchTech">
+    <addon id="service.subtitles.a4ksubtitles.patched" name="a4kSubtitles Patched" version="3.23.85" provider-name="DutchTech">
         <requires>
             <import addon="script.module.requests" />
             <import addon="vfs.libarchive" optional="true" />
@@ -1878,6 +1881,9 @@ Supports: OpenSubtitles, BSPlayer, Podnadpisi.NET, SubDL, Addic7ed
                 <screenshot>screenshot-03.png</screenshot>
             </assets>
             <news>
+[v3.23.85]:
+  * When the only Dutch subtitle cannot be made to fit and the video's own subtitles are all Russian (a Russian release, often another cut), Fen Light Patched now goes on to the next source at the same point, about 10 seconds in. Miss Scarlet S04E03 played a Russian voice-over release whose Dutch subtitle drifted to 6 minutes off.
+
 [v3.23.84]:
   * Auto-sync now also corrects subtitles that are 0.8 to 1 second off. A Dutch subtitle 0.9 s late on Dexter: Resurrection was visibly off and needed the SYNC button. Smaller shifts are still left alone; the SYNC button still corrects from 0.2 s.
 

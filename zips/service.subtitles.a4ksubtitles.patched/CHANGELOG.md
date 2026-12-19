@@ -1,6 +1,11 @@
 > Maintainer note: Read `README.md` first for the current file map and shipped
 > behavior. This file is release history only.
 
+* v3.23.85:
+  * New `source_skip.py`: when an automatic background sync ends with "keeping the original" (no confirmed shift, no per-section fit, no AI English fallback), no other subtitle in the selected language was available to compare, and every embedded subtitle track Kodi lists is Russian, it sets the Home property `subs.skip_source` (JSON: `playback_url`, `reason`, `subtitle`, `embedded_subtitles`, `time`). Fen Light Patched 2.0.189 then plays the next source. Never from the OSD SYNC button. Log: `Background subtitle source skip asked` / `not asked: ...`.
+  * `background_sync` records what the alternative search saw (`searched`, `others`) for that decision.
+  * Live on the MacBook (2026-12-19), Miss Scarlet S04E03: the `MVO.Iyuno.Russia.WEB-DL` release (only a Russian subtitle track, 901 cues) was skipped 11 s after start; the next release (English track) kept playing. Seven tests in `test_source_skip.py`. Tests: 228.
+
 * v3.23.84:
   * `timing_rules.MIN_RETIME_MS` 1000 -> 800: automatic sync now makes confirmed shifts from 0.8 s. Live on the MacBook (2026-12-15), Dexter: Resurrection S02E07's Dutch OpenSubtitles file was 900 ms late against the release's English SDH track (547 matched cues, residual 120 ms against 217 ms unshifted); auto-sync logged it as aligned and the OSD SYNC button had to fix it.
   * `test_a_shift_under_0_8_seconds_is_timing_style_and_never_made` pins 799 ms (left alone), 800 ms and the Dexter case (made). README and docs updated. Tests: 221.
