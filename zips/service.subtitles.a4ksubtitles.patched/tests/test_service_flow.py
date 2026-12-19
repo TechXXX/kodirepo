@@ -1012,6 +1012,9 @@ class EmbeddedLiveTranslationTest(unittest.TestCase):
 
 EMBEDDED_ENGLISH = {'index': 0, 'language': 'eng', 'name': 'Original | English (United States)',
                     'isdefault': False, 'isforced': False, 'isimpaired': False}
+# A subtitle file Fen took from the torrent (`.pt-BR.srt`), as Kodi lists it: an external stream, not a4k's.
+TORRENT_PORTUGUESE = {'index': 0, 'language': 'bre', 'name': 'Show S01E01 1080p WEB DL GRP pt (extern)',
+                      'isdefault': False, 'isforced': False, 'isimpaired': False}
 
 
 class ViewerSubtitleChoiceTest(unittest.TestCase):
@@ -1054,6 +1057,12 @@ class ViewerSubtitleChoiceTest(unittest.TestCase):
         # The partial translation stays selectable: its file is kept and the temp folder protected.
         self.assertTrue(os.path.exists(live))
         self.assertTrue(ctx.state.attached_subtitle_active)
+
+    def test_picking_a_torrent_subtitle_fen_attached_also_sticks(self):
+        ctx = self.full_file_translation(lambda kodi: kodi.viewer_picks(TORRENT_PORTUGUESE))
+        self.assertEqual(1, len(ctx.core.kodi.attached))
+        self.assertEqual(TORRENT_PORTUGUESE, ctx.core.kodi.current_subtitle)
+        self.assertIn('AI subtitle translation stopped early: the viewer chose another subtitle', ctx.core.logger.text())
 
     def test_turning_subtitles_off_also_sticks(self):
         ctx = self.full_file_translation(lambda kodi: kodi.viewer_picks(kodi.current_subtitle, enabled=False))
@@ -1260,6 +1269,49 @@ class ViewerChoiceRuleTest(unittest.TestCase):
         viewer_choice.confirm_live_subtitle_shown(self.ctx.core, self.ctx.state, lambda s: waits.append(s) or False)
         self.assertEqual(8, len(waits))  # later attaches only look once
         self.assertFalse(self.ctx.state.live_subtitle_seen)
+
+    def attach(self, path):
+        from a4kSubtitles.subtitle_positions import set_subtitles
+        set_subtitles(self.ctx.core, path)
+
+    def test_kodis_name_without_the_language_tag_is_still_a4ks(self):
+        self.attach('/tmp/Show.translated.live.nld.srt')
+        self.kodi.viewer_picks({'index': 9, 'language': 'nld', 'name': 'Show translated live (extern)'})
+        self.assertFalse(self.chose())
+        self.assertTrue(self.ctx.state.live_subtitle_seen)
+
+    def test_picking_a_torrent_subtitle_fen_attached_is_a_choice(self):
+        self.attach('/tmp/Show.translated.live.nld.srt')
+        self.assertFalse(self.chose())
+        self.kodi.viewer_picks(TORRENT_PORTUGUESE)
+        self.assertTrue(self.chose())
+        self.assertIn('Viewer chose another subtitle; the AI translation stops replacing it | enabled=True | index=0 | language=bre',
+                      self.ctx.core.logger.text())
+
+    def test_the_first_look_waits_past_a_torrent_subtitle_kodi_still_shows(self):
+        # 2026-12-19: right after the first attach Kodi still reported Fen's Portuguese file.
+        self.attach('/tmp/Show.translated.live.nld.srt')
+        a4k_stream = self.kodi.current_subtitle
+        self.kodi.viewer_picks(TORRENT_PORTUGUESE)
+        waits = []
+
+        def wait(seconds):
+            waits.append(seconds)
+            self.kodi.viewer_picks(a4k_stream)  # Kodi has switched to a4k's file
+            return False
+        viewer_choice.confirm_live_subtitle_shown(self.ctx.core, self.ctx.state, wait)
+        self.assertEqual(1, len(waits))
+        log = self.ctx.core.logger.text()
+        self.assertIn('Live AI subtitle is on screen | enabled=True | index=9 | language=dut | name=Show.translated.live.nld.srt', log)
+        self.assertNotIn(' pt (extern)', log)
+
+    def test_files_remembered_for_another_video_are_not_used(self):
+        self.attach('/tmp/Other.translated.live.nld.srt')
+        self.kodi.playing_file = 'https://example.test/Show.S01E02.1080p.WEB-DL-GRP.mkv'
+        # Nothing remembered for this video: every external stream counts as before.
+        self.kodi.viewer_picks(TORRENT_PORTUGUESE)
+        self.assertFalse(self.chose())
+        self.assertTrue(self.ctx.state.live_subtitle_seen)
 
 
 class ServiceLoopTest(unittest.TestCase):

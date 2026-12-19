@@ -14,8 +14,10 @@ import re
 
 try:
     from .subtitle_durations import end_runaway_lines, lengthen_short_lines
+    from .viewer_choice import remember_attached
 except ImportError:  # loaded on its own, outside the package
     from subtitle_durations import end_runaway_lines, lengthen_short_lines
+    from viewer_choice import remember_attached
 
 POSITION_TAG = re.compile(r'\\an([1-9])')
 TAG_BLOCK = re.compile(r'\{([^{}\n]*)\}')
@@ -86,6 +88,7 @@ def set_subtitles(core, path):
         core.logger.debug('Kept %s too-short subtitle lines up longer | file=%s' % (lengthened, path))
     core.kodi.xbmc.Player().setSubtitles(path)
     remember_active_subtitle(core, path)
+    remember_attached(core, path)  # so a refreshing translation can tell its own file from the viewer's pick
 
 
 def remember_active_subtitle(core, path):

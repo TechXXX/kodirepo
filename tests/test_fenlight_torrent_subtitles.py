@@ -12,7 +12,7 @@ from time import time
 LIB = Path(__file__).resolve().parents[1] / 'plugin.video.fenlight.patched/resources/lib'
 if str(LIB) not in sys.path: sys.path.insert(0, str(LIB))
 
-from modules.torrent_subtitles import pick_torrent_subtitles, language_hint  # noqa: E402
+from modules.torrent_subtitles import kodi_language_name, pick_torrent_subtitles, language_hint  # noqa: E402
 from modules.subtitle_language import detect_srt_language  # noqa: E402
 
 YTS_VIDEO = 'Hansel Gretels Halloween (2026) [1080p] [WEBRip] [5.1] [YTS.GG - YTS.BZ]/Hansel.Gretels.Halloween.2026.1080p.WEBRip.x264.AAC5.1-[YTS.GG - YTS.BZ].mp4'
@@ -64,6 +64,21 @@ class PickTorrentSubtitlesTest(unittest.TestCase):
 		self.assertEqual('English', language_hint('Subs/2_English.srt'))
 		self.assertEqual('Dutch', language_hint('Movie.2020.nl.srt'))
 		self.assertEqual('', language_hint('English Subs/Movie.2020.srt'))
+
+
+class KodiLanguageNameTest(unittest.TestCase):
+	def test_a_regional_tag_keeps_only_its_language(self):
+		# Kodi listed `.pt-BR.srt` as Breton ('BR') with 'pt' left in the name (2026-12-19).
+		self.assertEqual('You.Can.See.Everything.2026.1080p.AMZN.WEB-DL.DDP5.1.H.264-N4B1L.pt.srt',
+						kodi_language_name('You.Can.See.Everything.2026.1080p.AMZN.WEB-DL.DDP5.1.H.264-N4B1L.pt-BR.srt'))
+		self.assertEqual('Movie.es.srt', kodi_language_name('Movie.es-419.srt'))
+		self.assertEqual('Movie.zh.srt', kodi_language_name('Movie.zh-Hans.srt'))
+		self.assertEqual('Movie en.SRT', kodi_language_name('Movie en_US.SRT'))
+
+	def test_release_words_and_plain_tags_stay(self):
+		for name in ('Movie.1080p.WEB-DL.srt', 'Movie.web-DL.srt', 'Movie.HDR-DV.srt', 'Movie.H.264-N4B1L.srt',
+					'Movie.x264-SPARKS.srt', 'Movie.pt.srt', 'Movie.eng.srt', '2_English.srt', 'Movie.pt-BR.ass', ''):
+			self.assertEqual(name, kodi_language_name(name))
 
 
 class DetectSrtLanguageTest(unittest.TestCase):

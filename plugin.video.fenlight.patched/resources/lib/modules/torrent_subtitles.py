@@ -20,6 +20,21 @@ SDH_TAGS = frozenset(('sdh', 'hi', 'cc', 'impaired', 'hearing'))
 _TOKEN = re.compile(r'[a-z0-9]+')
 
 
+# A regional language tag ending a subtitle's name: `.pt-BR.srt`, `.es-419.srt`, `.zh-Hans.srt`.
+# Case-sensitive on purpose, so release words such as `WEB-DL` or `HDR-DV` are never taken for one.
+_REGIONAL_TAG = re.compile(r'([._ ])([a-z]{2})[-_](?:[A-Z]{2}|[0-9]{3}|[A-Z][a-z]{3})(\.[sS][rR][tT])$')
+
+
+def kodi_language_name(file_name):
+	"""`Movie.pt-BR.srt` -> `Movie.pt.srt`: the language tag Kodi can read.
+
+	Kodi takes only the last part of an external subtitle's name as its language, so a
+	`.pt-BR.srt` from a torrent was listed as Breton ('BR', `bre`) with 'pt' left in its
+	name (You Can See Everything, 2026-12-19). The region is dropped; the language stays.
+	"""
+	return _REGIONAL_TAG.sub(r'\1\2\3', file_name or '')
+
+
 def _tokens(text):
 	return _TOKEN.findall((text or '').lower())
 

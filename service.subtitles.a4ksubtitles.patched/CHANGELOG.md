@@ -1,6 +1,10 @@
 > Maintainer note: Read `README.md` first for the current file map and shipped
 > behavior. This file is release history only.
 
+* v3.23.86:
+  * `viewer_choice`: a4k's own subtitle is now an external stream whose name matches a file a4k attached to the playing video. `set_subtitles` calls the new `remember_attached`, which keeps those names in the Home property `a4k.attached_subtitles` (JSON `video`, `stems`, at most 30; Kodi drops the language tag from the name, so that is matched without it). Any external stream used to count, but Fen also attaches torrent subtitle files: on You Can See Everything (2026-12-19) Kodi showed Fen's Portuguese file for a moment and it was taken for a4k's, and a viewer who picked such a file was switched back to the translation at the next refresh. With nothing remembered for the video, every external stream still counts.
+  * Five tests in `test_service_flow.py`. Tests: 233.
+
 * v3.23.85:
   * New `source_skip.py`: when an automatic background sync ends with "keeping the original" (no confirmed shift, no per-section fit, no AI English fallback), no other subtitle in the selected language was available to compare, and every embedded subtitle track Kodi lists is Russian, it sets the Home property `subs.skip_source` (JSON: `playback_url`, `reason`, `subtitle`, `embedded_subtitles`, `time`). Fen Light Patched 2.0.189 then plays the next source. Never from the OSD SYNC button. Log: `Background subtitle source skip asked` / `not asked: ...`.
   * `background_sync` records what the alternative search saw (`searched`, `others`) for that decision.

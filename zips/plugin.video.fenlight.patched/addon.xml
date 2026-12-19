@@ -1,4 +1,4 @@
-<addon id="plugin.video.fenlight.patched" name="Fen Light Patched" provider-name="DutchTech" version="2.0.189">
+<addon id="plugin.video.fenlight.patched" name="Fen Light Patched" provider-name="DutchTech" version="2.0.190">
     <requires>
         <import addon="xbmc.python" version="3.0.0"/>
         <import addon="script.module.requests" version="2.19.1"/>
@@ -22,7 +22,10 @@
             <icon>resources/media/baslite_icon_blue.png</icon>
             <fanart>resources/media/fenlight_fanart2.jpg</fanart>
         </assets>
-        <news>[v2.0.189]:
+        <news>[v2.0.190]:
+  * Subtitle files from a torrent named with a region, such as .pt-BR.srt, now show in Kodi as the right language (Portuguese) instead of Breton.
+
+[v2.0.189]:
   * When a4kSubtitles says the only Dutch subtitle cannot fit a release whose own subtitles are all Russian, Fen now goes on to the next source at the same point ("Skipping source: the Dutch subtitle does not fit"), at most twice per play and only when another source is left.
 
 [v2.0.188]:

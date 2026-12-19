@@ -238,7 +238,9 @@ Runtime handoff:
   English subtitle files: those of its TorBox torrent (`torbox_api.resolve_magnet`
   asks for their links, picked by `modules/torrent_subtitles.py`, before the
   temporary transfer is deleted; `sources._prepare_torrent_subtitles` downloads
-  them to `addon_data/.../torrent_subtitles` and reads their language with
+  them to `addon_data/.../torrent_subtitles`, with a regional tag such as `.pt-BR` cut to
+  `.pt` by `torrent_subtitles.kodi_language_name` (Kodi reads only the last part of the
+  name, so it listed `.pt-BR.srt` as Breton), and reads their language with
   `subtitle_language.detect_srt_language`) or of its TorBox Cloud folder. Kodi
   also gets them as listitem subtitles.
 - a4k sets `subs.skip_source` (JSON with `playback_url`) when the only Dutch subtitle

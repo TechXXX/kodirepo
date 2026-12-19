@@ -15,6 +15,7 @@ from modules import debrid, kodi_utils, settings, metadata, watched_status
 from modules.player import FenLightPlayer
 from modules.source_utils import get_cache_expiry, make_alias_dict, multi_episode_span
 from modules.subtitle_language import detect_dutch_srt, detect_srt_language
+from modules.torrent_subtitles import kodi_language_name
 from modules.utils import source_display_name, clean_file_name, string_to_float, safe_string, remove_accents, get_datetime, append_module_to_syspath, manual_function_import, manual_module_import
 logger = kodi_utils.logger
 
@@ -1125,7 +1126,7 @@ class Sources():
 		paths, sidecars = [], []
 		for subtitle in subtitles:
 			try:
-				file_name = re.sub(r'[^A-Za-z0-9._ -]+', '_', subtitle['name'])
+				file_name = kodi_language_name(re.sub(r'[^A-Za-z0-9._ -]+', '_', subtitle['name']))
 				downloaded = os.path.join(subtitle_dir, file_name)
 				if not kodi_utils.copy_file(subtitle['url'], downloaded): continue
 				# The text decides; the file's own language tag only when the text is not clear enough.

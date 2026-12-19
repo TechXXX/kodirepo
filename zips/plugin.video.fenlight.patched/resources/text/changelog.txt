@@ -1,3 +1,6 @@
+[COLOR dodgerblue][B]Version 2.0.190[/B][/COLOR]
+- Subtitle files from a torrent named with a region, such as .pt-BR.srt, now show in Kodi as the right language (Portuguese) instead of Breton.
+
 [COLOR dodgerblue][B]Version 2.0.189[/B][/COLOR]
 - When a4kSubtitles says the only Dutch subtitle cannot fit a release whose own subtitles are all Russian, Fen now goes on to the next source at the same point ("Skipping source: the Dutch subtitle does not fit"), at most twice per play and only when another source is left.
 
