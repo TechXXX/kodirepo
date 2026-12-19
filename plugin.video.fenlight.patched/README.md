@@ -261,7 +261,8 @@ Source list names: Torrentio names some torrents by the film alone (YTS:
 `Hansel & Gretel's Halloween (2026) [1080p] [WEBRip] [5.1]`); the release group
 is only in the file name it reports. `utils.source_display_name` adds
 `  |  FILE: <file name>` to the shown name when that file name has words the
-name lacks. Only the list and the resolve dialog use it; `display_name`, which
+name lacks. Tracker tags (`[EZTVx.to]`, `[TGx]`, a bracketed site name) are left
+out first: they say nothing about the release. Only the list and the resolve dialog use it; `display_name`, which
 the subtitle matcher reads, is unchanged.
 
 Selector policy belongs in `resources/lib/fenlightsubs/subtitle_selector.py`.

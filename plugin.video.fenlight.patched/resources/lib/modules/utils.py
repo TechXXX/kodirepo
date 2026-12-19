@@ -152,11 +152,15 @@ def source_display_name(item):
 
 	Torrentio titles YTS torrents by the film alone ("Hansel & Gretel's Halloween (2026) [1080p]
 	[WEBRip] [5.1]"); the release group is only in the file name it sends beside it.
+	A tracker tag such as `[EZTVx.to]` or `[TGx]` is no information: Miss Scarlet S05E01's
+	file name differed from the torrent's only by `[EZTVx.to]` and was shown twice (2026-12-19).
 	"""
 	name = item.get('display_name') or ''
 	file_name = item.get('torrent_file_name') or ''
 	if not file_name: return name
-	shown = clean_file_name(re.sub(r'\.[A-Za-z0-9]{2,4}$', '', file_name).replace('-', ' ').replace('+', ' '))
+	file_name = re.sub(r'\.[A-Za-z0-9]{2,4}$', '', file_name)
+	file_name = re.sub(r'(?i)\[\s*(?:www\.)?[a-z0-9-]+\.[a-z]{2,4}\s*\]|\[\s*(?:tgx|eztvx?|ettv|rartv|rarbg)\s*\]', ' ', file_name)
+	shown = clean_file_name(file_name.replace('-', ' ').replace('+', ' '))
 	shown = ' '.join(shown.split())
 	words = lambda text: set(re.findall(r'[a-z0-9]+', text.lower()))
 	if not shown or not words(shown) - words(name): return name

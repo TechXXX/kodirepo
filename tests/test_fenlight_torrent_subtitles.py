@@ -152,6 +152,18 @@ class SourceDisplayNameTest(unittest.TestCase):
 		self.assertEqual('Hansel & Gretels Halloween (2026) [1080p] [WEBRip] [5 1]  |  FILE: Hansel Gretels Halloween 2026 1080p WEBRip x264 AAC5 1 [YTS GG YTS BZ]',
 						self.name(item))
 
+	def test_a_tracker_tag_alone_adds_no_file_name(self):
+		# Miss Scarlet S05E01 (2026-12-19): the file name differed only by "[EZTVx.to]".
+		self.assertEqual('Miss Scarlet and the Duke S05E01 1080p WEB H264 BAWD', self.name({
+			'display_name': 'Miss Scarlet and the Duke S05E01 1080p WEB H264 BAWD',
+			'torrent_file_name': 'Miss.Scarlet.and.the.Duke.S05E01.1080p.WEB.H264-BAWD[EZTVx.to].mkv'}))
+		for tag in ('[TGx]', '[eztv.re]', '[ www.Torrenting.com ]', '[rartv]'):
+			self.assertEqual('Show S01E01 1080p WEB x264 GRP', self.name({
+				'display_name': 'Show S01E01 1080p WEB x264 GRP', 'torrent_file_name': 'Show.S01E01.1080p.WEB.x264-GRP%s.mkv' % tag}))
+		# A file name that says more still shows, without the tag.
+		self.assertEqual('Show S01E01  |  FILE: Show S01E01 1080p WEB x264 GRP', self.name({
+			'display_name': 'Show S01E01', 'torrent_file_name': 'Show.S01E01.1080p.WEB.x264-GRP[EZTVx.to].mkv'}))
+
 	def test_same_name_or_no_file_name_stays_as_it_was(self):
 		self.assertEqual('A B 2026 1080p WEB DL BobDobbs', self.name({'display_name': 'A B 2026 1080p WEB DL BobDobbs', 'torrent_file_name': 'A.B.2026.1080p.WEB-DL-BobDobbs.mkv'}))
 		self.assertEqual('Some Movie 2020 1080p', self.name({'display_name': 'Some Movie 2020 1080p'}))

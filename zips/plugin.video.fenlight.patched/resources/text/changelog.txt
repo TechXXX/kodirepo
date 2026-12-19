@@ -1,3 +1,6 @@
+[COLOR dodgerblue][B]Version 2.0.192[/B][/COLOR]
+- The source list no longer repeats a source's name after "FILE:" when the video file only adds a tracker tag such as [EZTVx.to] or [TGx].
+
 [COLOR dodgerblue][B]Version 2.0.191[/B][/COLOR]
 - The skip intro/recap button no longer holds up a source skip: when a4kSubtitles says the Dutch subtitle cannot fit, the button closes and Fen goes on to the next source at once.
 - A Dutch subtitle that OpenSubtitles lists only by its release (such as "1080p.WEB.h264-EDITH", without the show) now finds that release instead of losing out to an AI translation.
