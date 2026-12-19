@@ -139,5 +139,44 @@ class TitleYearAndInnerFileNameTests(unittest.TestCase):
 		self.assertEqual([], integration.adapt_fenlight_source({'name': 'A'})['alternate_release_names'])
 
 
+# Miss Scarlet S04E05 (2026-12-19): the source list as Fen had it.
+MISS_SCARLET_S04E05_SOURCES = [
+	{'name': 'Miss.Scarlet.And.The.Duke.S04E05.1080p.WEB.h264-EDITH.mkv', 'quality': '1080p', 'size': 2.5},
+	{'name': 'Miss.Scarlet.and.The.Duke.S04E05.MVO.Iyuno.Russia.WEB-DL.1080p.mkv', 'quality': '1080p', 'size': 3.1},
+	{'name': 'Miss.Scarlet.S04.MULTi.1080p.WEB.DDP.x264-THESYNDiCATE.', 'quality': '1080p', 'size': 20.0},
+	{'name': 'Miss.Scarlet.and.the.Duke.S04E05.1080p.PBS.WEB-DL.AAC2.0.H.264-WoKE.mkv', 'quality': '1080p', 'size': 3.4},
+	{'name': 'Miss.Scarlet.And.The.Duke.S04E05.1080p.HEVC.x265-MeGusta[TGx]', 'quality': '1080p', 'size': 0.9},
+	{'name': 'Miss.Scarlet.and.the.Duke.S04E05.720p.WEBRip.x264-GalaxyTV.mkv', 'quality': '720p', 'size': 0.4},
+]
+
+
+def opensubtitles_result(filename, release_name, lang='Dutch'):
+	return {'service_name': 'opensubtitles', 'service': 'OpenSubtitles', 'lang': lang, 'name': filename, 'comment': None,
+			'comments': '', 'ai_translated': False, 'machine_translated': False,
+			'action_args': {'filename': filename, 'release_name': release_name, 'lang': lang}}
+
+
+class ReleaseNameWithoutTitleTests(unittest.TestCase):
+	def test_release_named_only_by_quality_and_group_finds_its_release(self):
+		# OpenSubtitles listed "The Calling" with the release "1080p.WEB.h264-EDITH": it matched
+		# no source, and Fen played an AI translation of an English subtitle instead.
+		from fenlightsubs import integration
+		dutch = opensubtitles_result('Miss Scarlet and the Duke - S04E05 - The Calling.dut', '1080p.WEB.h264-EDITH')
+		ranked = integration.rank_kodi_sources_by_subtitles(MISS_SCARLET_S04E05_SOURCES, [dutch])
+		self.assertEqual('Miss.Scarlet.And.The.Duke.S04E05.1080p.WEB.h264-EDITH.mkv', ranked[0]['source']['name'])
+		self.assertEqual((90, 'release_group_and_token_overlap'), (ranked[0]['score'], ranked[0]['match_reason']))
+		self.assertIs(dutch, ranked[0]['matched_subtitle'])
+		self.assertTrue(all(item['score'] < 90 for item in ranked[1:]))
+
+	def test_a_titled_release_name_is_used_as_it_is(self):
+		from fenlightsubs import integration
+		self.assertEqual('Miss.Scarlet.and.the.Duke.S04E05.WEB', integration._titled_release_alias(
+			'Miss.Scarlet.and.the.Duke.S04E05.WEB', 'Miss.Scarlet.and.the.Duke.S04E05.WEB (SDH)'))
+		self.assertEqual('Apt Pupil (1998) 1080p.BluRay.x264-SPARKS',
+						 integration._titled_release_alias('1080p.BluRay.x264-SPARKS', 'Apt Pupil (1998).srt'))
+		self.assertEqual('1080p.WEB.h264-EDITH', integration._titled_release_alias('1080p.WEB.h264-EDITH', ''))
+		self.assertEqual('', integration._titled_release_alias('', 'Movie.srt'))
+
+
 if __name__ == '__main__':
 	unittest.main()

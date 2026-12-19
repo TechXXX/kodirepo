@@ -1,8 +1,13 @@
 # -*- coding: utf-8 -*-
 from windows.base_window import BaseDialog
+from modules.kodi_utils import get_property
 
 button_skip = 11
 button_close = 12
+# a4k's request to play the next source (see Player.check_subtitle_source_skip). The player's
+# loop waits while this button is up, so the button makes way for it: on Miss Scarlet S04E04
+# (2026-12-19) the skip came 11 s after a4k asked, when the recap button closed.
+subtitle_skip_prop = 'subs.skip_source'
 labels = {'intro': 'Intro overslaan', 'recap': 'Samenvatting overslaan', 'skip': 'Overslaan', 'close': 'Sluiten'}
 
 
@@ -62,6 +67,7 @@ class IntroSkip(BaseDialog):
 	def monitor(self):
 		while self.player.isPlayingVideo():
 			if self.closed: break
+			if get_property(subtitle_skip_prop): break
 			try:
 				current_time = self.player.getTime()
 				if current_time >= self.end_time - 0.25: break

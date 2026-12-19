@@ -1,6 +1,10 @@
 > Maintainer note: Read `README.md` first for the current file map and shipped
 > behavior. This file is release history only.
 
+* v3.23.87:
+  * `source_skip.request_source_skip(core, playback_url, subfile, other_subtitles, compared, log)`: the skip is asked when every other subtitle in the selected language was compared and rejected (`background_sync` records `compared`, at most three); it holds back only when some were left out by that limit. 3.23.85 asked only when no other subtitle existed. Live on the MacBook (2026-12-19), Miss Scarlet S04E04: EDITH and "The Diamond Feather" (531 cues, the same short cut) were both rejected against the Russian-only release, which kept playing; with this change it was skipped. Log: `source skip asked: no subtitle in this language fits ... | others_compared=1`.
+  * Tests in `test_source_skip.py`: skip after a rejected second subtitle, no skip with a fourth left uncompared. Tests: 234.
+
 * v3.23.86:
   * `viewer_choice`: a4k's own subtitle is now an external stream whose name matches a file a4k attached to the playing video. `set_subtitles` calls the new `remember_attached`, which keeps those names in the Home property `a4k.attached_subtitles` (JSON `video`, `stems`, at most 30; Kodi drops the language tag from the name, so that is matched without it). Any external stream used to count, but Fen also attaches torrent subtitle files: on You Can See Everything (2026-12-19) Kodi showed Fen's Portuguese file for a moment and it was taken for a4k's, and a viewer who picked such a file was switched back to the translation at the next refresh. With nothing remembered for the video, every external stream still counts.
   * Five tests in `test_service_flow.py`. Tests: 233.

@@ -1,3 +1,7 @@
+[COLOR dodgerblue][B]Version 2.0.191[/B][/COLOR]
+- The skip intro/recap button no longer holds up a source skip: when a4kSubtitles says the Dutch subtitle cannot fit, the button closes and Fen goes on to the next source at once.
+- A Dutch subtitle that OpenSubtitles lists only by its release (such as "1080p.WEB.h264-EDITH", without the show) now finds that release instead of losing out to an AI translation.
+
 [COLOR dodgerblue][B]Version 2.0.190[/B][/COLOR]
 - Subtitle files from a torrent named with a region, such as .pt-BR.srt, now show in Kodi as the right language (Portuguese) instead of Breton.
 

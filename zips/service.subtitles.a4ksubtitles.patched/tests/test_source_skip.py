@@ -1,4 +1,4 @@
-"""a4k asks Fen for the next source only when the one subtitle cannot fit a Russian-only release."""
+"""a4k asks Fen for the next source only when no subtitle in the language can fit a Russian-only release."""
 from __future__ import absolute_import
 
 import json
@@ -67,12 +67,23 @@ class SourceSkipTest(unittest.TestCase):
         self.assertTrue(request['playback_url'])
         self.assertIn('Background subtitle source skip asked', ctx.core.logger.text())
 
-    def test_no_skip_when_another_dutch_subtitle_was_compared(self):
+    def test_skip_when_the_other_dutch_subtitle_was_compared_and_rejected_too(self):
+        # Miss Scarlet S04E04 (2026-12-19): a second Dutch file of the same cut, also rejected.
         fixture = king_of_queens()
         ctx, _ = self.run_sync([result('selected', 'Dutch'), result('other', 'Dutch')], [RUSSIAN_TRACK],
                                files={'other': srt([start + 25000 for start in fixture['nordic_webdl_start_ms']])})
+        self.assertTrue(ctx.core.kodi.get_property(SOURCE_SKIP_PROP))
+        self.assertIn('source skip asked: no subtitle in this language fits and the video has only Russian subtitles | others_compared=1',
+                      ctx.core.logger.text())
+
+    def test_no_skip_while_dutch_subtitles_were_left_out_of_the_comparison(self):
+        fixture = king_of_queens()
+        names = ['other%s' % number for number in range(4)]
+        ctx, _ = self.run_sync([result('selected', 'Dutch')] + [result(name, 'Dutch') for name in names], [RUSSIAN_TRACK],
+                               files=dict((name, srt([start + 25000 + 3000 * number for start in fixture['nordic_webdl_start_ms']]))
+                                          for number, name in enumerate(names)))
         self.assertEqual('', ctx.core.kodi.get_property(SOURCE_SKIP_PROP))
-        self.assertIn('source skip not asked: 1 other subtitle(s) in this language were compared', ctx.core.logger.text())
+        self.assertIn('source skip not asked: 1 of 4 other subtitle(s) in this language were not compared', ctx.core.logger.text())
 
     def test_no_skip_when_the_video_also_has_an_english_subtitle_track(self):
         ctx, _ = self.run_sync([result('selected', 'Dutch')], [RUSSIAN_TRACK, ENGLISH_TRACK])

@@ -12,7 +12,12 @@ from __future__ import annotations
 
 from typing import Any
 
-from .subtitle_selector import rank_sources_by_subtitle_match
+from .subtitle_selector import (
+    _clean_subtitle_release_name,
+    _meaningful_tokens,
+    _normalize_release_name,
+    rank_sources_by_subtitle_match,
+)
 
 
 def rank_kodi_sources_by_subtitles(
@@ -186,7 +191,9 @@ def adapt_fenlight_source(source: dict[str, Any]) -> dict[str, Any]:
 def adapt_a4k_subtitle(subtitle: dict[str, Any]) -> dict[str, Any]:
     action_args = subtitle.get("action_args") or {}
     filename = action_args.get("filename") or subtitle.get("filename") or ""
-    release_alias = action_args.get("release_name") or subtitle.get("release_name") or ""
+    release_alias = _titled_release_alias(
+        action_args.get("release_name") or subtitle.get("release_name") or "", filename
+    )
     # a4k stores the provider release filename in release_name; filename can be a shorter stem.
     release_name = (
         release_alias
@@ -215,6 +222,25 @@ def adapt_a4k_subtitle(subtitle: dict[str, Any]) -> dict[str, Any]:
         "machine_translated": bool(subtitle.get("machine_translated") or action_args.get("machine_translated")),
         "original": subtitle,
     }
+
+
+def _titled_release_alias(release_alias: str, filename: str) -> str:
+    """Put the file name in front of a release name that names no title.
+
+    OpenSubtitles can list only the release itself: Miss Scarlet S04E05's Dutch subtitle
+    "Miss Scarlet and the Duke - S04E05 - The Calling" had the release "1080p.WEB.h264-EDITH"
+    (2026-12-19). Without the show and episode it matched no source, not even the EDITH
+    release it was made for, and Fen played an AI translation of an English subtitle.
+    """
+    release_alias, filename = str(release_alias or ""), str(filename or "")
+    if not release_alias or not filename:
+        return release_alias
+    stem = _clean_subtitle_release_name(filename)
+    alias_tokens = _meaningful_tokens(_normalize_release_name(release_alias))
+    stem_tokens = _meaningful_tokens(_normalize_release_name(stem))
+    if not stem_tokens or alias_tokens & stem_tokens:
+        return release_alias
+    return "%s %s" % (stem, release_alias)
 
 
 def _source_trace(source: dict[str, Any]) -> dict[str, Any]:

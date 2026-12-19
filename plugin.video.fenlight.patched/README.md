@@ -248,7 +248,9 @@ Runtime handoff:
   `Player.check_subtitle_source_skip` reads it during the first 120 s of a source: when
   another source is left (`Sources.sources_left`, at most two skips per play) it reopens the
   resolve window, stops, and `Sources.play_file` goes on to the next source at the point
-  playback had reached. Each source clears the property when it starts.
+  playback had reached. Each source clears the property when it starts. The IntroDB
+  skip intro/recap button (`windows/intro_skip.py`) holds up that loop while it is shown,
+  so it closes itself as soon as the property is set.
 - a4k's service loop reads those properties and may attach the exact matched
   subtitle, after first preferring an embedded preferred-language subtitle
   stream already present in Kodi. A Dutch sidecar is attached before the

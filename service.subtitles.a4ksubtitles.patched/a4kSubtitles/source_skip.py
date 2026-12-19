@@ -6,13 +6,16 @@ Miss Scarlet S04E03 (2026-12-19): Fen played a Russian voice-over release
 only Dutch subtitle was made for a cut 7 minutes shorter: no shift, no per-section
 fit and no English subtitle for AI translation fitted, so a4k kept a Dutch
 subtitle that ran further off all episode. Another release of the same episode
-was next in Fen's list.
+was next in Fen's list. On S04E04 OpenSubtitles had a second Dutch file ("The
+Diamond Feather", the same cut) that was compared and rejected as well; 3.23.85
+asked for no skip when any other subtitle existed, so that episode kept playing.
 
 When an automatic background sync ends that way, `request_source_skip` sets
 `SOURCE_SKIP_PROP` on Kodi's home window, but only when all of these hold:
 
-- no other subtitle in the selected language was available to compare,
 - the selected subtitle has no confirmed shift and no per-section fit,
+- every other subtitle in the selected language was compared and rejected too
+  (none left out by the limit of three),
 - the AI English fallback found nothing (or AI translation is off),
 - every embedded subtitle track Kodi lists is Russian.
 
@@ -45,10 +48,11 @@ def only_russian_embedded(languages):
     return bool(languages) and all(language in RUSSIAN_LANGUAGES for language in languages)
 
 
-def request_source_skip(core, playback_url, subfile, other_subtitles, log):
+def request_source_skip(core, playback_url, subfile, other_subtitles, compared, log):
     """Ask Fen for the next source when the conditions above hold. Returns True when asked."""
-    if other_subtitles:
-        log('Background subtitle source skip not asked: %s other subtitle(s) in this language were compared' % other_subtitles)
+    if other_subtitles > compared:
+        log('Background subtitle source skip not asked: %s of %s other subtitle(s) in this language were not compared' % (
+            other_subtitles - compared, other_subtitles))
         return False
     languages = embedded_subtitle_languages(core)
     if not only_russian_embedded(languages):
@@ -62,6 +66,6 @@ def request_source_skip(core, playback_url, subfile, other_subtitles, log):
         'embedded_subtitles': languages,
         'time': time.time(),
     }))
-    log('Background subtitle source skip asked: the only subtitle does not fit and the video has only Russian subtitles | tracks=%s | subtitle=%s' % (
-        ','.join(languages), subfile))
+    log('Background subtitle source skip asked: no subtitle in this language fits and the video has only Russian subtitles | others_compared=%s | tracks=%s | subtitle=%s' % (
+        compared, ','.join(languages), subfile))
     return True

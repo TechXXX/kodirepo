@@ -247,7 +247,7 @@ v0.1.0
 INFO: For latest changes see Changelog within Tools of add-on.</news>
         </extension>
     </addon>
-    <addon id="plugin.video.fenlight.patched" name="Fen Light Patched" provider-name="DutchTech" version="2.0.190">
+    <addon id="plugin.video.fenlight.patched" name="Fen Light Patched" provider-name="DutchTech" version="2.0.191">
         <requires>
             <import addon="xbmc.python" version="3.0.0" />
             <import addon="script.module.requests" version="2.19.1" />
@@ -271,7 +271,11 @@ INFO: For latest changes see Changelog within Tools of add-on.</news>
                 <icon>resources/media/baslite_icon_blue.png</icon>
                 <fanart>resources/media/fenlight_fanart2.jpg</fanart>
             </assets>
-            <news>[v2.0.190]:
+            <news>[v2.0.191]:
+  * The skip intro/recap button no longer holds up a source skip: when a4kSubtitles says the Dutch subtitle cannot fit, the button closes and Fen goes on to the next source at once (it waited 11 seconds on Miss Scarlet S04E04).
+  * A Dutch subtitle that OpenSubtitles lists only by its release (such as "1080p.WEB.h264-EDITH", without the show) now finds that release. Miss Scarlet S04E05 played an AI translation while a Dutch subtitle for the same release existed.
+
+[v2.0.190]:
   * Subtitle files from a torrent named with a region, such as .pt-BR.srt, now show in Kodi as the right language (Portuguese) instead of Breton.
 
 [v2.0.189]:
@@ -1859,7 +1863,7 @@ v0.1.0
 - Initial log uploader with manual uploads, startup uploads, error-triggered uploads, redaction, and a stdlib VPS receiver.</news>
         </extension>
     </addon>
-    <addon id="service.subtitles.a4ksubtitles.patched" name="a4kSubtitles Patched" version="3.23.86" provider-name="DutchTech">
+    <addon id="service.subtitles.a4ksubtitles.patched" name="a4kSubtitles Patched" version="3.23.87" provider-name="DutchTech">
         <requires>
             <import addon="script.module.requests" />
             <import addon="vfs.libarchive" optional="true" />
@@ -1884,6 +1888,9 @@ Supports: OpenSubtitles, BSPlayer, Podnadpisi.NET, SubDL, Addic7ed
                 <screenshot>screenshot-03.png</screenshot>
             </assets>
             <news>
+[v3.23.87]:
+  * The source skip for Russian releases now also happens when there are several Dutch subtitles, as long as every one was compared and none fits. Miss Scarlet S04E04 had a second Dutch subtitle of the same wrong cut and kept playing.
+
 [v3.23.86]:
   * A live AI translation no longer mistakes a subtitle file that came with the torrent (added by Fen Light Patched) for its own. If you pick one of those, it stays on screen instead of being switched back to the translation.
 

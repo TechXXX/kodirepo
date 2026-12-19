@@ -55,6 +55,13 @@ The release identity should score as `exact_normalized_match` (`100`) and beat
 generic title/year subtitles such as `Mean Girls (2004)`, which normally score
 as containment matches.
 
+A release identity can also name no title at all: Miss Scarlet S04E05's Dutch
+subtitle `Miss Scarlet and the Duke - S04E05 - The Calling` came with
+`action_args.release_name = 1080p.WEB.h264-EDITH`. When the release name shares
+no word with the filename, `_titled_release_alias` puts the filename stem in
+front (`Miss Scarlet and the Duke - S04E05 - The Calling 1080p.WEB.h264-EDITH`),
+so it matches the EDITH release at `90` instead of nothing.
+
 `integration.build_kodi_selector_playback_metadata(...)` attaches runtime
 metadata back to a Fen source:
 

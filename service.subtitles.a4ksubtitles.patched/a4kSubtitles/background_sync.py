@@ -175,7 +175,7 @@ def start_background_subtitle_sync(ctx, subfile, selected_result=None, manual=Fa
     playback_started_at = ctx.state.playback_started_at
     selector_source_key = core.kodi.get_property(selector.selector_source_key_prop)
     # What the alternative search saw, for the source-skip decision at the end of the chain.
-    alternative_search = {'searched': False, 'others': 0}
+    alternative_search = {'searched': False, 'others': 0, 'compared': 0}
     log(
         '%s queued | subtitle=%s | on_screen=%s | playback=%s | selector_source=%s' % (
             log_prefix, subfile, active_subfile or subfile, selector.short_text(playback_url), selector.short_text(selector_source_key),
@@ -325,6 +325,7 @@ def start_background_subtitle_sync(ctx, subfile, selected_result=None, manual=Fa
                         candidate_name, exc,
                     )
                 )
+        alternative_search['compared'] = min(attempted, 3)
         if not confirmed:
             log('Background subtitle fallback completed: all compared candidates rejected | attempted=%s' % attempted)
             return False
@@ -569,7 +570,8 @@ def start_background_subtitle_sync(ctx, subfile, selected_result=None, manual=Fa
                         and not try_ai_english_fallback(eligible_candidates)):
                     tell('No reliable timing match found; subtitle unchanged')
                     if not manual and alternative_search['searched'] and playback_is_current():
-                        request_source_skip(core, playback_url, subfile, alternative_search['others'], log)
+                        request_source_skip(core, playback_url, subfile, alternative_search['others'],
+                                            alternative_search['compared'], log)
                 return
 
             detected_offset_ms = result['offset_ms']

@@ -8,6 +8,7 @@ from unittest.mock import MagicMock
 for m in ('xbmc', 'xbmcgui', 'xbmcaddon', 'xbmcvfs', 'xbmcplugin'): sys.modules[m] = MagicMock()
 sys.modules['xbmc'].Player = type('Player', (object,), {'__init__': lambda self, *a, **k: None})
 sys.modules['xbmc'].Monitor = type('Monitor', (object,), {'__init__': lambda self, *a, **k: None})
+sys.modules['xbmcgui'].WindowXMLDialog = type('WindowXMLDialog', (object,), {'__init__': lambda self, *a, **k: None})
 sys.path.insert(0, sys.argv[1])
 from modules import player as P
 
@@ -92,5 +93,28 @@ for label, sources in (('last source', FakeSources(left=0)), ('two skips already
 request(); player = make_player(); CLOCK[0] += P.subtitle_skip_window_seconds + 1
 check('request after the window: no skip', player.check_subtitle_source_skip(), False)
 check('request after the window: left for the next source to clear', P.subtitle_skip_prop in PROPS, True)
+
+# 6. The IntroDB skip button closes as soon as a4k asks for the next source
+from windows import intro_skip as I
+I.get_property = lambda k: PROPS.get(k, '')
+check('button watches the same property as the player', I.subtitle_skip_prop, P.subtitle_skip_prop)
+button = I.IntroSkip.__new__(I.IntroSkip)
+button.closed, button.start_time, button.end_time = False, 10.0, 60.0
+looks = []
+button.player = MagicMock()
+button.player.isPlayingVideo.return_value = True
+button.player.getTime.return_value = 20.0
+button.close = lambda: looks.append('closed')
+
+
+def nap(_ms):
+	looks.append('nap')
+	if looks.count('nap') == 2: request()
+	if looks.count('nap') > 10: button.closed = True
+button.sleep = nap
+PROPS.clear()
+button.monitor()
+check('button closed after the request, not at the segment end', looks, ['nap', 'nap', 'closed'])
+check('button leaves the request for the player', P.subtitle_skip_prop in PROPS, True)
 
 print('ALL OK' if ok else 'SOME FAILED')
