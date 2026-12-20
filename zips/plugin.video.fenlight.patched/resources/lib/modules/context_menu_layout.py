@@ -18,6 +18,7 @@ CATALOG = (
 	('Select Source', 'Movies, Episodes'),
 	('Scrape Usenet', 'Movies, Episodes'),
 	('Options', 'Movies, TV Shows, Seasons, Episodes'),
+	('Binge Mode', 'TV Shows, Seasons, Episodes'),
 	('Playback Options', 'Movies, Episodes'),
 	('Check for Kodi Updates', 'Movies, TV Shows'),
 	('Download Manager', 'Movies, TV Shows, Episodes'),

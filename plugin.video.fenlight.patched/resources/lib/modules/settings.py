@@ -44,6 +44,9 @@ def introdb_skip_intro():
 def introdb_skip_recap():
 	return get_setting('fenlight.introdb.skip_recap', 'false') == 'true'
 
+def introdb_binge_mode():
+	return get_setting('fenlight.introdb.binge_mode', 'false') == 'true'
+
 def introdb_next_episode_timing():
 	return get_setting('fenlight.introdb.next_episode_timing', 'false') == 'true'
 

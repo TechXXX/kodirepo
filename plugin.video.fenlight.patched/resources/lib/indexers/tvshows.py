@@ -289,6 +289,7 @@ class TVShows:
 			else: cm_append(('[B]Extras[/B]', run_plugin % extras_params))
 			cm.insert(0, ('[B]Add to favourites[/B]', run_plugin % build_url({'mode': 'kodi_favourites.add', 'name': title, 'title': title, 'path': browse_params, 'thumb': poster, 'is_folder': 'true', 'media_type': 'tvshow', 'tmdb_id': tmdb_id, 'is_anime': self.is_anime})))
 			cm_append(('[B]Options[/B]', run_plugin % options_params))
+			cm_append(('[B]Binge Mode[/B]', run_plugin % build_url({'mode': 'settings_manager.toggle_binge_mode'})))
 			cm_append(('[B]Check for Kodi Updates[/B]', run_plugin % build_url({'mode': 'check_kodi_updates'})))
 			cm_append(('[B]Download Manager[/B]', run_plugin % build_url({'mode': 'downloader.manager'})))
 			cm_append(('[B]Browse Recommended[/B]', self.window_command % \

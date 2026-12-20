@@ -1,3 +1,6 @@
+[COLOR dodgerblue][B]Version 2.0.194[/B][/COLOR]
+- Binge Mode: Fen skips every intro and recap ("samenvatting") TheIntroDB knows about by itself, with a short message instead of a skip button. Turn it on or off from the context menu of a show, season or episode (Binge-modus, right below Opties), or in Settings > TheIntroDB. It is off by default.
+
 [COLOR dodgerblue][B]Version 2.0.193[/B][/COLOR]
 - A skin change for a linked family device now waits until nothing plays, and it sticks: Fen answers Kodi's "keep this change?" itself, which left unanswered goes back to the old skin after 10 seconds. A skin that is missing or turned off is refused, because Kodi would load Estuary instead.
 

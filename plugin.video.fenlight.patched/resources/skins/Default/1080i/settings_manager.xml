@@ -2773,6 +2773,15 @@
                       <item>
                           <visible>Container(2000).HasFocus(70)</visible>
                           <visible>String.IsEqual(Window(10000).Property(fenlight.introdb.enabled),true)</visible>
+                          <property name="setting_label">    - Binge Mode (Skip Automatically)</property>
+                          <property name="setting_type">boolean</property>
+                          <property name="setting_value">$INFO[Window(10000).Property(fenlight.introdb.binge_mode)]</property>
+                          <property name="setting_description">Skip every intro and recap TheIntroDB knows about straight away, without a button. Works even when the skip buttons above are off.</property>
+                          <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=introdb.binge_mode)</onclick>
+                      </item>
+                      <item>
+                          <visible>Container(2000).HasFocus(70)</visible>
+                          <visible>String.IsEqual(Window(10000).Property(fenlight.introdb.enabled),true)</visible>
                           <property name="setting_label">    - Use End Timing for Next Episode</property>
                           <property name="setting_type">boolean</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.introdb.next_episode_timing)]</property>

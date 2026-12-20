@@ -34,6 +34,7 @@ playback_time_jump_threshold = 90
 playback_time_jump_settle_checks = 8
 nextep_near_end_confirmations = 3
 introdb_skip_expiry_grace = 3
+introdb_binge_skip_labels = {'intro': 'Intro overgeslagen', 'recap': 'Samenvatting overgeslagen'}
 # a4kSubtitles Patched asks for the next source (`subs.skip_source`, its source_skip module) when
 # the only Dutch subtitle cannot be made to fit a release whose own subtitles are all Russian
 # (Miss Scarlet S04E03, 2026-12-19). Its verdict comes about 10 s into playback; later than
@@ -744,12 +745,14 @@ class FenLightPlayer(xbmc_player):
 		try:
 			if not st.introdb_enabled() or not self.introdb_lookup_done or not self.introdb_segments: return
 			if getattr(self, 'playback_time_unstable', False): return
-			if st.introdb_skip_intro(): self.introdb_maybe_show_skip('intro')
-			if st.introdb_skip_recap(): self.introdb_maybe_show_skip('recap')
+			# Binge mode skips intros and recaps by itself, whatever the button settings say.
+			binge_mode = st.introdb_binge_mode()
+			if binge_mode or st.introdb_skip_intro(): self.introdb_maybe_show_skip('intro', binge_mode)
+			if binge_mode or st.introdb_skip_recap(): self.introdb_maybe_show_skip('recap', binge_mode)
 		except:
 			logger('Fen Light IntroDB', 'skip handler exception | error=%s' % traceback.format_exc().strip())
 
-	def introdb_maybe_show_skip(self, segment_type):
+	def introdb_maybe_show_skip(self, segment_type, auto_skip=False):
 		segment = self.introdb_segments.get(segment_type)
 		if not segment: return
 		state = self.introdb_skip_state.setdefault(segment_type, {'shown': False})
@@ -771,6 +774,14 @@ class FenLightPlayer(xbmc_player):
 		state['shown'] = True
 		skip_target = end_time + 1.0
 		if total_time and skip_target >= total_time: skip_target = max(end_time, total_time - 5)
+		if auto_skip:
+			try: self.seekTime(skip_target)
+			except:
+				logger('Fen Light IntroDB', 'binge skip %s failed | error=%s' % (segment_type, traceback.format_exc().strip()))
+				return
+			notification(introdb_binge_skip_labels.get(segment_type, 'Overgeslagen'), 2500)
+			logger('Fen Light IntroDB', 'binge skip %s | start=%.1f | end=%.1f | target=%.1f' % (segment_type, start_time, end_time, skip_target))
+			return
 		from windows.base_window import open_window
 		action = open_window(('windows.intro_skip', 'IntroSkip'), 'intro_skip.xml', meta=self.meta, segment_type=segment_type,
 							start_time=start_time, end_time=end_time, skip_target=skip_target)

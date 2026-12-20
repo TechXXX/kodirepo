@@ -107,6 +107,7 @@ def build_season_list(params):
 				cm_append(('[B]Extras[/B]', run_plugin % extras_params))
 				cm_append(('[B]Add to favourites[/B]', run_plugin % build_url({'mode': 'kodi_favourites.add', 'name': title, 'path': url_params, 'thumb': poster, 'is_folder': 'true'})))
 				cm_append(('[B]Options[/B]', run_plugin % options_params))
+				cm_append(('[B]Binge Mode[/B]', run_plugin % build_url({'mode': 'settings_manager.toggle_binge_mode'})))
 				if playcount:
 					if hide_watched: continue
 				elif not unaired and not season_special:

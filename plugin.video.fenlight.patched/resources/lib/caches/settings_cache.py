@@ -131,6 +131,12 @@ def set_boolean(params):
 	setting = params['setting_id']
 	set_setting(setting, boolean_dict[get_setting('fenlight.%s' % setting)])
 
+def toggle_binge_mode(params):
+	# From the context menu: binge mode skips TheIntroDB intros and recaps without a button.
+	binge_on = get_setting('fenlight.introdb.binge_mode', 'false') != 'true'
+	set_setting('introdb.binge_mode', 'true' if binge_on else 'false')
+	notification('Binge Mode on: intros and recaps are skipped' if binge_on else 'Binge Mode off', 3500)
+
 def set_string(params):
 	current_value = get_setting('fenlight.%s' % params['setting_id'])
 	current_value = current_value.replace('empty_setting', '')
@@ -471,6 +477,7 @@ default_settings = [
 {'setting_id': 'introdb.enabled', 'setting_type': 'boolean', 'setting_default': 'true'},
 {'setting_id': 'introdb.skip_intro', 'setting_type': 'boolean', 'setting_default': 'true'},
 {'setting_id': 'introdb.skip_recap', 'setting_type': 'boolean', 'setting_default': 'true'},
+{'setting_id': 'introdb.binge_mode', 'setting_type': 'boolean', 'setting_default': 'false'},
 {'setting_id': 'introdb.next_episode_timing', 'setting_type': 'boolean', 'setting_default': 'true'},
 {'setting_id': 'introdb.debug', 'setting_type': 'boolean', 'setting_default': 'false'},
 #==================== Playback Utilities

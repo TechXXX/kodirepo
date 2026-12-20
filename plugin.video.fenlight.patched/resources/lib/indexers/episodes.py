@@ -73,6 +73,7 @@ def build_episode_list(params):
 											'season': season, 'episode': episode, 'episode_id': episode_id, 'choice': 'scrape_usenet'})))
 				cm_append(('[B]Add to favourites[/B]', run_plugin % build_url({'mode': 'kodi_favourites.add', 'name': display, 'path': url_params, 'thumb': thumb})))
 				cm_append(('[B]Options[/B]', run_plugin % options_params))
+				cm_append(('[B]Binge Mode[/B]', run_plugin % build_url({'mode': 'settings_manager.toggle_binge_mode'})))
 				cm_append(('[B]Playback Options[/B]', run_plugin % \
 							build_url({'mode': 'playback_choice', 'media_type': 'episode', 'meta': tmdb_id, 'season': season, 'episode': episode, 'episode_id': episode_id})))
 				cm_append(('[B]Download Manager[/B]', run_plugin % build_url({'mode': 'downloader.manager'})))
@@ -240,6 +241,7 @@ def build_single_episode(list_type, params={}):
 										'season': season, 'episode': episode, 'episode_id': episode_id, 'choice': 'scrape_usenet'})))
 			cm_append(('[B]Add to favourites[/B]', run_plugin % build_url({'mode': 'kodi_favourites.add', 'name': display, 'path': url_params, 'thumb': thumb})))
 			cm_append(('[B]Options[/B]', run_plugin % options_params))
+			cm_append(('[B]Binge Mode[/B]', run_plugin % build_url({'mode': 'settings_manager.toggle_binge_mode'})))
 			cm_append(('[B]Playback Options[/B]', run_plugin % \
 						build_url({'mode': 'playback_choice', 'media_type': 'episode', 'meta': tmdb_id, 'season': season, 'episode': episode, 'episode_id': episode_id})))
 			cm_append(('[B]Download Manager[/B]', run_plugin % build_url({'mode': 'downloader.manager'})))

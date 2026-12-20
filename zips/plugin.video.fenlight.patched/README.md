@@ -118,6 +118,13 @@ disabled (Kodi would load Estuary), and presses Yes on Kodi's "keep this change?
 button 11), which otherwise reverts after 10 s. Mum's Shield sat on Estuary from 2026-11-17 to -12-19
 after a skin auto-update; `familyctl send NAME kodi:lookandfeel.skin=skin.dutchtech.fuse.3` fixes that.
 
+2.0.194: Binge Mode (`introdb.binge_mode`, default off). When on, `Player.introdb_maybe_show_skip` seeks past
+TheIntroDB intro and recap segments itself instead of opening `intro_skip.xml`, also when the skip-button
+settings are off, and shows "Intro overgeslagen" / "Samenvatting overgeslagen". Each segment is skipped once
+per play, so seeking back into it plays it. The context menu toggle (`settings_manager.toggle_binge_mode`,
+show, season and episode menus, after Options) has a fixed label because widget menus can be cached; the
+toast says the new state. Tests: `tests/test_fenlight_binge_mode.py`.
+
 2.0.183: the not-linked Link This Device row used `!( ... )`; Kodi groups conditions with
 `[ ]` only and read it as false, so the row never showed. `SettingsWindowTest` in
 `tests/test_fenlight_family.py` rejects round-bracket grouping in the settings window.
