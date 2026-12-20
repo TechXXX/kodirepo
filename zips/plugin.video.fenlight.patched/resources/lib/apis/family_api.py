@@ -25,6 +25,7 @@ import time
 import requests
 import xbmc
 import xbmcaddon
+import xbmcgui
 import xbmcvfs
 from caches.settings_cache import get_setting, set_setting
 from modules.kodi_utils import logger, sleep, progress_dialog, ok_dialog, confirm_dialog, notification
@@ -38,6 +39,8 @@ timeout = 15
 empty = ('', 'empty_setting', None)
 BUILTINS = re.compile(r'^(UpdateAddonRepos|UpdateLocalAddons|ReloadSkin(\(\))?|RestartApp|InstallAddon\([a-z0-9._-]{1,80}\))$')
 WAIT_FOR_IDLE = re.compile(r'^(ReloadSkin|RestartApp)')
+SKIN_SETTING, SKIN_NAME = 'lookandfeel.skin', re.compile(r'^skin\.[a-z0-9._-]{1,80}$')
+KEEP_DIALOG, KEEP_YES = 10100, 11
 _REBUILD = []
 
 
@@ -176,6 +179,7 @@ def apply_action(action):
 		set_setting(str(action['id']), str(action['value']))
 		return 'Fen setting %s changed' % action['id']
 	if kind == 'kodi_setting':
+		if str(action['id']) == SKIN_SETTING: return _set_skin(str(action['value']))
 		_rpc('Settings.SetSettingValue', {'setting': str(action['id']), 'value': action['value']})
 		return 'Kodi setting %s changed' % action['id']
 	if kind == 'addon_setting':
@@ -203,9 +207,33 @@ def apply_action(action):
 	raise ValueError('unknown action %s' % str(kind)[:40])
 
 
+def _set_skin(skin):
+	"""Switch skins and answer Kodi's "keep this change?" with Yes: nobody is at the TV, and left
+	unanswered Kodi goes back to the old skin after 10 seconds. A skin that is missing or disabled is
+	refused, because Kodi would load Estuary instead."""
+	if not SKIN_NAME.match(skin): raise ValueError('not a skin: %s' % skin[:60])
+	try: enabled = _rpc('Addons.GetAddonDetails', {'addonid': skin, 'properties': ['enabled']})['addon'].get('enabled')
+	except Exception: raise ValueError('%s is not installed' % skin)
+	if not enabled: raise ValueError('%s is disabled' % skin)
+	if (_rpc('Settings.GetSettingValue', {'setting': SKIN_SETTING}) or {}).get('value') == skin: return 'skin already %s' % skin
+	_rpc('Settings.SetSettingValue', {'setting': SKIN_SETTING, 'value': skin})
+	for _ in range(60):
+		sleep(250)
+		if xbmcgui.getCurrentWindowDialogId() == KEEP_DIALOG:
+			xbmc.executebuiltin('SendClick(%d,%d)' % (KEEP_DIALOG, KEEP_YES))
+			break
+	for _ in range(20):
+		sleep(250)
+		if xbmcgui.getCurrentWindowDialogId() != KEEP_DIALOG: break
+	now = (_rpc('Settings.GetSettingValue', {'setting': SKIN_SETTING}) or {}).get('value')
+	if now != skin: raise ValueError('Kodi kept %s' % now)
+	return 'skin changed to %s' % skin
+
+
 def _needs_idle(payload):
-	"""Restarts, skin reloads and widget changes (which rebuild the skin) wait until nothing plays."""
+	"""Restarts, skin reloads, skin changes and widget changes (which rebuild the skin) wait until nothing plays."""
 	return any((a.get('type') == 'builtin' and WAIT_FOR_IDLE.match(str(a.get('command', ''))))
+		or (a.get('type') == 'kodi_setting' and str(a.get('id')) == SKIN_SETTING)
 		or (a.get('type') == 'skin_widget' and a.get('op') != 'list') for a in payload['actions'] if isinstance(a, dict))
 
 

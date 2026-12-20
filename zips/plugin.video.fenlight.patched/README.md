@@ -113,6 +113,11 @@ in the catalog: add new context menu items there.
 2.0.188: the owner can approve or reject a pairing code without Claude: `familyctl pending|approve|reject CODE`
 (see Approving a code below). A rejected code makes Link This Device say "Bas heeft dit koppelverzoek afgewezen".
 
+2.0.193: `kodi:lookandfeel.skin=SKIN` waits until nothing plays, refuses a skin that is missing or
+disabled (Kodi would load Estuary), and presses Yes on Kodi's "keep this change?" (window 10100,
+button 11), which otherwise reverts after 10 s. Mum's Shield sat on Estuary from 2026-11-17 to -12-19
+after a skin auto-update; `familyctl send NAME kodi:lookandfeel.skin=skin.dutchtech.fuse.3` fixes that.
+
 2.0.183: the not-linked Link This Device row used `!( ... )`; Kodi groups conditions with
 `[ ]` only and read it as false, so the row never showed. `SettingsWindowTest` in
 `tests/test_fenlight_family.py` rejects round-bracket grouping in the settings window.

@@ -100,6 +100,62 @@ class ActionsTest(unittest.TestCase):
 			fa.apply_action({'type': 'shell', 'command': 'rm -rf /'})
 
 
+class SkinChangeTest(unittest.TestCase):
+	"""kodi:lookandfeel.skin: Kodi asks "keep this change?" and reverts after 10 s unless someone says Yes."""
+	def setUp(self):
+		self.saved = (fa._rpc, fa.sleep, fa.xbmcgui, fa.xbmc)
+		self.skin, self.enabled, self.dialog_after, self.ticks, self.clicks = 'skin.estuary', True, 3, 0, []
+		fa.sleep = self.tick
+		fa.xbmcgui, fa.xbmc = MagicMock(), MagicMock()
+		fa.xbmcgui.getCurrentWindowDialogId.side_effect = self.dialog
+		fa.xbmc.executebuiltin.side_effect = self.clicks.append
+		fa._rpc = self.rpc
+
+	def tearDown(self):
+		fa._rpc, fa.sleep, fa.xbmcgui, fa.xbmc = self.saved
+
+	def tick(self, ms): self.ticks += 1
+
+	def dialog(self):
+		return fa.KEEP_DIALOG if self.ticks >= self.dialog_after and not self.clicks else 9999
+
+	def rpc(self, method, params):
+		if method == 'Addons.GetAddonDetails':
+			if params['addonid'] == 'skin.missing': raise ValueError('Invalid params.')
+			return {'addon': {'addonid': params['addonid'], 'enabled': self.enabled}}
+		if method == 'Settings.GetSettingValue': return {'value': self.skin}
+		if method == 'Settings.SetSettingValue': self.skin = params['value']; return True
+		raise AssertionError(method)
+
+	def test_keep_dialog_is_answered_yes(self):
+		self.assertEqual(fa.apply_action({'type': 'kodi_setting', 'id': 'lookandfeel.skin', 'value': 'skin.dutchtech.fuse.3'}),
+			'skin changed to skin.dutchtech.fuse.3')
+		self.assertEqual(self.clicks, ['SendClick(10100,11)'])
+
+	def test_unanswered_revert_is_reported(self):
+		self.dialog_after = 10 ** 6
+		real = self.rpc
+		self.rpc = lambda m, p: {'value': 'skin.estuary'} if m == 'Settings.GetSettingValue' and self.ticks > 60 else real(m, p)
+		fa._rpc = self.rpc
+		with self.assertRaisesRegex(ValueError, 'Kodi kept skin.estuary'):
+			fa.apply_action({'type': 'kodi_setting', 'id': 'lookandfeel.skin', 'value': 'skin.dutchtech.fuse.3'})
+
+	def test_disabled_or_missing_skin_is_refused_untouched(self):
+		self.enabled = False
+		for skin, why in (('skin.arctic.fuse.3', 'disabled'), ('skin.missing', 'not installed'), ('script.evil', 'not a skin')):
+			with self.assertRaisesRegex(ValueError, why):
+				fa.apply_action({'type': 'kodi_setting', 'id': 'lookandfeel.skin', 'value': skin})
+		self.assertEqual(self.skin, 'skin.estuary')
+
+	def test_current_skin_is_left_alone(self):
+		self.assertEqual(fa.apply_action({'type': 'kodi_setting', 'id': 'lookandfeel.skin', 'value': 'skin.estuary'}), 'skin already skin.estuary')
+		self.assertEqual(self.ticks, 0)
+
+	def test_skin_change_waits_until_nothing_plays(self):
+		self.assertTrue(fa._needs_idle({'actions': [{'type': 'kodi_setting', 'id': 'lookandfeel.skin', 'value': 'skin.estuary'}]}))
+		self.assertFalse(fa._needs_idle({'actions': [{'type': 'kodi_setting', 'id': 'subtitles.languages', 'value': ['Dutch']}]}))
+
+
 class CheckInTest(unittest.TestCase):
 	def setUp(self):
 		self.saved = (fa.family_token, fa._playing, fa.requests)
