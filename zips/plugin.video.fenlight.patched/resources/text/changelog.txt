@@ -1,3 +1,6 @@
+[COLOR dodgerblue][B]Version 2.0.195[/B][/COLOR]
+- Trakt lists with films came up empty: trending and popular user lists, your own and liked lists, and the random lists. They show their films again.
+
 [COLOR dodgerblue][B]Version 2.0.194[/B][/COLOR]
 - Binge Mode: Fen skips every intro and recap ("samenvatting") TheIntroDB knows about by itself, with a short message instead of a skip button. Turn it on or off from the context menu of a show, season or episode (Binge-modus, right below Opties), or in Settings > TheIntroDB. It is off by default.
 

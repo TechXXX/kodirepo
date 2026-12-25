@@ -47,6 +47,8 @@ class Movies:
 		self.paginate_start = int(self.params_get('paginate_start', '0'))
 		self.prefetch = self.params_get('prefetch') == 'true'
 		self.fetch_started = time()
+		# worker() is also called directly (Trakt lists, random lists), without fetch_list() setting build_started
+		self.build_started = self.fetch_started
 		self.append = self.items.append
 		self.movieset_list_active = False
 		self.collection_search_active = False

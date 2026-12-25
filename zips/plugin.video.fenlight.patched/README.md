@@ -118,6 +118,10 @@ disabled (Kodi would load Estuary), and presses Yes on Kodi's "keep this change?
 button 11), which otherwise reverts after 10 s. Mum's Shield sat on Estuary from 2026-11-17 to -12-19
 after a skin auto-update; `familyctl send NAME kodi:lookandfeel.skin=skin.dutchtech.fuse.3` fixes that.
 
+2.0.195: `Movies.worker()` read `self.build_started`, which only `fetch_list()` set (since 2.0.160's build timing
+log). `build_trakt_list` and `random_lists` call `worker()` directly, so every Trakt list with films raised
+AttributeError in its thread and came up empty. `__init__` now sets it. Test: `tests/test_fenlight_movies_worker.py`.
+
 2.0.194: Binge Mode (`introdb.binge_mode`, default off). When on, `Player.introdb_maybe_show_skip` seeks past
 TheIntroDB intro and recap segments itself instead of opening `intro_skip.xml`, also when the skip-button
 settings are off, and shows "Intro overgeslagen" / "Samenvatting overgeslagen". Each segment is skipped once
