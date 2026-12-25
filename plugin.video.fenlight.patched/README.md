@@ -118,6 +118,13 @@ disabled (Kodi would load Estuary), and presses Yes on Kodi's "keep this change?
 button 11), which otherwise reverts after 10 s. Mum's Shield sat on Estuary from 2026-11-17 to -12-19
 after a skin auto-update; `familyctl send NAME kodi:lookandfeel.skin=skin.dutchtech.fuse.3` fixes that.
 
+2.0.196: when the subtitle retry pool finds no Dutch match and the English OpenSubtitles fallback matches no
+source, `Sources._prefer_mkv_for_ai_translation` sorts MKV sources first, unknown containers next and
+MP4/AVI/other last (stable), but only with a4k AI translation configured and a non-English target. AI
+translation then needs English text from the video: a4kSubtitles reads embedded tracks only from Matroska, and
+MKV rips tend to ship an English .srt. The Langoliers S01E02 had played a subtitle-less HDTV .mp4 over a
+CKlicious .mkv. Test: `tests/test_fenlight_mkv_ai_preference.py`.
+
 2.0.195: `Movies.worker()` read `self.build_started`, which only `fetch_list()` set (since 2.0.160's build timing
 log). `build_trakt_list` and `random_lists` call `worker()` directly, so every Trakt list with films raised
 AttributeError in its thread and came up empty. `__init__` now sets it. Test: `tests/test_fenlight_movies_worker.py`.

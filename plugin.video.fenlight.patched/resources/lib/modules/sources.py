@@ -354,7 +354,7 @@ class Sources():
 				english_fallback = self._build_english_ai_subtitle_fallback(a4k_api, search_params, results, selector_integration)
 				if not english_fallback:
 					logger('Fen Light Patched', 'Subtitle retry pool found no subtitle-backed autoplay sources | subtitle_results=%s' % len(subtitle_results or []))
-					return results
+					return self._prefer_mkv_for_ai_translation(results, a4k_api, search_params)
 				ranked_results, subtitle_matches, subtitle_results = english_fallback
 				self._apply_selector_playback_metadata(results, ranked_results, selector_integration)
 			promoted_matches = subtitle_matches[:subtitle_fallback_candidate_limit]
@@ -376,6 +376,34 @@ class Sources():
 			return [item.get('source') for item in promoted_matches] + remaining_results
 		except:
 			logger('Fen Light Patched', 'Subtitle retry pool exception | error=%s' % traceback.format_exc().replace('\n', ' | '))
+			return results
+
+	def _prefer_mkv_for_ai_translation(self, results, a4k_api, search_params):
+		"""No Dutch subtitle and no English one for any source's release: AI translation needs English text from the video itself.
+
+		a4kSubtitles reads an English track only from a Matroska file, and MKV rips are the ones that tend to
+		ship an English .srt in the torrent, so MKV sources move up, unknown containers keep the middle and
+		MP4/AVI/other bare containers go last. Order within each group is kept.
+		"""
+		try:
+			if not self._a4k_ai_translation_enabled(a4k_api): return results
+			target_language = str(search_params.get('preferredlanguage') or '').strip().lower()
+			if not target_language or target_language in ('english', 'eng', 'en'): return results
+			def _container_rank(source):
+				name = str(source.get('name') or source.get('display_name') or '').lower()
+				if name.endswith('.mkv'): return 0
+				if name.endswith(('.mp4', '.m4v', '.avi', '.wmv', '.mpg', '.mpeg', '.ts', '.m2ts', '.mov')): return 2
+				info = [i.strip().upper() for i in str(source.get('extraInfo') or '').replace('[B]', '').replace('[/B]', '').split('|')]
+				if 'MKV' in info: return 0
+				if any(i in info for i in ('AVI', 'MPEG', 'WMV')): return 2
+				return 1
+			ranked = sorted(results, key=_container_rank)
+			if [id(i) for i in ranked] != [id(i) for i in results]:
+				logger('Fen Light Patched', 'AI translation will need English text from the video: MKV sources moved up | first=%s' % (
+					ranked[0].get('name') or ranked[0].get('display_name') or 'UNKNOWN'))
+			return ranked
+		except:
+			logger('Fen Light Patched', 'MKV preference skipped | error=%s' % traceback.format_exc().replace('\n', ' | '))
 			return results
 
 	def _build_english_ai_subtitle_fallback(self, a4k_api, primary_search_params, results, selector_integration):

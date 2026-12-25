@@ -1,3 +1,6 @@
+[COLOR dodgerblue][B]Version 2.0.196[/B][/COLOR]
+- When there is no Dutch subtitle and no English one that fits any release, Fen now picks an MKV source before an MP4 or AVI, so the AI translation has the video's own English subtitles to work from.
+
 [COLOR dodgerblue][B]Version 2.0.195[/B][/COLOR]
 - Trakt lists with films came up empty: trending and popular user lists, your own and liked lists, and the random lists. They show their films again.
 
