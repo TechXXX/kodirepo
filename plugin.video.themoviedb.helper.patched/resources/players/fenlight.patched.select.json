@@ -1,5 +1,5 @@
 {
-    "name": "Fen Light Patched Source Select",
+    "name": "Bas Light Source Select",
     "plugin": "plugin.video.fenlight.patched",
     "priority": 500,
     "is_resolvable": "false",

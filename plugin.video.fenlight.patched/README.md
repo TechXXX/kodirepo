@@ -125,6 +125,15 @@ translation then needs English text from the video: a4kSubtitles reads embedded 
 MKV rips tend to ship an English .srt. The Langoliers S01E02 had played a subtitle-less HDTV .mp4 over a
 CKlicious .mkv. Test: `tests/test_fenlight_mkv_ai_preference.py`.
 
+2.0.197: renamed to Bas Light for everything people read: `addon.xml` name, notifications, dialogs, settings
+window (`settings_manager.xml`), `settings.xml`, tips (104 renamed to "Updating Bas Light"), news and changelog.
+Kept on purpose: the addon ID `plugin.video.fenlight.patched` (updates, widgets, shortcuts, family devices),
+`logger('Fen Light Patched', ...)` tags and `###Fen Light Patched###` (the log uploader's excerpt matches
+"fen light"; `usenet/fen.py` `HEADING` is only a log tag), user agents sent to debrid, Newznab and IntroDB,
+`fenlight.*` setting keys and code names. `sync_settings` rewrites a stored `watched_indicators_name` of
+"Fen Light Patched" to "Bas Light". Helpers renamed with it: Quick Rescrape 0.0.7, widget importer 0.1.32,
+TMDb Helper Patched 6.15.2.20 (player names), famYT 0.9.29. Test: `tests/test_fenlight_rename_bas_light.py`.
+
 2.0.195: `Movies.worker()` read `self.build_started`, which only `fetch_list()` set (since 2.0.160's build timing
 log). `build_trakt_list` and `random_lists` call `worker()` directly, so every Trakt list with films raised
 AttributeError in its thread and came up empty. `__init__` now sets it. Test: `tests/test_fenlight_movies_worker.py`.

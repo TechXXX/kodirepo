@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<addon id="script.fenlight.quickrescrape" name="Fen Light Quick Rescrape" version="0.0.6" provider-name="DutchTech">
+<addon id="script.fenlight.quickrescrape" name="Bas Light Quick Rescrape" version="0.0.7" provider-name="DutchTech">
     <requires>
         <import addon="xbmc.python" version="3.0.0"/>
     </requires>
@@ -7,15 +7,18 @@
         <provides>executable</provides>
     </extension>
     <extension point="xbmc.addon.metadata">
-        <summary lang="en">Install Shield shortcuts for Fen Light rescrape/source select</summary>
-        <description lang="en">Helper that installs a Kodi keymap and runs Fen Light rescrape/source select for the focused AH2 movie or episode item.</description>
+        <summary lang="en">Install Shield shortcuts for Bas Light rescrape/source select</summary>
+        <description lang="en">Helper that installs a Kodi keymap and runs Bas Light rescrape/source select for the focused AH2 movie or episode item.</description>
         <assets>
             <icon>resources/icon.png</icon>
             <fanart>resources/fanart.jpg</fanart>
         </assets>
         <platform>all</platform>
         <license>MIT</license>
-        <news>v0.0.6
+        <news>v0.0.7
+- Fen Light Patched is now called Bas Light, and so is this helper: Bas Light Quick Rescrape.
+
+v0.0.6
 - Make the helper installable on all Kodi platforms so famYT keymap dependencies can resolve on Mac as well as Android.
 
 v0.0.5

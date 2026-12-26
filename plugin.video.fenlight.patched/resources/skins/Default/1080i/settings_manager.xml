@@ -48,7 +48,7 @@
                     <textcolor>FFCCCCCC</textcolor>
                     <align>center</align>
                     <aligny>center</aligny>
-                    <label>[UPPERCASE][B]FENLIGHT - SETTINGS[/B][/UPPERCASE]</label>
+                    <label>[UPPERCASE][B]BAS LIGHT - SETTINGS[/B][/UPPERCASE]</label>
                 </control>
             </control>
             <control type="fixedlist" id="2000">
@@ -422,10 +422,10 @@
                      </item>
                       <item>
                           <visible>Container(2000).HasFocus(10)</visible>
-                          <property name="setting_label">Autostart FenLight When Kodi Starts</property>
+                          <property name="setting_label">Autostart Bas Light When Kodi Starts</property>
                           <property name="setting_type">boolean</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.auto_start_fenlight)]</property>
-                          <property name="setting_description">Enable this and Fen Light Patched will autostart after running its services upon Kodi start</property>
+                          <property name="setting_description">Enable this and Bas Light will autostart after running its services upon Kodi start</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=auto_start_fenlight)</onclick>
                       </item>
                       <item>
@@ -433,7 +433,7 @@
                           <property name="setting_label">Assign Addon Background Image</property>
                           <property name="setting_type">action</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.default_addon_fanart)]</property>
-                          <property name="setting_description">Choose any custom background you would like to use within Fen Light Patched</property>
+                          <property name="setting_description">Choose any custom background you would like to use within Bas Light</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_path&amp;setting_id=default_addon_fanart)</onclick>
                       </item>
                       <item>
@@ -442,7 +442,7 @@
                           <property name="setting_label">    - Restore Default Background Image</property>
                           <property name="setting_type">action</property>
                           <property name="setting_value">...</property>
-                          <property name="setting_description">Restore default Fen Light Patched background</property>
+                          <property name="setting_description">Restore default Bas Light background</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.restore_setting_default&amp;setting_id=default_addon_fanart)</onclick>
                       </item>
                       <item>
@@ -450,7 +450,7 @@
                           <property name="setting_label">Limit Concurrent Threads</property>
                           <property name="setting_type">boolean</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.limit_concurrent_threads)]</property>
-                          <property name="setting_description">Enable this and Fen Light Patched will limit the threads enacted simultaneously. Best to leave this disabled unless you are having issues with your device not supporting high numbers of concurrent threads in python</property>
+                          <property name="setting_description">Enable this and Bas Light will limit the threads enacted simultaneously. Best to leave this disabled unless you are having issues with your device not supporting high numbers of concurrent threads in python</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=limit_concurrent_threads)</onclick>
                       </item>
                       <item>
@@ -459,7 +459,7 @@
                           <property name="setting_label">    - Maximum Active Threads</property>
                           <property name="setting_type">numeric</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.max_threads)]</property>
-                          <property name="setting_description">Choose the maximum active concurrent threads Fen Light Patched will be limited to</property>
+                          <property name="setting_description">Choose the maximum active concurrent threads Bas Light will be limited to</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_numeric&amp;setting_id=max_threads)</onclick>
                       </item>
         <!-- Watched Indicators -->
@@ -475,7 +475,7 @@
                           <property name="setting_label">Watched Status Provider</property>
                           <property name="setting_type">action</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.watched_indicators_name)]</property>
-                          <property name="setting_description">Choose the provider that keeps track of the Movies and Episodes you have watched within Fen Light Patched. Options are the built in method of Fen Light Patched or your Trakt account</property>
+                          <property name="setting_description">Choose the provider that keeps track of the Movies and Episodes you have watched within Bas Light. Options are the built in method of Bas Light or your Trakt account</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_from_list&amp;setting_id=watched_indicators)</onclick>
                       </item>
         <!-- Film release status -->
@@ -506,7 +506,7 @@
                           <property name="setting_label">Resync Interval (mins)</property>
                           <property name="setting_type">numeric</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.trakt.sync_interval)]</property>
-                          <property name="setting_description">Choose how often Fen Light Patched polls your Trakt service for any changes</property>
+                          <property name="setting_description">Choose how often Bas Light polls your Trakt service for any changes</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_numeric&amp;setting_id=trakt.sync_interval)</onclick>
                       </item>
                       <item>
@@ -515,7 +515,7 @@
                           <property name="setting_label">Refresh Widgets After Trakt Sync</property>
                           <property name="setting_type">boolean</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.trakt.refresh_widgets)]</property>
-                          <property name="setting_description">Enable this and Fen Light Patched will refresh widgets after performing a Trakt Sync if there were any changes</property>
+                          <property name="setting_description">Enable this and Bas Light will refresh widgets after performing a Trakt Sync if there were any changes</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=trakt.refresh_widgets)</onclick>
                       </item>
         <!-- UTC Time Offset -->
@@ -640,7 +640,7 @@
                           <property name="setting_label">Movies</property>
                           <property name="setting_type">action</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.media_open_action_movie_name)]</property>
-                          <property name="setting_description">Choose the Open Action when a Movie is selected in Fen Light Patched. Choices Are None, Open Extras, Open Movie Set, Both. "Both" will open the Movie Set if available or open Extras</property>
+                          <property name="setting_description">Choose the Open Action when a Movie is selected in Bas Light. Choices Are None, Open Extras, Open Movie Set, Both. "Both" will open the Movie Set if available or open Extras</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_from_list&amp;setting_id=media_open_action_movie)</onclick>
                       </item>
                       <item>
@@ -648,7 +648,7 @@
                           <property name="setting_label">TV Shows</property>
                           <property name="setting_type">action</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.media_open_action_tvshow_name)]</property>
-                          <property name="setting_description">Choose the Open Action when a TV Show is selected in Fen Light Patched. Choices Are None or Open Extras</property>
+                          <property name="setting_description">Choose the Open Action when a TV Show is selected in Bas Light. Choices Are None or Open Extras</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_from_list&amp;setting_id=media_open_action_tvshow)</onclick>
                       </item>
 <!-- CONTENT 30 -->
@@ -705,7 +705,7 @@
                           <property name="setting_label">Refresh Widgets on Timer</property>
                           <property name="setting_type">action</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.widget_refresh_timer_name)]</property>
-                          <property name="setting_description">Choose whether Fen Light Patched refreshes widgets based on a set timer. You should set a value here if you are using random widgets from Fen Light Patched, and wish for their contents to update between Kodi starts</property>
+                          <property name="setting_description">Choose whether Bas Light refreshes widgets based on a set timer. You should set a value here if you are using random widgets from Bas Light, and wish for their contents to update between Kodi starts</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=widget_refresh_timer_choice)</onclick>
                       </item>
                       <item>
@@ -714,7 +714,7 @@
                           <property name="setting_label">    - Show Notification after Refresh</property>
                           <property name="setting_type">boolean</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.widget_refresh_notification)]</property>
-                          <property name="setting_description">Enable this and Fen Light Patched will show a notification whenever widgets are refreshed by the timer</property>
+                          <property name="setting_description">Enable this and Bas Light will show a notification whenever widgets are refreshed by the timer</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=widget_refresh_notification)</onclick>
                       </item>
                       <item>
@@ -722,7 +722,7 @@
                           <property name="setting_label">Hide Watched Items in Widgets</property>
                           <property name="setting_type">boolean</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.widget_hide_watched)]</property>
-                          <property name="setting_description">Enable this and watched items will be hidden in Fen Light Patched widgets</property>
+                          <property name="setting_description">Enable this and watched items will be hidden in Bas Light widgets</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=widget_hide_watched)</onclick>
                       </item>
                       <item>
@@ -730,7 +730,7 @@
                           <property name="setting_label">Hide Next Page Item in Widgets</property>
                           <property name="setting_type">boolean</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.widget_hide_next_page)]</property>
-                          <property name="setting_description">Enable this and the "Next Page" item will be hidden in Fen Light Patched widgets</property>
+                          <property name="setting_description">Enable this and the "Next Page" item will be hidden in Bas Light widgets</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=widget_hide_next_page)</onclick>
                       </item>
         <!-- General -->
@@ -745,7 +745,7 @@
                           <property name="setting_label">Paginate Lists When Available</property>
                           <property name="setting_type">action</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.paginate.lists_name)]</property>
-                          <property name="setting_description">Enable this and Fen Light Patched will attempt to paginate lists when possible. This is mainly applicable to personal lists</property>
+                          <property name="setting_description">Enable this and Bas Light will attempt to paginate lists when possible. This is mainly applicable to personal lists</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_from_list&amp;setting_id=paginate.lists)</onclick>
                       </item>
                       <item>
@@ -754,7 +754,7 @@
                           <property name="setting_label">    - Addon Item Limit</property>
                           <property name="setting_type">numeric</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.paginate.limit_addon)]</property>
-                          <property name="setting_description">Choose the limit of pagination when within Fen Light Patched</property>
+                          <property name="setting_description">Choose the limit of pagination when within Bas Light</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_numeric&amp;setting_id=paginate.limit_addon)</onclick>
                       </item>
                       <item>
@@ -763,7 +763,7 @@
                           <property name="setting_label">    - Widgets Item Limit</property>
                           <property name="setting_type">numeric</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.paginate.limit_widgets)]</property>
-                          <property name="setting_description">Choose the limit of pagination for Fen Light Patched widgets</property>
+                          <property name="setting_description">Choose the limit of pagination for Bas Light widgets</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_numeric&amp;setting_id=paginate.limit_widgets)</onclick>
                       </item>
                       <item>
@@ -795,7 +795,7 @@
                           <property name="setting_label">Set TMDb Metadata Language</property>
                           <property name="setting_type">action</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.tmdb_language_display_name)]</property>
-                          <property name="setting_description">Choose the TMDb language Fen Light Patched uses for movie, TV show, collection, episode, and people metadata summaries when available</property>
+                          <property name="setting_description">Choose the TMDb language Bas Light uses for movie, TV show, collection, episode, and people metadata summaries when available</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=tmdb_language_choice)</onclick>
                       </item>
                       <item>
@@ -803,7 +803,7 @@
                           <property name="setting_label">Set TMDb Metadata Fallback Language</property>
                           <property name="setting_type">action</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.tmdb_fallback_language_display_name)]</property>
-                          <property name="setting_description">Choose the fallback TMDb language Fen Light Patched uses when the primary metadata language is missing a movie, TV show, collection, episode, or people summary</property>
+                          <property name="setting_description">Choose the fallback TMDb language Bas Light uses when the primary metadata language is missing a movie, TV show, collection, episode, or people summary</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=tmdb_fallback_language_choice)</onclick>
                       </item>
                       <item>
@@ -819,7 +819,7 @@
                           <property name="setting_label">Show Special Episodes When Available</property>
                           <property name="setting_type">boolean</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.show_specials)]</property>
-                          <property name="setting_description">Enable this and Fen Light Patched will show TV Show Special Episodes</property>
+                          <property name="setting_description">Enable this and Bas Light will show TV Show Special Episodes</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=show_specials)</onclick>
                       </item>
                       <item>
@@ -827,7 +827,7 @@
                           <property name="setting_label">Flatten TV Show Seasons</property>
                           <property name="setting_type">action</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.default_all_episodes_name)]</property>
-                          <property name="setting_description">Choose the times when Fen Light Patched will load all episodes of a TV Show when browsed into</property>
+                          <property name="setting_description">Choose the times when Bas Light will load all episodes of a TV Show when browsed into</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_from_list&amp;setting_id=default_all_episodes)</onclick>
                       </item>
                       <item>
@@ -835,7 +835,7 @@
                           <property name="setting_label">Include Unaired Media in Trakt Watchlists</property>
                           <property name="setting_type">boolean</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.show_unaired_watchlist)]</property>
-                          <property name="setting_description">Enable this and Fen Light Patched will display any unaired media in your Trakt Movie/TV Show Watchlists. Disable this and any unaired Media will be hidden</property>
+                          <property name="setting_description">Enable this and Bas Light will display any unaired media in your Trakt Movie/TV Show Watchlists. Disable this and any unaired Media will be hidden</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=show_unaired_watchlist)</onclick>
                       </item>
                       <item>
@@ -843,7 +843,7 @@
                           <property name="setting_label">Include Adult Results from Media Searches</property>
                           <property name="setting_type">boolean</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.meta_filter)]</property>
-                          <property name="setting_description">Enable this and Fen Light Patched will attempt to filter out adult content from Movie, TV Show and People searches. Success is based purely on the accuracy of TMDbs database. Expect that some adult results may come through and plan accordingly</property>
+                          <property name="setting_description">Enable this and Bas Light will attempt to filter out adult content from Movie, TV Show and People searches. Success is based purely on the accuracy of TMDbs database. Expect that some adult results may come through and plan accordingly</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=meta_filter)</onclick>
                       </item>
                       <item>
@@ -851,7 +851,7 @@
                           <property name="setting_label">Control Viewtypes within Addon</property>
                           <property name="setting_type">boolean</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.use_viewtypes)]</property>
-                          <property name="setting_description">Enable this and Fen Light Patched will control view types used within the addon. This can be disabled if the skin you are using has a helper that provides a "lock view" type function. If enabled, views can be set in Tools->Set Views within the addon</property>
+                          <property name="setting_description">Enable this and Bas Light will control view types used within the addon. This can be disabled if the skin you are using has a helper that provides a "lock view" type function. If enabled, views can be set in Tools->Set Views within the addon</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=use_viewtypes)</onclick>
                       </item>
                       <item>
@@ -939,7 +939,7 @@
                           <property name="setting_label">Single Episode Display Format - Within Addon</property>
                           <property name="setting_type">action</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.single_ep_display_name)]</property>
-                          <property name="setting_description">Choose the display format Fen Light Patched uses when naming single episodes within the addon. Applicable for lists like Next Episodes, In Progress Episodes etc</property>
+                          <property name="setting_description">Choose the display format Bas Light uses when naming single episodes within the addon. Applicable for lists like Next Episodes, In Progress Episodes etc</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_from_list&amp;setting_id=single_ep_display)</onclick>
                       </item>
                       <item>
@@ -947,7 +947,7 @@
                           <property name="setting_label">Single Episode Display Format - Widgets</property>
                           <property name="setting_type">action</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.single_ep_display_widget_name)]</property>
-                          <property name="setting_description">Choose the display format Fen Light Patched uses when naming single episodes for widgets. Applicable for lists like Next Episodes, In Progress Episodes etc</property>
+                          <property name="setting_description">Choose the display format Bas Light uses when naming single episodes for widgets. Applicable for lists like Next Episodes, In Progress Episodes etc</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_from_list&amp;setting_id=single_ep_display_widget)</onclick>
                       </item>
                       <item>
@@ -1008,10 +1008,10 @@
                       </item>
                       <item>
                           <visible>Container(2000).HasFocus(40)</visible>
-                          <property name="setting_label">Include Trakt Watchlist/Fen Light Patched Favorites</property>
+                          <property name="setting_label">Include Trakt Watchlist/Bas Light Favorites</property>
                           <property name="setting_type">action</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.nextep.include_unwatched_name)]</property>
-                          <property name="setting_description">Choose which lists are included within Fen Light Patcheds Next Episodes. You can include your Trakt Watchlist, your Fen Light Patched Favorites, or both. They will show with a DARKGOLDENROD highlight</property>
+                          <property name="setting_description">Choose which lists are included within Bas Light's Next Episodes. You can include your Trakt Watchlist, your Bas Light Favorites, or both. They will show with a DARKGOLDENROD highlight</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_from_list&amp;setting_id=nextep.include_unwatched)</onclick>
                       </item>
                       <item>
@@ -1099,7 +1099,7 @@
                           <property name="setting_label">Authorize</property>
                           <property name="setting_type">action</property>
                           <property name="setting_value">...</property>
-                          <property name="setting_description">Authorize your Trakt account and use it within Fen Light Patched</property>
+                          <property name="setting_description">Authorize your Trakt account and use it within Bas Light</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=trakt.trakt_authenticate)</onclick>
                       </item>
                       <item>
@@ -1244,7 +1244,7 @@
                           <property name="setting_label">API Key</property>
                           <property name="setting_type">numeric</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.omdb_api)]</property>
-                          <property name="setting_description">Enter here your OMDb API key. This will allow you to utilize extra ratings information in Fen Light Patcheds Extras window</property>
+                          <property name="setting_description">Enter here your OMDb API key. This will allow you to utilize extra ratings information in Bas Light's Extras window</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_string&amp;setting_id=omdb_api)</onclick>
                       </item>
                       <item>
@@ -1290,7 +1290,7 @@
                           <property name="setting_label">Enable</property>
                           <property name="setting_type">boolean</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.provider.external)]</property>
-                          <property name="setting_description">Enable this to use external scrapers. No support is provided when you choose to use external scrapers within Fen Light Patched</property>
+                          <property name="setting_description">Enable this to use external scrapers. No support is provided when you choose to use external scrapers within Bas Light</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=provider.external)</onclick>
                       </item>
                       <item>
@@ -1299,7 +1299,7 @@
                           <property name="setting_label">Choose External Scrapers Module</property>
                           <property name="setting_type">action</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.external_scraper.name)]</property>
-                          <property name="setting_description">Choose the external scraper module to use within Fen Light Patched. No support is provided when you choose to use external scrapers within Fen Light Patched</property>
+                          <property name="setting_description">Choose the external scraper module to use within Bas Light. No support is provided when you choose to use external scrapers within Bas Light</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=external_scraper_choice)</onclick>
                       </item>
                       <item>
@@ -1326,7 +1326,7 @@
                           <property name="setting_label">Authorize</property>
                           <property name="setting_type">action</property>
                           <property name="setting_value">...</property>
-                          <property name="setting_description">Authorize your Real Debrid account and use it within Fen Light Patched</property>
+                          <property name="setting_description">Authorize your Real Debrid account and use it within Bas Light</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=real_debrid.authenticate)</onclick>
                       </item>
                       <item>
@@ -1365,7 +1365,7 @@
                           <property name="setting_label">Search Cloud Storage</property>
                           <property name="setting_type">boolean</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.provider.rd_cloud)]</property>
-                          <property name="setting_description">Enable this and Fen Light Patched will search your Real Debrid Cloud for media</property>
+                          <property name="setting_description">Enable this and Bas Light will search your Real Debrid Cloud for media</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=provider.rd_cloud)</onclick>
                       </item>
                       <item>
@@ -1376,7 +1376,7 @@
                           <property name="setting_label">    - Filter Results by Name</property>
                           <property name="setting_type">boolean</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.rd_cloud.title_filter)]</property>
-                          <property name="setting_description">Enable this and Fen Light Patched will perform extra name matching functions on your Real Debrid Cloud results. Will help to limit incorrect results, but may also filter some relevant results</property>
+                          <property name="setting_description">Enable this and Bas Light will perform extra name matching functions on your Real Debrid Cloud results. Will help to limit incorrect results, but may also filter some relevant results</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=rd_cloud.title_filter)</onclick>
                       </item>
                       <item>
@@ -1387,7 +1387,7 @@
                           <property name="setting_label">    - Check Before Full Search</property>
                           <property name="setting_type">boolean</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.check.rd_cloud)]</property>
-                          <property name="setting_description">Enable this and Fen Light Patched will search for results in your Real Debrid Cloud before checking other enabled scrapers</property>
+                          <property name="setting_description">Enable this and Bas Light will search for results in your Real Debrid Cloud before checking other enabled scrapers</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=check.rd_cloud)</onclick>
                       </item>
                       <item>
@@ -1398,7 +1398,7 @@
                           <property name="setting_label">    - Show Results at Top</property>
                           <property name="setting_type">boolean</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.results.sort_rdcloud_first)]</property>
-                          <property name="setting_description">Enable this and Fen Light Patched will sort the results from your Real Debrid Cloud to the top of all results</property>
+                          <property name="setting_description">Enable this and Bas Light will sort the results from your Real Debrid Cloud to the top of all results</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=results.sort_rdcloud_first)</onclick>
                       </item>
                       <item>
@@ -1424,7 +1424,7 @@
                           <property name="setting_label">Authorize</property>
                           <property name="setting_type">action</property>
                           <property name="setting_value">...</property>
-                          <property name="setting_description">Authorize your Premiumize account and use it within Fen Light Patched</property>
+                          <property name="setting_description">Authorize your Premiumize account and use it within Bas Light</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=premiumize.authenticate)</onclick>
                       </item>
                       <item>
@@ -1463,7 +1463,7 @@
                           <property name="setting_label">Search Cloud Storage</property>
                           <property name="setting_type">boolean</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.provider.pm_cloud)]</property>
-                          <property name="setting_description">Enable this and Fen Light Patched will search your Premiumize Cloud for media</property>
+                          <property name="setting_description">Enable this and Bas Light will search your Premiumize Cloud for media</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=provider.pm_cloud)</onclick>
                       </item>
                       <item>
@@ -1474,7 +1474,7 @@
                           <property name="setting_label">    - Filter Results by Name</property>
                           <property name="setting_type">boolean</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.pm_cloud.title_filter)]</property>
-                          <property name="setting_description">Enable this and Fen Light Patched will perform extra name matching functions on your Premiumize Cloud results. Will help to limit incorrect results, but may also filter some relevant results</property>
+                          <property name="setting_description">Enable this and Bas Light will perform extra name matching functions on your Premiumize Cloud results. Will help to limit incorrect results, but may also filter some relevant results</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=pm_cloud.title_filter)</onclick>
                       </item>
                       <item>
@@ -1485,7 +1485,7 @@
                           <property name="setting_label">    - Check Before Full Search</property>
                           <property name="setting_type">boolean</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.check.pm_cloud)]</property>
-                          <property name="setting_description">Enable this and Fen Light Patched will search for results in your Premiumize Cloud before checking other enabled scrapers</property>
+                          <property name="setting_description">Enable this and Bas Light will search for results in your Premiumize Cloud before checking other enabled scrapers</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=check.pm_cloud)</onclick>
                       </item>
                       <item>
@@ -1496,7 +1496,7 @@
                           <property name="setting_label">    - Show Results at Top</property>
                           <property name="setting_type">boolean</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.results.sort_pmcloud_first)]</property>
-                          <property name="setting_description">Enable this and Fen Light Patched will sort the results from your Premiumize Cloud to the top of all results</property>
+                          <property name="setting_description">Enable this and Bas Light will sort the results from your Premiumize Cloud to the top of all results</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=results.sort_pmcloud_first)</onclick>
                       </item>
                       <item>
@@ -1522,7 +1522,7 @@
                           <property name="setting_label">Authorize</property>
                           <property name="setting_type">action</property>
                           <property name="setting_value">...</property>
-                          <property name="setting_description">Authorize your All Debrid account and use it within Fen Light Patched</property>
+                          <property name="setting_description">Authorize your All Debrid account and use it within Bas Light</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=alldebrid.authenticate)</onclick>
                       </item>
                       <item>
@@ -1561,7 +1561,7 @@
                           <property name="setting_label">Search Cloud Storage</property>
                           <property name="setting_type">boolean</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.provider.ad_cloud)]</property>
-                          <property name="setting_description">Enable this and Fen Light Patched will search your All Debrid Cloud for media</property>
+                          <property name="setting_description">Enable this and Bas Light will search your All Debrid Cloud for media</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=provider.ad_cloud)</onclick>
                       </item>
                       <item>
@@ -1572,7 +1572,7 @@
                           <property name="setting_label">    - Filter Results by Name</property>
                           <property name="setting_type">boolean</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.ad_cloud.title_filter)]</property>
-                          <property name="setting_description">Enable this and Fen Light Patched will perform extra name matching functions on your All Debrid Cloud results. Will help to limit incorrect results, but may also filter some relevant results</property>
+                          <property name="setting_description">Enable this and Bas Light will perform extra name matching functions on your All Debrid Cloud results. Will help to limit incorrect results, but may also filter some relevant results</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=ad_cloud.title_filter)</onclick>
                       </item>
                       <item>
@@ -1583,7 +1583,7 @@
                           <property name="setting_label">    - Check Before Full Search</property>
                           <property name="setting_type">boolean</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.check.ad_cloud)]</property>
-                          <property name="setting_description">Enable this and Fen Light Patched will search for results in your All Debrid Cloud before checking other enabled scrapers</property>
+                          <property name="setting_description">Enable this and Bas Light will search for results in your All Debrid Cloud before checking other enabled scrapers</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=check.ad_cloud)</onclick>
                       </item>
                       <item>
@@ -1594,7 +1594,7 @@
                           <property name="setting_label">    - Show Results at Top</property>
                           <property name="setting_type">boolean</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.results.sort_adcloud_first)]</property>
-                          <property name="setting_description">Enable this and Fen Light Patched will sort the results from your All Debrid Cloud to the top of all results</property>
+                          <property name="setting_description">Enable this and Bas Light will sort the results from your All Debrid Cloud to the top of all results</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=results.sort_adcloud_first)</onclick>
                       </item>
                       <item>
@@ -1620,7 +1620,7 @@
                           <property name="setting_label">Authorize</property>
                           <property name="setting_type">action</property>
                           <property name="setting_value">...</property>
-                          <property name="setting_description">Authorize your Off Cloud account and use it within Fen Light Patched</property>
+                          <property name="setting_description">Authorize your Off Cloud account and use it within Bas Light</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=offcloud.authenticate)</onclick>
                       </item>
                       <item>
@@ -1659,7 +1659,7 @@
                           <property name="setting_label">Search Cloud Storage</property>
                           <property name="setting_type">boolean</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.provider.oc_cloud)]</property>
-                          <property name="setting_description">Enable this and Fen Light Patched will search your Off Cloud Cloud for media</property>
+                          <property name="setting_description">Enable this and Bas Light will search your Off Cloud Cloud for media</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=provider.oc_cloud)</onclick>
                       </item>
                       <item>
@@ -1670,7 +1670,7 @@
                           <property name="setting_label">    - Filter Results by Name</property>
                           <property name="setting_type">boolean</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.oc_cloud.title_filter)]</property>
-                          <property name="setting_description">Enable this and Fen Light Patched will perform extra name matching functions on your Off Cloud Cloud results. Will help to limit incorrect results, but may also filter some relevant results</property>
+                          <property name="setting_description">Enable this and Bas Light will perform extra name matching functions on your Off Cloud Cloud results. Will help to limit incorrect results, but may also filter some relevant results</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=oc_cloud.title_filter)</onclick>
                       </item>
                       <item>
@@ -1681,7 +1681,7 @@
                           <property name="setting_label">    - Check Before Full Search</property>
                           <property name="setting_type">boolean</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.check.oc_cloud)]</property>
-                          <property name="setting_description">Enable this and Fen Light Patched will search for results in your Off Cloud Cloud before checking other enabled scrapers</property>
+                          <property name="setting_description">Enable this and Bas Light will search for results in your Off Cloud Cloud before checking other enabled scrapers</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=check.oc_cloud)</onclick>
                       </item>
                       <item>
@@ -1692,7 +1692,7 @@
                           <property name="setting_label">    - Show Results at Top</property>
                           <property name="setting_type">boolean</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.results.sort_occloud_first)]</property>
-                          <property name="setting_description">Enable this and Fen Light Patched will sort the results from your Off Cloud Cloud to the top of all results</property>
+                          <property name="setting_description">Enable this and Bas Light will sort the results from your Off Cloud Cloud to the top of all results</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=results.sort_occloud_first)</onclick>
                       </item>
                       <item>
@@ -1718,7 +1718,7 @@
                           <property name="setting_label">Authorize</property>
                           <property name="setting_type">action</property>
                           <property name="setting_value">...</property>
-                          <property name="setting_description">Authorize your Easy Debrid account and use it within Fen Light Patched</property>
+                          <property name="setting_description">Authorize your Easy Debrid account and use it within Bas Light</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=easydebrid.authenticate)</onclick>
                       </item>
                       <item>
@@ -1763,7 +1763,7 @@
                           <property name="setting_label">Authorize</property>
                           <property name="setting_type">action</property>
                           <property name="setting_value">...</property>
-                          <property name="setting_description">Authorize your TorBox account and use it within Fen Light Patched</property>
+                          <property name="setting_description">Authorize your TorBox account and use it within Bas Light</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=torbox.authenticate)</onclick>
                       </item>
                       <item>
@@ -1802,7 +1802,7 @@
                           <property name="setting_label">Search Cloud Storage</property>
                           <property name="setting_type">boolean</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.provider.tb_cloud)]</property>
-                          <property name="setting_description">Enable this and Fen Light Patched will search your TorBox Cloud for media</property>
+                          <property name="setting_description">Enable this and Bas Light will search your TorBox Cloud for media</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=provider.tb_cloud)</onclick>
                       </item>
 	                      <item>
@@ -1813,7 +1813,7 @@
 	                          <property name="setting_label">    - Filter Results by Name</property>
 	                          <property name="setting_type">boolean</property>
 	                          <property name="setting_value">$INFO[Window(10000).Property(fenlight.tb_cloud.title_filter)]</property>
-	                          <property name="setting_description">Enable this and Fen Light Patched will perform extra name matching functions on your TorBox Cloud results. Will help to limit incorrect results, but may also filter some relevant results</property>
+	                          <property name="setting_description">Enable this and Bas Light will perform extra name matching functions on your TorBox Cloud results. Will help to limit incorrect results, but may also filter some relevant results</property>
 	                          <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=tb_cloud.title_filter)</onclick>
 	                      </item>
 	                      <item>
@@ -1846,7 +1846,7 @@
 		                          <property name="setting_label">    - AIOStreams Search URL</property>
 	                          <property name="setting_type">string</property>
 	                          <property name="setting_value">$INFO[Window(10000).Property(fenlight.tb.usenet_search.aiostreams_manifest)]</property>
-		                          <property name="setting_description">Default is Midnight public AIOStreams. AIOStreams receives your TorBox key for search; Fen resolves NZBs through your local TorBox account.</property>
+		                          <property name="setting_description">Default is Midnight public AIOStreams. AIOStreams receives your TorBox key for search; Bas Light resolves NZBs through your local TorBox account.</property>
 	                          <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_string&amp;setting_id=tb.usenet_search.aiostreams_manifest)</onclick>
 	                      </item>
 	                      <item>
@@ -1856,7 +1856,7 @@
 	                          <property name="setting_label">Stream Usenet Directly (NNTP)</property>
 	                          <property name="setting_type">boolean</property>
 	                          <property name="setting_value">$INFO[Window(10000).Property(fenlight.tb.nntp.enabled)]</property>
-	                          <property name="setting_description">Play Usenet (NZB) sources straight from the TorBox news server while they play, with nothing downloaded first, so a release does not need to be cached on TorBox. If a release cannot be streamed this way, Fen falls back to TorBox. Needs your TorBox Usenet connection details (TorBox: Tools, View Usenet Connection Details).</property>
+	                          <property name="setting_description">Play Usenet (NZB) sources straight from the TorBox news server while they play, with nothing downloaded first, so a release does not need to be cached on TorBox. If a release cannot be streamed this way, Bas Light falls back to TorBox. Needs your TorBox Usenet connection details (TorBox: Tools, View Usenet Connection Details).</property>
 	                          <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=tb.nntp.enabled)</onclick>
 	                      </item>
 	                      <item>
@@ -1934,7 +1934,7 @@
 	                          <property name="setting_label">Search Your Newznab Indexer (NZBGeek)</property>
 	                          <property name="setting_type">boolean</property>
 	                          <property name="setting_value">$INFO[Window(10000).Property(fenlight.nzb.newznab.enabled)]</property>
-	                          <property name="setting_description">Find NZBs on your own Newznab indexer, NZBGeek by default, when you choose Scrape Usenet from the context menu or Playback Options (only Usenet results), and in the Usenet retry when nothing is found or nothing plays. A normal scrape never searches your indexer alongside the torrents. Fen downloads each NZB itself and gives TorBox the file, never the link, so your API key only ever leaves this device to your indexer; at most 3 of its releases are tried per play. Use your own key on your own devices only: the indexer flags a key used from several places. They play with Stream Usenet Directly; without it, only releases TorBox already has cached will play.</property>
+	                          <property name="setting_description">Find NZBs on your own Newznab indexer, NZBGeek by default, when you choose Scrape Usenet from the context menu or Playback Options (only Usenet results), and in the Usenet retry when nothing is found or nothing plays. A normal scrape never searches your indexer alongside the torrents. Bas Light downloads each NZB itself and gives TorBox the file, never the link, so your API key only ever leaves this device to your indexer; at most 3 of its releases are tried per play. Use your own key on your own devices only: the indexer flags a key used from several places. They play with Stream Usenet Directly; without it, only releases TorBox already has cached will play.</property>
 	                          <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=nzb.newznab.enabled)</onclick>
 	                      </item>
 	                      <item>
@@ -1991,7 +1991,7 @@
                           <property name="setting_label">    - Check Before Full Search</property>
                           <property name="setting_type">boolean</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.check.tb_cloud)]</property>
-                          <property name="setting_description">Enable this and Fen Light Patched will search for results in your TorBox Cloud before checking other enabled scrapers</property>
+                          <property name="setting_description">Enable this and Bas Light will search for results in your TorBox Cloud before checking other enabled scrapers</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=check.tb_cloud)</onclick>
                       </item>
                       <item>
@@ -2002,7 +2002,7 @@
                           <property name="setting_label">    - Show Results at Top</property>
                           <property name="setting_type">boolean</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.results.sort_tbcloud_first)]</property>
-                          <property name="setting_description">Enable this and Fen Light Patched will sort the results from your TorBox Cloud to the top of all results</property>
+                          <property name="setting_description">Enable this and Bas Light will sort the results from your TorBox Cloud to the top of all results</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=results.sort_tbcloud_first)</onclick>
                       </item>
                       <item>
@@ -2055,7 +2055,7 @@
                           <property name="setting_label">Filter Results by Name</property>
                           <property name="setting_type">boolean</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.easynews.title_filter)]</property>
-                          <property name="setting_description">Enable this and Fen Light Patched will perform extra name matching functions on your Easynews results. Will help to limit incorrect results, but may also filter some relevant results</property>
+                          <property name="setting_description">Enable this and Bas Light will perform extra name matching functions on your Easynews results. Will help to limit incorrect results, but may also filter some relevant results</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=easynews.title_filter)</onclick>
                       </item>
                       <item>
@@ -2065,7 +2065,7 @@
                           <property name="setting_label">Filter Languages</property>
                           <property name="setting_type">boolean</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.easynews.filter_lang)]</property>
-                          <property name="setting_description">Enable this and Fen Light Patched will perform extra language filtering on your Easynews results. Will help to limit incorrect results, but may also filter some relevant results</property>
+                          <property name="setting_description">Enable this and Bas Light will perform extra language filtering on your Easynews results. Will help to limit incorrect results, but may also filter some relevant results</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=easynews.filter_lang)</onclick>
                       </item>
                       <item>
@@ -2086,7 +2086,7 @@
                           <property name="setting_label">Check Before Full Search</property>
                           <property name="setting_type">boolean</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.check.easynews)]</property>
-                          <property name="setting_description">Enable this and Fen Light Patched will search for results from your Easynews service before checking other enabled scrapers</property>
+                          <property name="setting_description">Enable this and Bas Light will search for results from your Easynews service before checking other enabled scrapers</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=check.easynews)</onclick>
                       </item>
                       <item>
@@ -2096,7 +2096,7 @@
                           <property name="setting_label">Only For Scrape Usenet And Usenet Retry</property>
                           <property name="setting_type">boolean</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.easynews.usenet_only)]</property>
-                          <property name="setting_description">Enable this and Fen Light Patched keeps Easynews out of normal scrapes and autoplay. Easynews is then only searched by Scrape Usenet in the context menu, and when a scrape finds nothing or none of the sources will play and "Retry With Usenet When Nothing Plays" is on</property>
+                          <property name="setting_description">Enable this and Bas Light keeps Easynews out of normal scrapes and autoplay. Easynews is then only searched by Scrape Usenet in the context menu, and when a scrape finds nothing or none of the sources will play and "Retry With Usenet When Nothing Plays" is on</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=easynews.usenet_only)</onclick>
                       </item>
                       <item>
@@ -2173,7 +2173,7 @@
                           <property name="setting_label">Filter Results by Name</property>
                           <property name="setting_type">boolean</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.folders.title_filter)]</property>
-                          <property name="setting_description">Enable this and Fen Light Patched will perform extra name matching functions on your local media folders results. Will help to limit incorrect results, but may also filter some relevant results</property>
+                          <property name="setting_description">Enable this and Bas Light will perform extra name matching functions on your local media folders results. Will help to limit incorrect results, but may also filter some relevant results</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=folders.title_filter)</onclick>
                       </item>
                       <item>
@@ -2182,7 +2182,7 @@
                           <property name="setting_label">Check Before Full Search</property>
                           <property name="setting_type">boolean</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.check.folders)]</property>
-                          <property name="setting_description">Enable this and Fen Light Patched will search for results from your local media folders before checking other enabled scrapers</property>
+                          <property name="setting_description">Enable this and Bas Light will search for results from your local media folders before checking other enabled scrapers</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=check.folders)</onclick>
                       </item>
                       <item>
@@ -2191,7 +2191,7 @@
                           <property name="setting_label">Show Results at Top</property>
                           <property name="setting_type">boolean</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.results.sort_folders_first)]</property>
-                          <property name="setting_description">Enable this and Fen Light Patched will sort the results from your local media folders to the top of all results</property>
+                          <property name="setting_description">Enable this and Bas Light will sort the results from your local media folders to the top of all results</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=results.sort_folders_first)</onclick>
                       </item>
                       <item>
@@ -2200,7 +2200,7 @@
                           <property name="setting_label">Ignore Quality and Size Filters</property>
                           <property name="setting_type">boolean</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.results.folders_ignore_filters)]</property>
-                          <property name="setting_description">Enable this and Fen Light Patched will ignore any Quality or Size filters when processing local media folders results</property>
+                          <property name="setting_description">Enable this and Bas Light will ignore any Quality or Size filters when processing local media folders results</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=results.folders_ignore_filters)</onclick>
                       </item>
 <!-- RESULTS 60 -->
@@ -2216,7 +2216,7 @@
                           <property name="setting_label">Scraper Timeout</property>
                           <property name="setting_type">numeric</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.results.timeout)]</property>
-                          <property name="setting_description">Choose the amount of time Fen Light Patched will allow all scrapers to search for results</property>
+                          <property name="setting_description">Choose the amount of time Bas Light will allow all scrapers to search for results</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_numeric&amp;setting_id=results.timeout)</onclick>
                       </item>
                       <item>
@@ -2224,7 +2224,7 @@
                           <property name="setting_label">Results Display Format</property>
                           <property name="setting_type">action</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.results.list_format)]</property>
-                          <property name="setting_description">Choose the format in which Fen Light Patched will display the results of a source search. Lists, Rows and WideList are provided</property>
+                          <property name="setting_description">Choose the format in which Bas Light will display the results of a source search. Lists, Rows and WideList are provided</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=results_format_choice)</onclick>
                       </item>
         <!-- General -->
@@ -2278,7 +2278,7 @@
                           <property name="setting_label">Results Sorting</property>
                           <property name="setting_type">action</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.results.sort_order_display)]</property>
-                          <property name="setting_description">Choose the priority ordering performed by Fen Light Patched before displaying source results</property>
+                          <property name="setting_description">Choose the priority ordering performed by Bas Light before displaying source results</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=results_sorting_choice)</onclick>
                       </item>
                       <item>
@@ -2303,7 +2303,7 @@
                           <property name="setting_label">    - Internet Speed (Mbit/s)</property>
                           <property name="setting_type">numeric</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.results.line_speed)]</property>
-                          <property name="setting_description">Enter here your internet line speed. It is a good idea to choose a value slightly below your true internet speed, although Fen Light Patched will still reduce this value by 10% before filtering results by size</property>
+                          <property name="setting_description">Enter here your internet line speed. It is a good idea to choose a value slightly below your true internet speed, although Bas Light will still reduce this value by 10% before filtering results by size</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_numeric&amp;setting_id=results.line_speed)</onclick>
                       </item>
                       <item>
@@ -2348,7 +2348,7 @@
                           <property name="setting_label">    - Include Results with Unknown Size</property>
                           <property name="setting_type">boolean</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.results.size_unknown)]</property>
-                          <property name="setting_description">Enable this and Fen Light Patched will include results where the size of the file is unknown</property>
+                          <property name="setting_description">Enable this and Bas Light will include results where the size of the file is unknown</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=results.size_unknown)</onclick>
                       </item>
                       <item>
@@ -2621,7 +2621,7 @@
                           <property name="setting_label">Automatically Resume Playback</property>
                           <property name="setting_type">action</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.auto_resume_movie_name)]</property>
-                          <property name="setting_description">Choose when Fen Light Patched will automatically resume playback of an in-progress Movie</property>
+                          <property name="setting_description">Choose when Bas Light will automatically resume playback of an in-progress Movie</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_from_list&amp;setting_id=auto_resume_movie)</onclick>
                       </item>
         <!-- Playback Episodes -->
@@ -2663,7 +2663,7 @@
                           <property name="setting_label">Autoplay Next Episode</property>
                           <property name="setting_type">boolean</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.autoplay_next_episode)]</property>
-                          <property name="setting_description">Enable this and Fen Light Patched will automatically search for sources for the next episode of a TV Show towards the end of the episode currently being watched</property>
+                          <property name="setting_description">Enable this and Bas Light will automatically search for sources for the next episode of a TV Show towards the end of the episode currently being watched</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=autoplay_next_episode)</onclick>
                       </item>
                       <item>
@@ -2690,7 +2690,7 @@
                           <property name="setting_label">    - Show Alert After (%) Playback</property>
                           <property name="setting_type">numeric</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.autoplay_next_window_percentage)]</property>
-                          <property name="setting_description">Choose when Fen Light Patched will show the Next Episode Alert</property>
+                          <property name="setting_description">Choose when Bas Light will show the Next Episode Alert</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_numeric&amp;setting_id=autoplay_next_window_percentage)</onclick>
                       </item>
                       <item>
@@ -2699,7 +2699,7 @@
                           <property name="setting_label">    - Use Chapter Info For Alert When Available</property>
                           <property name="setting_type">boolean</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.autoplay_use_chapters)]</property>
-                          <property name="setting_description">Enable this and Fen Light Patched will attempt to use video file Chapter information to ascertain when to show the Next Episode alert. If unsuccessful, then the percentage of playback value will be used instead</property>
+                          <property name="setting_description">Enable this and Bas Light will attempt to use video file Chapter information to ascertain when to show the Next Episode alert. If unsuccessful, then the percentage of playback value will be used instead</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=autoplay_use_chapters)</onclick>
                       </item>
                       <item>
@@ -2708,7 +2708,7 @@
                           <property name="setting_label">Autoscrape Next Episode</property>
                           <property name="setting_type">boolean</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.autoscrape_next_episode)]</property>
-                          <property name="setting_description">Enable this and Fen Light Patched will automatically search for sources for the next episode of a TV Show towards the end of the episode currently being watched</property>
+                          <property name="setting_description">Enable this and Bas Light will automatically search for sources for the next episode of a TV Show towards the end of the episode currently being watched</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=autoscrape_next_episode)</onclick>
                       </item>
                       <item>
@@ -2717,7 +2717,7 @@
                           <property name="setting_label">    - Show Notification After (%) Playback</property>
                           <property name="setting_type">numeric</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.autoscrape_next_window_percentage)]</property>
-                          <property name="setting_description">Choose when Fen Light Patched will show the Next Episode Alert</property>
+                          <property name="setting_description">Choose when Bas Light will show the Next Episode Alert</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_numeric&amp;setting_id=autoscrape_next_window_percentage)</onclick>
                       </item>
                       <item>
@@ -2726,7 +2726,7 @@
                           <property name="setting_label">    - Use Chapter Info For Alert When Available</property>
                           <property name="setting_type">boolean</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.autoscrape_use_chapters)]</property>
-                          <property name="setting_description">Enable this and Fen Light Patched will attempt to use video file Chapter information to ascertain when to show the Next Episode alert. If unsuccessful, then the percentage of playback value will be used instead</property>
+                          <property name="setting_description">Enable this and Bas Light will attempt to use video file Chapter information to ascertain when to show the Next Episode alert. If unsuccessful, then the percentage of playback value will be used instead</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=autoscrape_use_chapters)</onclick>
                       </item>
                       <item>
@@ -2734,7 +2734,7 @@
                           <property name="setting_label">Automatically Resume Playback</property>
                           <property name="setting_type">action</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.auto_resume_episode_name)]</property>
-                          <property name="setting_description">Choose when Fen Light Patched will automatically resume playback of an in-progress Episode</property>
+                          <property name="setting_description">Choose when Bas Light will automatically resume playback of an in-progress Episode</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_from_list&amp;setting_id=auto_resume_episode)</onclick>
                       </item>
         <!-- TheIntroDB -->
@@ -2758,7 +2758,7 @@
                           <property name="setting_label">    - Skip Intro Button</property>
                           <property name="setting_type">boolean</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.introdb.skip_intro)]</property>
-                          <property name="setting_description">Show a Fen Light skip button when TheIntroDB has intro timing for the current episode</property>
+                          <property name="setting_description">Show a Bas Light skip button when TheIntroDB has intro timing for the current episode</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=introdb.skip_intro)</onclick>
                       </item>
                       <item>
@@ -2767,7 +2767,7 @@
                           <property name="setting_label">    - Skip Recap Button</property>
                           <property name="setting_type">boolean</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.introdb.skip_recap)]</property>
-                          <property name="setting_description">Show a Fen Light skip button when TheIntroDB has recap timing for the current episode</property>
+                          <property name="setting_description">Show a Bas Light skip button when TheIntroDB has recap timing for the current episode</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=introdb.skip_recap)</onclick>
                       </item>
                       <item>
@@ -2785,7 +2785,7 @@
                           <property name="setting_label">    - Use End Timing for Next Episode</property>
                           <property name="setting_type">boolean</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.introdb.next_episode_timing)]</property>
-                          <property name="setting_description">Use the earliest TheIntroDB credits, outro, or preview timing to trigger Fen Light's existing Next Episode flow</property>
+                          <property name="setting_description">Use the earliest TheIntroDB credits, outro, or preview timing to trigger Bas Light's existing Next Episode flow</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=introdb.next_episode_timing)</onclick>
                       </item>
         <!-- Playback Utilities -->
@@ -2832,7 +2832,7 @@
                           <property name="setting_label">Limit Resolve Attempts to Selected Result</property>
                           <property name="setting_type">boolean</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.playback.limit_resolve)]</property>
-                          <property name="setting_description">Enable this and Fen Light Patched will limit the playback attempts to only the source result chosen. If disabled, Fen Light Patched will potentially try 15 results of similar properties to your chosen source result until it is able to successfully resolve and playback</property>
+                          <property name="setting_description">Enable this and Bas Light will limit the playback attempts to only the source result chosen. If disabled, Bas Light will potentially try 15 results of similar properties to your chosen source result until it is able to successfully resolve and playback</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=playback.limit_resolve)</onclick>
                       </item>
                       <item>
@@ -2840,7 +2840,7 @@
                           <property name="setting_label">Check Volume Before Start of Playback</property>
                           <property name="setting_type">boolean</property>
                           <property name="setting_value">$INFO[Window(10000).Property(fenlight.playback.volumecheck_enabled)]</property>
-                          <property name="setting_description">Enable this and Fen Light Patched will attempt to check the current level of volume within Kodi, and adjust it downwards if it is exceeding a set level</property>
+                          <property name="setting_description">Enable this and Bas Light will attempt to check the current level of volume within Kodi, and adjust it downwards if it is exceeding a set level</property>
                           <onclick>RunPlugin(plugin://plugin.video.fenlight.patched/?mode=settings_manager.set_boolean&amp;setting_id=playback.volumecheck_enabled)</onclick>
                       </item>
                       <item>

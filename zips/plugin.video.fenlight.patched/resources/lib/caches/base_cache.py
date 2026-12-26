@@ -141,7 +141,7 @@ def check_databases_integrity():
 			issues.append('%s - %s' % (basename(path), kodi_utils.localize(labels[status])))
 	if not issues: return notification('No Corrupt or Missing Databases', time=3000)
 	issues.append(kodi_utils.localize('No files changed. Restart Kodi to run recovery.'))
-	kodi_utils.kodi_dialog().ok('Fen Light Patched', '[CR]'.join(issues))
+	kodi_utils.kodi_dialog().ok('Bas Light', '[CR]'.join(issues))
 
 def get_size(file):
 		with open_file(file) as f: s = f.size()

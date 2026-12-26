@@ -94,7 +94,7 @@ HELPER_VIDEO_ADDON_IDS = {
     "plugin.video.themoviedb.helper.patched.kodienglish",
 }
 KNOWN_VIDEO_TARGETS = [
-    ("plugin.video.fenlight.patched", "Fen Light Patched"),
+    ("plugin.video.fenlight.patched", "Bas Light"),
     ("plugin.video.fenlight.aisearch", "Fen Light AI Search"),
     ("plugin.video.fenlight", "Fen Light"),
     ("plugin.video.fenlight.kodienglish", "Fen Light English"),

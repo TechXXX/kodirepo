@@ -987,7 +987,7 @@ _KIND_EXT = {
 	'video': ('mkv', 'mp4', 'm4v', 'avi', 'ts', 'm2ts', 'mov', 'wmv', 'webm', 'mpg', 'mpeg', 'vob'),
 }
 NOT_VIDEO = ('music', 'a program or app', 'a game', 'a document or book', 'pictures')
-PLAYABLE = 'Fen Light Usenet only plays films and TV (MKV, MP4, AVI, TS, M2TS)'
+PLAYABLE = 'Bas Light Usenet only plays films and TV (MKV, MP4, AVI, TS, M2TS)'
 
 
 def ext_of(name):

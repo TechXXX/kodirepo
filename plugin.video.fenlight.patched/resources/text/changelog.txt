@@ -1,27 +1,30 @@
+[COLOR dodgerblue][B]Version 2.0.197[/B][/COLOR]
+- Fen Light Patched is now called Bas Light: in Kodi's add-on list, the settings window, notifications, tips and this changelog. Nothing else changes: it updates as before, and your settings, logins, widgets and shortcuts keep working.
+
 [COLOR dodgerblue][B]Version 2.0.196[/B][/COLOR]
-- When there is no Dutch subtitle and no English one that fits any release, Fen now picks an MKV source before an MP4 or AVI, so the AI translation has the video's own English subtitles to work from.
+- When there is no Dutch subtitle and no English one that fits any release, Bas Light now picks an MKV source before an MP4 or AVI, so the AI translation has the video's own English subtitles to work from.
 
 [COLOR dodgerblue][B]Version 2.0.195[/B][/COLOR]
 - Trakt lists with films came up empty: trending and popular user lists, your own and liked lists, and the random lists. They show their films again.
 
 [COLOR dodgerblue][B]Version 2.0.194[/B][/COLOR]
-- Binge Mode: Fen skips every intro and recap ("samenvatting") TheIntroDB knows about by itself, with a short message instead of a skip button. Turn it on or off from the context menu of a show, season or episode (Binge-modus, right below Opties), or in Settings > TheIntroDB. It is off by default.
+- Binge Mode: Bas Light skips every intro and recap ("samenvatting") TheIntroDB knows about by itself, with a short message instead of a skip button. Turn it on or off from the context menu of a show, season or episode (Binge-modus, right below Opties), or in Settings > TheIntroDB. It is off by default.
 
 [COLOR dodgerblue][B]Version 2.0.193[/B][/COLOR]
-- A skin change for a linked family device now waits until nothing plays, and it sticks: Fen answers Kodi's "keep this change?" itself, which left unanswered goes back to the old skin after 10 seconds. A skin that is missing or turned off is refused, because Kodi would load Estuary instead.
+- A skin change for a linked family device now waits until nothing plays, and it sticks: Bas Light answers Kodi's "keep this change?" itself, which left unanswered goes back to the old skin after 10 seconds. A skin that is missing or turned off is refused, because Kodi would load Estuary instead.
 
 [COLOR dodgerblue][B]Version 2.0.192[/B][/COLOR]
 - The source list no longer repeats a source's name after "FILE:" when the video file only adds a tracker tag such as [EZTVx.to] or [TGx].
 
 [COLOR dodgerblue][B]Version 2.0.191[/B][/COLOR]
-- The skip intro/recap button no longer holds up a source skip: when a4kSubtitles says the Dutch subtitle cannot fit, the button closes and Fen goes on to the next source at once.
+- The skip intro/recap button no longer holds up a source skip: when a4kSubtitles says the Dutch subtitle cannot fit, the button closes and Bas Light goes on to the next source at once.
 - A Dutch subtitle that OpenSubtitles lists only by its release (such as "1080p.WEB.h264-EDITH", without the show) now finds that release instead of losing out to an AI translation.
 
 [COLOR dodgerblue][B]Version 2.0.190[/B][/COLOR]
 - Subtitle files from a torrent named with a region, such as .pt-BR.srt, now show in Kodi as the right language (Portuguese) instead of Breton.
 
 [COLOR dodgerblue][B]Version 2.0.189[/B][/COLOR]
-- When a4kSubtitles says the only Dutch subtitle cannot fit a release whose own subtitles are all Russian, Fen now goes on to the next source at the same point ("Skipping source: the Dutch subtitle does not fit"), at most twice per play and only when another source is left.
+- When a4kSubtitles says the only Dutch subtitle cannot fit a release whose own subtitles are all Russian, Bas Light now goes on to the next source at the same point ("Skipping source: the Dutch subtitle does not fit"), at most twice per play and only when another source is left.
 
 [COLOR dodgerblue][B]Version 2.0.188[/B][/COLOR]
 - Link This Device: when Bas turns a code down, the device now says so ("Bas heeft dit koppelverzoek afgewezen") instead of just closing the window.
@@ -46,22 +49,22 @@
 - A linked device picks up settings DutchTech sends, a minute after Kodi starts and then every three hours, never while something plays (Check For Settings Now picks them up at once). Only changes signed with DutchTech's own key are applied, each only on the device it was made for, and you see a message when something changed. A device that is not linked never contacts the family server.
 
 [COLOR dodgerblue][B]Version 2.0.181[/B][/COLOR]
-- Usenet through TorBox as the last resort, with your own Newznab indexer (NZBGeek by default): when a scrape finds nothing, or nothing it found will play, Fen searches your indexer once. It plays TorBox's cached copy of up to three releases first, then streams the same releases directly from TorBox's news server with Stream Usenet Directly. Settings > Accounts > TorBox: Search Your Newznab Indexer, Indexer API URL and Key, Stream Usenet Directly and your TorBox Usenet login.
-- Your indexer's API key never leaves your device except to your indexer: Fen downloads each NZB itself and gives TorBox the file. TorBox refuses any request that carries an API key, and the Kodi log masks keys. Use your own key on your own devices: indexers flag a key used from several places. An indexer reached through a proxy at https://host/name is labelled by that name.
-- The window shown while Fen finds a source now says where it plays from: TORBOX CACHED, TORBOX USENET CACHED, TORBOX USENET DIRECT, EASYNEWS or TORBOX CLOUD. The stray [/B] after the provider is gone.
+- Usenet through TorBox as the last resort, with your own Newznab indexer (NZBGeek by default): when a scrape finds nothing, or nothing it found will play, Bas Light searches your indexer once. It plays TorBox's cached copy of up to three releases first, then streams the same releases directly from TorBox's news server with Stream Usenet Directly. Settings > Accounts > TorBox: Search Your Newznab Indexer, Indexer API URL and Key, Stream Usenet Directly and your TorBox Usenet login.
+- Your indexer's API key never leaves your device except to your indexer: Bas Light downloads each NZB itself and gives TorBox the file. TorBox refuses any request that carries an API key, and the Kodi log masks keys. Use your own key on your own devices: indexers flag a key used from several places. An indexer reached through a proxy at https://host/name is labelled by that name.
+- The window shown while Bas Light finds a source now says where it plays from: TORBOX CACHED, TORBOX USENET CACHED, TORBOX USENET DIRECT, EASYNEWS or TORBOX CLOUD. The stray [/B] after the provider is gone.
 - Scrape Usenet now also lists your indexer's releases through TorBox, next to Easynews.
 
 [COLOR dodgerblue][B]Version 2.0.180[/B][/COLOR]
-- Usenet as the last resort, with Easynews: when a scrape finds nothing, or none of the sources it found will play, Fen searches Easynews once and plays from there. Turn on Easynews and its new switch Only For Scrape Usenet And Usenet Retry to keep it out of normal scrapes (Settings > Results: Retry With Usenet When Nothing Plays, Auto by default). The old retry through TorBox Usenet Search is gone: TorBox no longer answers it.
+- Usenet as the last resort, with Easynews: when a scrape finds nothing, or none of the sources it found will play, Bas Light searches Easynews once and plays from there. Turn on Easynews and its new switch Only For Scrape Usenet And Usenet Retry to keep it out of normal scrapes (Settings > Results: Retry With Usenet When Nothing Plays, Auto by default). The old retry through TorBox Usenet Search is gone: TorBox no longer answers it.
 - New Scrape Usenet in the context menu of movies and episodes and in Playback Options: only Usenet results (Easynews), always as a list.
 - Titles with "&", apostrophes or commas now match their releases, such as Hansel & Gretel's Halloween (Hansel.Gretels.Halloween) and Love, Death & Robots.
 - A cached TorBox Usenet release whose video file has a scrambled name now plays when the release itself is the right episode.
 
 [COLOR dodgerblue][B]Version 2.0.179[/B][/COLOR]
-- Fen no longer asks you to authorize Trakt again when your Trakt login renews itself (every 90 days) while several parts of Fen are busy, such as right after Kodi starts. The login is now renewed once and every part of Fen uses that renewal.
+- Bas Light no longer asks you to authorize Trakt again when your Trakt login renews itself (every 90 days) while several parts of Bas Light are busy, such as right after Kodi starts. The login is now renewed once and every part of Bas Light uses that renewal.
 
 [COLOR dodgerblue][B]Version 2.0.178[/B][/COLOR]
-- When a cached TorBox torrent ships a subtitle file with its video (YTS does), Fen now keeps it instead of throwing it away. A Dutch one is shown directly; an English one is AI-translated by a4kSubtitles when it finds no Dutch subtitle.
+- When a cached TorBox torrent ships a subtitle file with its video (YTS does), Bas Light now keeps it instead of throwing it away. A Dutch one is shown directly; an English one is AI-translated by a4kSubtitles when it finds no Dutch subtitle.
 - The source list now also shows the video's file name when it says more than the torrent's name, such as the release group: Torrentio names YTS torrents by the film only.
 
 [COLOR dodgerblue][B]Version 2.0.177[/B][/COLOR]
@@ -77,22 +80,22 @@
 
 [COLOR dodgerblue][B]Version 2.0.174[/B][/COLOR]
 - Playback Options and episode group selection now open even when poster artwork is missing.
-- Fixed missing studio and network details and improved handling of incomplete metadata and non-English titles. Fen Light now logs specific metadata and episode group errors.
+- Fixed missing studio and network details and improved handling of incomplete metadata and non-English titles. Bas Light now logs specific metadata and episode group errors.
 - Download File now uses the suggested title automatically and shows a brief notification. You can still select individual files from a pack.
 - Added Download Manager below Check for Kodi Updates in movie and TV show context menus and below Playback Options in episode context menus.
 
 [COLOR dodgerblue][B]Version 2.0.173[/B][/COLOR]
 - Downloads now use a temporary file until the saved size matches the expected size. Cancelling a download or losing the connection leaves any existing file intact.
-- When a download resumes, Fen Light checks that the server returned the requested bytes. If the server sends the whole file again, the download stops to prevent duplicate data.
+- When a download resumes, Bas Light checks that the server returned the requested bytes. If the server sends the whole file again, the download stops to prevent duplicate data.
 - Cancelling a queued file in a pack now removes it from the download queue.
 
 [COLOR dodgerblue][B]Version 2.0.172[/B][/COLOR]
-- Check for Corrupt Databases now reports busy or damaged files without deleting them. Fen Light checks for damage before loading settings and verifies a backup before restoring it.
+- Check for Corrupt Databases now reports busy or damaged files without deleting them. Bas Light checks for damage before loading settings and verifies a backup before restoring it.
 - Settings, favourites and watch history now use SQLite recovery journals to protect against interrupted writes.
 - Stopping playback or cancelling source selection now affects only the selected movie or episode. Clearing episode 1 no longer clears bookmarks for episodes 10 and 11.
 
 [COLOR dodgerblue][B]Version 2.0.171[/B][/COLOR]
-- Trailers no longer freeze the Extras window when they fail. If Kodi cannot play the trailer, Fen Light gives up at once (Kodi shows Playback failed); if YouTube is still loading after 40 seconds, it stops and shows "Trailer failed to play". Extras stays open, so you can pick another video or leave.
+- Trailers no longer freeze the Extras window when they fail. If Kodi cannot play the trailer, Bas Light gives up at once (Kodi shows Playback failed); if YouTube is still loading after 40 seconds, it stops and shows "Trailer failed to play". Extras stays open, so you can pick another video or leave.
 - A trailer that gave up cannot start later on its own, a spinner shows while YouTube loads, and Extras closes only once the video is really playing (after Red Light 3.3.3).
 
 [COLOR dodgerblue][B]Version 2.0.170[/B][/COLOR]
@@ -153,7 +156,7 @@
 - Diagnostics: every Trakt watched or unwatched mark is now written to kodi.log with the episode, what was playing, the playback time and what asked for it. No change in behaviour.
 
 [COLOR dodgerblue][B]Version 2.0.158[/B][/COLOR]
-- New Trakt logo (the current violet Trakt mark) as the Trakt rating icon in Fen Light's own windows.
+- New Trakt logo (the current violet Trakt mark) as the Trakt rating icon in Bas Light's own windows.
 
 [COLOR dodgerblue][B]Version 2.0.157[/B][/COLOR]
 - Shows missing from lists such as In Progress (for example The Gilded Age) after a failed TMDb lookup: a timeout, rate limit or outage is no longer remembered for a day as "show not found". TMDb requests are retried, and only a real "not found" is cached.
@@ -245,7 +248,7 @@
 - Prefer Swedish or Danish audio over English when a Dutch subtitle is active, while keeping Kodi's preferred audio language set to English.
 
 [COLOR dodgerblue][B]Version 2.0.130[/B][/COLOR]
-- Switch away from Russian audio during Fen playback, preferring English, then Dutch, then another identified usable track; skip the source when no usable switch is available.
+- Switch away from Russian audio during Bas Light playback, preferring English, then Dutch, then another identified usable track; skip the source when no usable switch is available.
 
 [COLOR dodgerblue][B]Version 2.0.129[/B][/COLOR]
 - Select Dutch audio when a video offers only Russian and Dutch tracks and Kodi starts on Russian; keep Kodi's preferred audio language setting unchanged.
@@ -257,12 +260,12 @@
 - Focus a show's latest watched season ahead of a paused episode in an earlier season.
 
 [COLOR dodgerblue][B]Version 2.0.93[/B][/COLOR]
-- Remove Fen Light's custom updater in favor of Kodi repository updates.
+- Remove Bas Light's custom updater in favor of Kodi repository updates.
 - Refresh TorBox cloud cache handling and tighten Trakt watched-progress lookups.
 - Add restore-default actions for OMDb and TheIntroDB API keys.
 
 [COLOR dodgerblue][B]Version 2.0.92[/B][/COLOR]
-- Require the official YouTube add-on so Fen Light Extras trailers are installed with Fen Light.
+- Require the official YouTube add-on so Bas Light Extras trailers are installed with Bas Light.
 
 [COLOR dodgerblue][B]Version 2.0.84[/B][/COLOR]
 - Migrate old ElfHosted AIOStreams manifest settings to the Midnight endpoint.
@@ -310,12 +313,12 @@
 - Keep TorBox Usenet Search rows mixed into the normal quality and size sorting instead of pinning them with TorBox cloud sort-to-top.
 
 [COLOR dodgerblue][B]Version 2.0.71[/B][/COLOR]
-- Pass Fen Light's TMDb/show identifiers into the bundled a4k retry-pool metadata so OpenSubtitles can use exact parent-ID episode searches.
+- Pass Bas Light's TMDb/show identifiers into the bundled a4k retry-pool metadata so OpenSubtitles can use exact parent-ID episode searches.
 - Include the TMDb id in the retry-pool subtitle cache key so selector searches do not reuse results across different shows with similar IMDb/title context.
 - Add TorBox Usenet Search controls for movies and TV shows, plus automatic no-results retry support for cached TorBox Usenet Search.
 
 [COLOR dodgerblue][B]Session Note (2026-05-12, TorBox web download validation)[/B][/COLOR]
-- Confirm TorBox Web Download playback resolves and starts through Fen Light Patched.
+- Confirm TorBox Web Download playback resolves and starts through Bas Light.
 - Remove temporary scrape/resolver diagnostics while keeping the WebDL cloud support and `short_name` title-match fix.
 
 [COLOR dodgerblue][B]Session Note (2026-05-12, TorBox web downloads)[/B][/COLOR]
@@ -323,7 +326,7 @@
 - Use the TorBox `webdl/mylist`, `webdl/requestdl`, and `webdl/controlwebdownload` endpoints for these web-hosted downloads.
 
 [COLOR dodgerblue][B]Session Note (2026-05-12, live default settings seed)[/B][/COLOR]
-- Seed first-run Fen Light Patched settings from the live MacBook Kodi profile for non-secret preferences.
+- Seed first-run Bas Light settings from the live MacBook Kodi profile for non-secret preferences.
 - Default new installs to CocoScrapers, the live list/result/playback preferences, size filters, pagination, and update behavior while keeping credentials, tokens, account values, and local machine paths out of the package.
 
 [COLOR dodgerblue][B]Session Note (2026-05-12, QR auth refresh)[/B][/COLOR]
@@ -361,7 +364,7 @@
 - Keep legacy user/slug fallback for old shortcuts, widgets, and routes that were built before this change.
 
 [COLOR dodgerblue][B]Session Note (2026-05-06, OSD next-episode availability)[/B][/COLOR]
-- Publish `fenlight.current_has_next_episode` during episode playback so patched AH2 can hide the dedicated next-episode OSD button when Fenlight confirms there is no next aired episode.
+- Publish `fenlight.current_has_next_episode` during episode playback so patched AH2 can hide the dedicated next-episode OSD button when Bas Light confirms there is no next aired episode.
 - Leave the button visible when next-episode availability is unknown, preserving the existing manual fallback instead of hiding the action on transient metadata errors.
 
 [COLOR dodgerblue][B]Session Note (2026-05-06, FenLightAM auth follow-up)[/B][/COLOR]
@@ -386,7 +389,7 @@
 - Fix local resume bookmark cleanup after playback stop, including newer Kodi video-database detection and safer bookmark clearing around the patched playback flow.
 
 [COLOR dodgerblue][B]Version 2.0.50[/B][/COLOR]
-- Add a bundled default OMDb API key so patched Fenlight ships with extra-ratings support enabled without manual OMDb key entry.
+- Add a bundled default OMDb API key so Bas Light ships with extra-ratings support enabled without manual OMDb key entry.
 
 [COLOR dodgerblue][B]Version 2.0.48[/B][/COLOR]
 - Update the built-in default TMDb API key and keep the Restore Default TMDb API Key action aligned with the new bundled value.
@@ -412,7 +415,7 @@
 - Republished the TMDb metadata language and fallback-language controls under a higher production-safe test version.
 
 [COLOR dodgerblue][B]Version 2.0.38[/B][/COLOR]
-- Added TMDb metadata language and fallback-language settings so Fen Light Patched can request movie, TV show, collection, season, episode, and people details in the user-selected language.
+- Added TMDb metadata language and fallback-language settings so Bas Light can request movie, TV show, collection, season, episode, and people details in the user-selected language.
 - Fill missing summaries and labels from the configured TMDb fallback language instead of relying on English-only detail requests.
 
 [COLOR dodgerblue][B]Version 2.0.37[/B][/COLOR]
@@ -437,7 +440,7 @@
 - Republished the same Gemini-backed AI Search test build under a higher test-only version so Kodi updates cleanly from the currently shipped production `2.0.31` release.
 
 [COLOR dodgerblue][B]Version 2.0.31[/B][/COLOR]
-- Added Gemini-backed AI Search inside Fen Light Patched so natural-language prompts can build TMDb-backed movie and TV result lists without leaving the patched addon.
+- Added Gemini-backed AI Search inside Bas Light so natural-language prompts can build TMDb-backed movie and TV result lists without leaving the patched addon.
 - Added a Gemini API key field to the existing settings manager Accounts section.
 - Added local AI Search history alongside the existing movie, TV, anime, people, keyword, Easynews, and Trakt search histories.
 
@@ -458,8 +461,8 @@
 
 [COLOR dodgerblue][B]Session Note (2026-04-11)[/B][/COLOR]
 - Guard external scraper worker threads so a crashing provider is logged and skipped instead of interrupting autoplay and dumping playback back to the manual sources list.
-- Session validation with `The Super Mario Bros. Movie` confirmed the practical goal: a broken cocoscrapers provider can still misbehave, but Fen Light Patched should keep going with the remaining providers.
-- No other Fen Light runtime policy was changed in this session beyond the scraper-failure guard.
+- Session validation with `The Super Mario Bros. Movie` confirmed the practical goal: a broken cocoscrapers provider can still misbehave, but Bas Light should keep going with the remaining providers.
+- No other Bas Light runtime policy was changed in this session beyond the scraper-failure guard.
 
 [COLOR dodgerblue][B]Version 2.0.27[/B][/COLOR]
 - Keep the known-good direct `player.run(...)` foreground playback path on macOS Kodi installs. Session validation showed skipped sources are normal resolve retries and should not be "fixed" by routing playback back through a resolver handoff.
@@ -467,7 +470,7 @@
 - Keep the selector shadow-validation workflow focused on subtitle-backed ranking versus the actually played source so runs like Hoppers can be compared without moving playback policy into the standalone selector.
 
 [COLOR dodgerblue][B]Version 2.0.26[/B][/COLOR]
-- Ship Fen Light Patched with reuse language invoker disabled by default so updates stop re-enabling it for installs that expect it off.
+- Ship Bas Light with reuse language invoker disabled by default so updates stop re-enabling it for installs that expect it off.
 - Restore live source shadow snapshots so fresh selector trace inputs are written again during pre-play runs.
 - Keep paired latest source/subtitle shadow aliases rebuildable again by working with the new history-only runtime/manual subtitle snapshot flow in patched a4k.
 
@@ -508,7 +511,7 @@
 [COLOR dodgerblue][B]Version 2.0.04[/B][/COLOR]
 - AD fix.
 - Reinstate Upload Manager, but I have disabled the Rollback Feature.
-- Added settings General->Manage Addon Updates... "Github Username" & "Github Repo Address". In these, you can enter the username and repo address of another dev who may wish to push a Fen Light Patched release. Devs will need to check the code within updater.py and make sure their repo is structured correctly. Basically repo_name/packages/CONTENT.
+- Added settings General->Manage Addon Updates... "Github Username" & "Github Repo Address". In these, you can enter the username and repo address of another dev who may wish to push a Bas Light release. Devs will need to check the code within updater.py and make sure their repo is structured correctly. Basically repo_name/packages/CONTENT.
 
 [COLOR dodgerblue][B]Version 2.0.03[/B][/COLOR]
 - Let's try this again.
@@ -541,8 +544,8 @@ NOTE: THERE ARE NO FIXES IN THIS RELEASE FOR REAL DEBRID INTEGRATION.
 - Couple of quick fixes.
 
 [COLOR dodgerblue][B]Version 1.0.92[/B][/COLOR]
-- [CONTEXT MENU->OPTIONS->ASSIGN AN EPISODE GROUP TO...] Added option for TV Shows to assign an episode group from TMDb. These episode groups cover alternate season and episode orders based on other parameters. For example, it might be possible to set the episode order for a TV Show based on it's streaming aired order, or it's order from another service such as TVDb. These Custom Episode Groups will not change how the episodes are arranged within Fen Light Patched, rather the information from them will be used when scraping for results for playback. This feature may be particularly useful when dealing with Anime content, but can be set for any TV Show.
-- Added Settings->Results->General->"Retry With Custom Episode Group When No Results". Enable this and Fen Light Patched will rescrape using a custom episode group if no results are found. If a custom episode group is already assigned to the TV Show (above for details), then a rescrape will occur using instead the default season/episode values instead.
+- [CONTEXT MENU->OPTIONS->ASSIGN AN EPISODE GROUP TO...] Added option for TV Shows to assign an episode group from TMDb. These episode groups cover alternate season and episode orders based on other parameters. For example, it might be possible to set the episode order for a TV Show based on it's streaming aired order, or it's order from another service such as TVDb. These Custom Episode Groups will not change how the episodes are arranged within Bas Light, rather the information from them will be used when scraping for results for playback. This feature may be particularly useful when dealing with Anime content, but can be set for any TV Show.
+- Added Settings->Results->General->"Retry With Custom Episode Group When No Results". Enable this and Bas Light will rescrape using a custom episode group if no results are found. If a custom episode group is already assigned to the TV Show (above for details), then a rescrape will occur using instead the default season/episode values instead.
 - Added Settings->General->General->"Limit Concurrent Threads". Use this if your device is erroring by not allowing python to start new threads once a certain threshold is reached. There is a hard limit of 60 if this is not enabled and set to a user preference. Min/max settings are 10/300.
 - Temporary workaround for the RD "no cached results" error currently randomly affecting calls to check RD's cache. Will be removed once their API is fixed for this endpoint.
 - Fixed "Parental Guide" in Extras window. To get fresh results (empty results are cached), clear IMDb Database and restart Kodi.
@@ -562,7 +565,7 @@ NOTE: THERE ARE NO FIXES IN THIS RELEASE FOR REAL DEBRID INTEGRATION.
 
 [COLOR dodgerblue][B]Version 1.0.87[/B][/COLOR]
 - Fixed incorrect aired episode totals in seasons container.
-- Optimizations to service procedures to help Fen Light Patched start quicker on Kodi opening.
+- Optimizations to service procedures to help Bas Light start quicker on Kodi opening.
 - Other changes/fixes.
 
 [COLOR dodgerblue][B]Version 1.0.86[/B][/COLOR]
@@ -615,7 +618,7 @@ NOTE: THERE ARE NO FIXES IN THIS RELEASE FOR REAL DEBRID INTEGRATION.
 
 [COLOR dodgerblue][B]Version 1.0.72/73[/B][/COLOR]
 - Added "Single Episode Lists" settings category. Some re-organizing of settings.
-- Added Settings->Content->Widgets->"Refresh Widgets on Timer". Enable this, set a timer value, and FenLight will refresh your widgets when the timer is due. Off by default. Also added boolean to enable/disable Notifications when this occurs. If you use "random" widgets (made using the various methods in Fen Light Patched) then you will need to set a value here or else the random widgets will only show fresh random content on each Kodi start.
+- Added Settings->Content->Widgets->"Refresh Widgets on Timer". Enable this, set a timer value, and FenLight will refresh your widgets when the timer is due. Off by default. Also added boolean to enable/disable Notifications when this occurs. If you use "random" widgets (made using the various methods in Bas Light) then you will need to set a value here or else the random widgets will only show fresh random content on each Kodi start.
 - Bifurcated (thanks for the new word) Minimum Size setting into movies/episodes for filtering results.
 - Other changes/fixes.
 

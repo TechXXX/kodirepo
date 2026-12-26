@@ -105,7 +105,7 @@ FENLIGHT_ADDON_IDS = (
 )
 FENLIGHT_ADDON_LABELS = {
     "plugin.video.fenlight": "Fen Light",
-    "plugin.video.fenlight.patched": "Fen Light Patched",
+    "plugin.video.fenlight.patched": "Bas Light",
     "plugin.video.fenlight.kodienglish": "Fen Light KodiEnglish",
     "plugin.video.fenlight.patched.kodienglish": "Fen Light Patched KodiEnglish",
 }

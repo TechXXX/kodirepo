@@ -116,7 +116,7 @@ def add_context_menu_items(listitem, cm_items, replace_items=False):
 	return listitem.addContextMenuItems(localize_context_menu(apply_context_menu_layout(cm_items)), replace_items)
 
 def add_kodi_favourite(params):
-	name, target = params.get('name') or params.get('title') or 'Fen Light Patched', params.get('path')
+	name, target = params.get('name') or params.get('title') or 'Bas Light', params.get('path')
 	thumb, is_folder = params.get('thumb', ''), params.get('is_folder') == 'true'
 	if not target: return notification('Error', 3500)
 	kodi_added, kodi_exists = _add_kodi_favourite_jsonrpc(name, target, thumb, is_folder)
@@ -523,7 +523,7 @@ def show_text(heading, text=None, file=None, font_size='small', kodi_log=False):
 	return open_window(('windows.textviewer', 'TextViewer'), 'textviewer.xml', heading=heading, text=text, font_size=font_size)
 
 def notification(line1, time=5000, icon=None):
-	kodi_dialog().notification('Fen Light Patched', localize(line1), icon or addon_icon(), time)
+	kodi_dialog().notification('Bas Light', localize(line1), icon or addon_icon(), time)
 
 def timeIt(func):
 	# Thanks to 123Venom

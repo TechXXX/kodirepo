@@ -95,7 +95,7 @@ def log(message, level=xbmc.LOGINFO):
     xbmc.log("[{}] {}".format(ADDON_ID, message), level)
 
 
-def notify(message, heading="Fen Quick Rescrape"):
+def notify(message, heading="Bas Light Quick Rescrape"):
     xbmcgui.Dialog().notification(heading, message, time=3000)
 
 
@@ -127,7 +127,7 @@ def remove_keymap():
 
 def addon_launch_menu():
     choice = xbmcgui.Dialog().select(
-        "Fen Light Quick Rescrape",
+        "Bas Light Quick Rescrape",
         ["Install / update Shield FF shortcut", "Remove shortcut", "Test on focused item"],
     )
     if choice == 0:
@@ -314,13 +314,13 @@ def run_rescrape():
     try:
         xbmcaddon.Addon(FEN_ADDON_ID)
     except Exception:
-        notify("Fen Light Patched is not installed")
+        notify("Bas Light is not installed")
         return
 
     params = focused_fen_params()
     media_type, tmdb_id = params.get("media_type"), params.get("tmdb_id")
     if media_type not in ("movie", "episode") or not tmdb_id:
-        notify("No playable Fen movie/episode focused")
+        notify("No playable Bas Light movie/episode focused")
         return
 
     clear_fen_source_cache(media_type, tmdb_id)

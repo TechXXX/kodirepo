@@ -55,7 +55,7 @@ class Navigator:
 	def __init__(self, params):
 		self.params = params
 		self.params_get = self.params.get
-		self.category_name = self.params_get('name', 'Fen Light Patched')
+		self.category_name = self.params_get('name', 'Bas Light')
 		self.list_name = self.params_get('action', 'RootList')
 		self.is_home = home()
 

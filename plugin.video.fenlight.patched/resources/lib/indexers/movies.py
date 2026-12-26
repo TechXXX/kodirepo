@@ -324,7 +324,7 @@ class Movies:
 		self.current_date, self.current_time, self.watched_indicators = get_datetime(), get_current_timestamp(), watched_indicators()
 		self.digital_release_indicators = digital_release_indicators_movies()
 		self.tmdb_api_key, self.mpaa_region = tmdb_api_key(), mpaa_region()
-		self.watched_title = 'Trakt' if self.watched_indicators == 1 else 'Fen Light Patched'
+		self.watched_title = 'Trakt' if self.watched_indicators == 1 else 'Bas Light'
 		self.timing = {'settings': time() - self.build_started}
 		info_started = time()
 		watched_db = get_database(self.watched_indicators)

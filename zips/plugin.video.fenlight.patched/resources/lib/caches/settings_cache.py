@@ -116,6 +116,9 @@ def sync_settings(params={}):
 			name_default = item['settings_options'][setting_default]
 			insert_list_append(('%s_name' % setting_id, 'name', name_default, name_default))
 		insert_list_append((setting_id, setting_type, setting_default, setting_default))
+	# The addon was renamed: the shown name of this choice is stored, so put the new name in.
+	if currentsettings.get('watched_indicators_name') == 'Fen Light Patched':
+		insert_list_append(('watched_indicators_name', 'name', '', 'Bas Light'))
 	if insert_list: settings_cache.set_many(insert_list)
 	settings_cache.clean_database()
 	if not silent: notification('Settings Cache Remade')
@@ -209,7 +212,7 @@ default_settings = [
 {'setting_id': 'limit_concurrent_threads', 'setting_type': 'boolean', 'setting_default': 'false'},
 {'setting_id': 'max_threads', 'setting_type': 'action', 'setting_default': '60', 'min_value': '10', 'max_value': '250'},
 #==================== Watched Indicators
-{'setting_id': 'watched_indicators', 'setting_type': 'action', 'setting_default': '1', 'settings_options': {'0': 'Fen Light Patched', '1': 'Trakt'}},
+{'setting_id': 'watched_indicators', 'setting_type': 'action', 'setting_default': '1', 'settings_options': {'0': 'Bas Light', '1': 'Trakt'}},
 #======+============= Trakt Cache
 {'setting_id': 'trakt.sync_interval', 'setting_type': 'action', 'setting_default': '30', 'min_value': '5', 'max_value': '600'},
 {'setting_id': 'trakt.refresh_widgets', 'setting_type': 'boolean', 'setting_default': 'true'},

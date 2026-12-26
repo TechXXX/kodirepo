@@ -138,7 +138,7 @@ class OnUpdateChanges:
 		logger('Fen Light Patched', 'Old Trakt client ID detected. Trakt credentials reset; reauthorization required.')
 		kodi_utils.ok_dialog(
 			heading='Trakt Credentials Reset',
-			text='Fen Light Patched has replaced an old Trakt app key with the current default.[CR][CR]Please re-authorize your Trakt account.'
+			text='Bas Light has replaced an old Trakt app key with the current default.[CR][CR]Please re-authorize your Trakt account.'
 		)
 
 	def migrate_tb_usenet_aiostreams_url(self):
@@ -455,7 +455,7 @@ class DatabaseGuard:
 		from caches import base_cache, database_guard
 		started = time()
 		backups_dir = os.path.join(xbmcvfs.translatePath(base_cache.userdata_path), 'database_backups')
-		def notify(message): xbmcgui.Dialog().notification('Fen Light Patched', message, xbmcgui.NOTIFICATION_WARNING, 6000)
+		def notify(message): xbmcgui.Dialog().notification('Bas Light', message, xbmcgui.NOTIFICATION_WARNING, 6000)
 		repaired = database_guard.run_pass(base_cache.database_locations, backups_dir, monitor.waitForAbort,
 										lambda message: logger('Fen Light Patched', message), notify, base_cache.make_database, repair=repair,
 										required_tables=base_cache.integrity_check)
@@ -517,7 +517,7 @@ class FenLightMonitor(xbmc.Monitor):
 			SyncSettings().run()
 		except Exception as exc:
 			logger('Fen Light Patched', 'Database startup failed: %s' % exc)
-			xbmcgui.Dialog().notification('Fen Light Patched', 'Database startup failed. Check the Kodi log.', xbmcgui.NOTIFICATION_WARNING, 6000)
+			xbmcgui.Dialog().notification('Bas Light', 'Database startup failed. Check the Kodi log.', xbmcgui.NOTIFICATION_WARNING, 6000)
 			return
 		OnUpdateChanges().run()
 		Thread(target=TorBoxCleanup().run).start()
