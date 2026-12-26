@@ -37,7 +37,10 @@ CHECK_IN_SECONDS = 3 * 3600
 PLAYING_RETRY_SECONDS = 600
 timeout = 15
 empty = ('', 'empty_setting', None)
-BUILTINS = re.compile(r'^(UpdateAddonRepos|UpdateLocalAddons|ReloadSkin(\(\))?|RestartApp|InstallAddon\([a-z0-9._-]{1,80}\))$')
+# Skin switches (e.g. the skin's Autoscroll labels) can only be set with Skin.SetBool; plain
+# names and true/false only, so no Kodi condition or second command can ride along.
+BUILTINS = re.compile(r'^(UpdateAddonRepos|UpdateLocalAddons|ReloadSkin(\(\))?|RestartApp|InstallAddon\([a-z0-9._-]{1,80}\)'
+	r'|Skin\.SetBool\([A-Za-z0-9._-]{1,80}(,(true|false))?\)|Skin\.Reset\([A-Za-z0-9._-]{1,80}\))$')
 WAIT_FOR_IDLE = re.compile(r'^(ReloadSkin|RestartApp)')
 SKIN_SETTING, SKIN_NAME = 'lookandfeel.skin', re.compile(r'^skin\.[a-z0-9._-]{1,80}$')
 KEEP_DIALOG, KEEP_YES = 10100, 11

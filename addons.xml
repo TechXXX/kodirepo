@@ -250,7 +250,7 @@ v0.1.0
 INFO: For latest changes see Changelog within Tools of add-on.</news>
         </extension>
     </addon>
-    <addon id="plugin.video.fenlight.patched" name="Bas Light" provider-name="DutchTech" version="2.0.197">
+    <addon id="plugin.video.fenlight.patched" name="Bas Light" provider-name="DutchTech" version="2.0.198">
         <requires>
             <import addon="xbmc.python" version="3.0.0" />
             <import addon="script.module.requests" version="2.19.1" />
@@ -274,7 +274,10 @@ INFO: For latest changes see Changelog within Tools of add-on.</news>
                 <icon>resources/media/baslite_icon_blue.png</icon>
                 <fanart>resources/media/fenlight_fanart2.jpg</fanart>
             </assets>
-            <news>[v2.0.197]:
+            <news>[v2.0.198]:
+  * Settings for a linked family device can now also switch skin options on or off, such as scrolling titles (Autoscroll labels).
+
+[v2.0.197]:
   * Fen Light Patched is now called Bas Light: in Kodi's add-on list, the settings window, notifications, tips and this changelog. Nothing else changes: it updates as before, and your settings, logins, widgets and shortcuts keep working.
 
 [v2.0.196]:

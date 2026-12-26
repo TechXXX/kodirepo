@@ -125,6 +125,11 @@ translation then needs English text from the video: a4kSubtitles reads embedded 
 MKV rips tend to ship an English .srt. The Langoliers S01E02 had played a subtitle-less HDTV .mp4 over a
 CKlicious .mkv. Test: `tests/test_fenlight_mkv_ai_preference.py`.
 
+2.0.198: family `builtin` commands may also run `Skin.SetBool(NAME[,true|false])` and `Skin.Reset(NAME)`
+(`BUILTINS` in `apis/family_api.py`): skin switches such as `Labels.Autoscroll` live in the skin's own
+settings, which `addon:` cannot change. Names are `[A-Za-z0-9._-]` and the value only true/false, so no
+Kodi condition or second command can ride along.
+
 2.0.197: renamed to Bas Light for everything people read: `addon.xml` name, notifications, dialogs, settings
 window (`settings_manager.xml`), `settings.xml`, tips (104 renamed to "Updating Bas Light"), news and changelog.
 Kept on purpose: the addon ID `plugin.video.fenlight.patched` (updates, widgets, shortcuts, family devices),

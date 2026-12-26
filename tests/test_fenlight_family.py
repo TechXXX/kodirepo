@@ -90,9 +90,13 @@ class OpenCommandTest(unittest.TestCase):
 
 class ActionsTest(unittest.TestCase):
 	def test_only_listed_builtins_run(self):
-		for ok in ('UpdateAddonRepos', 'UpdateLocalAddons', 'ReloadSkin', 'ReloadSkin()', 'RestartApp', 'InstallAddon(plugin.video.fenlight.patched)'):
+		for ok in ('UpdateAddonRepos', 'UpdateLocalAddons', 'ReloadSkin', 'ReloadSkin()', 'RestartApp', 'InstallAddon(plugin.video.fenlight.patched)',
+				'Skin.SetBool(Labels.Autoscroll)', 'Skin.SetBool(Labels.Autoscroll,true)', 'Skin.SetBool(Textboxes.DisableAutoscroll,false)',
+				'Skin.Reset(Labels.Autoscroll)'):
 			self.assertTrue(fa.BUILTINS.match(ok), ok)
-		for bad in ('RunScript(evil.py)', 'System.Exec(sh)', 'InstallAddon(x);RunScript(y)', 'UpdateAddonRepos;Quit', 'ActivateWindow(10000)'):
+		for bad in ('RunScript(evil.py)', 'System.Exec(sh)', 'InstallAddon(x);RunScript(y)', 'UpdateAddonRepos;Quit', 'ActivateWindow(10000)',
+				'Skin.SetBool(A,Player.HasVideo)', 'Skin.SetBool(A),RunScript(x)', 'Skin.SetString(A,b)', 'Skin.SetBool(A B)',
+				'Skin.SetBool()', 'Skin.Reset(A,true)', 'Skin.ToggleSetting(A)'):
 			self.assertFalse(fa.BUILTINS.match(bad), bad)
 
 	def test_unknown_action_is_an_error(self):

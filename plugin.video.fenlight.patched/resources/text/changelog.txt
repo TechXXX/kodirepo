@@ -1,3 +1,6 @@
+[COLOR dodgerblue][B]Version 2.0.198[/B][/COLOR]
+- Settings for a linked family device can now also switch skin options on or off, such as scrolling titles (Autoscroll labels).
+
 [COLOR dodgerblue][B]Version 2.0.197[/B][/COLOR]
 - Fen Light Patched is now called Bas Light: in Kodi's add-on list, the settings window, notifications, tips and this changelog. Nothing else changes: it updates as before, and your settings, logins, widgets and shortcuts keep working.
 
