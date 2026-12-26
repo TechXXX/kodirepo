@@ -94,5 +94,76 @@ class TargetAddonTest(unittest.TestCase):
         self.assertIn('id="target_addon_id" type="text" label="Fen Light add-on ID (empty: find it automatically)" default=""', text)
 
 
+class FamilySettingsTest(unittest.TestCase):
+    ROWS = {
+        "family.token": ("", "abcdefabcdefabcdefabcdef0123"),
+        "rd.token": ("", "RDTOKENVALUE1234567890ABCDEF"),
+        "rd.refresh": ("", "refreshvalue"),
+        "tb.nntp.password": ("", "hunter2"),
+        "omgwtf.feed_url": ("", "https://x.example/rss?api=SECRET"),
+        "pm.token": ("", "empty_setting"),
+        "widget_refresh_timer": ("0", "1"),
+        "auto_play_movie": ("false", "true"),
+        "results.timeout": ("20", "20"),
+    }
+
+    def test_paired_by_token(self):
+        self.assertTrue(uploader.is_family_paired(self.ROWS))
+
+    def test_paired_the_old_way(self):
+        rows = {"nzb.newznab.url": ("", "https://basaio.duckdns.org/family/api"),
+                "nzb.newznab.apikey": ("", "abc123")}
+        self.assertTrue(uploader.is_family_paired(rows))
+
+    def test_not_paired(self):
+        self.assertFalse(uploader.is_family_paired({"family.token": ("", "empty_setting")}))
+        self.assertFalse(uploader.is_family_paired({"nzb.newznab.url": ("", "https://nzbgeek.info/"),
+                                                    "nzb.newznab.apikey": ("", "abc")}))
+
+    def test_secrets_hidden_choices_kept(self):
+        out = uploader.redacted_fen_settings(self.ROWS)
+        shown = out["settings"]
+        for key in ("family.token", "rd.token", "rd.refresh", "tb.nntp.password", "omgwtf.feed_url"):
+            self.assertEqual(shown[key], "[REDACTED]", key)
+        self.assertEqual(shown["pm.token"], "")
+        self.assertEqual(shown["widget_refresh_timer"], "1")
+        self.assertEqual(shown["auto_play_movie"], "true")
+        text = repr(out)
+        for secret in ("abcdefabcdef", "RDTOKENVALUE", "refreshvalue", "hunter2", "SECRET"):
+            self.assertNotIn(secret, text)
+        self.assertIn("auto_play_movie", out["changed_from_default"])
+        self.assertNotIn("results.timeout", out["changed_from_default"])
+
+    def _extras(self, rows, skin_text="<settings><setting id=\"labels.autoscroll\">true</setting></settings>"):
+        with mock.patch.object(uploader, "read_fen_settings_db", lambda details: rows), \
+                mock.patch.object(uploader, "current_skin_settings", lambda: ("skin.dutchtech.fuse.3", skin_text)), \
+                mock.patch.object(uploader, "setting_bool", lambda addon, key, default=False: False):
+            return dict(uploader.collect_extra_files(None, {}))
+
+    def test_paired_box_sends_fen_and_skin_settings(self):
+        extras = self._extras(self.ROWS)
+        self.assertIn("fenlight/settings_db.redacted.json", extras)
+        self.assertIn("skin/skin.dutchtech.fuse.3.settings.redacted.xml", extras)
+
+    def test_unpaired_box_sends_neither(self):
+        rows = dict(self.ROWS, **{"family.token": ("", "")})
+        self.assertEqual(self._extras(rows), {})
+
+    def test_skin_secret_settings_hidden(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = os.path.join(tmp, "addon_data", "skin.x")
+            os.makedirs(folder)
+            with open(os.path.join(folder, "settings.xml"), "w") as handle:
+                handle.write('<settings><setting id="skinuserlogin.pin">1234</setting>'
+                             '<setting id="labels.autoscroll" type="bool">true</setting></settings>')
+            with mock.patch.object(uploader, "kodi_setting_value", lambda key: "skin.x"), \
+                    mock.patch.object(uploader, "translate_path", lambda path: path.replace("special://profile", tmp)):
+                skin_id, text = uploader.current_skin_settings()
+        self.assertEqual(skin_id, "skin.x")
+        self.assertNotIn("1234", text)
+        self.assertIn('id="labels.autoscroll" type="bool">true<', text)
+
+
 if __name__ == "__main__":
     unittest.main()

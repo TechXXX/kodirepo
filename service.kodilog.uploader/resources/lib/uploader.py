@@ -8,6 +8,7 @@ import os
 import platform
 import re
 import socket
+import sqlite3
 import sys
 import time
 import traceback
@@ -78,6 +79,21 @@ FENLIGHT_PATTERNS = (
     "plugin.video.fenlight",
     "###fen",
 )
+# Boxes linked to the DutchTech family (Bas Light "Link This Device") also send their
+# Fen settings from settings.db and their skin settings, both redacted.
+FAMILY_SERVER_PREFIX = "https://basaio.duckdns.org/"
+EMPTY_SETTING_VALUES = ("", "empty_setting", "none")
+FEN_DB_SECRET_HINTS = (
+    "token", "secret", "password", "passwd", "api", "key", "user", "account_id",
+    "client_id", "manifest", "feed_url", "email", "cookie", "pin",
+)
+
+
+def is_secret_setting(setting_id):
+    lowered = setting_id.lower()
+    # rd.refresh / trakt.refresh hold login tokens; widget refresh timers do not.
+    return any(hint in lowered for hint in FEN_DB_SECRET_HINTS) or lowered.endswith(".refresh")
+LONG_SECRET_RE = re.compile(r"[A-Za-z0-9_-]{24,}")
 ERROR_PATTERNS = ("error", "exception", "traceback", "failed", "failure")
 
 SENSITIVE_SETTING_HINTS = (
@@ -568,6 +584,80 @@ def cocoscrapers_provider_snapshot():
     return snapshots
 
 
+def read_fen_settings_db(target_details):
+    """Fen keeps its settings in settings.db, not settings.xml: {id: (default, value)}."""
+    profile = target_details.get("profile_translated") or ""
+    path = os.path.join(profile, "databases", "settings.db") if profile else ""
+    if not path or not os.path.exists(path):
+        return {}
+    try:
+        dbcon = sqlite3.connect("file:%s?mode=ro" % path, uri=True, timeout=5)
+    except Exception:
+        try:
+            dbcon = sqlite3.connect(path, timeout=5)
+        except Exception as exc:
+            log("Could not open Fen settings.db: %s" % exc, level="warning")
+            return {}
+    try:
+        rows = dbcon.execute("SELECT setting_id, setting_default, setting_value FROM settings").fetchall()
+        return dict((str(row[0]), (row[1], row[2])) for row in rows if row[0])
+    except Exception as exc:
+        log("Could not read Fen settings.db: %s" % exc, level="warning")
+        return {}
+    finally:
+        dbcon.close()
+
+
+def _is_set(value):
+    return value is not None and str(value).strip().lower() not in EMPTY_SETTING_VALUES
+
+
+def is_family_paired(fen_settings):
+    """True when Fen on this box is linked to the DutchTech family server."""
+    token = (fen_settings.get("family.token") or (None, None))[1]
+    if _is_set(token):
+        return True
+    # Boxes linked before Fen 2.0.182 kept the family token only as their indexer key.
+    url = (fen_settings.get("nzb.newznab.url") or (None, ""))[1] or ""
+    apikey = (fen_settings.get("nzb.newznab.apikey") or (None, None))[1]
+    return str(url).startswith(FAMILY_SERVER_PREFIX) and _is_set(apikey)
+
+
+def redacted_fen_settings(fen_settings):
+    """All Fen settings with keys, logins and accounts hidden; changed ones listed apart."""
+    values = {}
+    changed = []
+    for setting_id in sorted(fen_settings):
+        default, value = fen_settings[setting_id]
+        value = "" if value is None else str(value)
+        if is_secret_setting(setting_id):
+            shown = "[REDACTED]" if _is_set(value) else ""
+        else:
+            shown = LONG_SECRET_RE.sub("[REDACTED]", redact_text(value))
+        values[setting_id] = shown
+        if value != ("" if default is None else str(default)):
+            changed.append(setting_id)
+    return {"settings": values, "changed_from_default": changed}
+
+
+def current_skin_settings():
+    """The current skin's own settings (addon_data/<skin>/settings.xml), redacted."""
+    skin_id = kodi_setting_value("lookandfeel.skin") or ""
+    if not skin_id or not re.match(r"^[A-Za-z0-9._-]+$", skin_id):
+        return "", ""
+    path = translate_path("special://profile/addon_data/%s/settings.xml" % skin_id)
+    if not path or not os.path.exists(path):
+        return skin_id, ""
+    text = redact_text(read_text_file(path, 512) or "")
+
+    def hide(match):
+        if is_secret_setting(match.group(2)) and match.group(4).strip():
+            return match.group(1) + "[REDACTED]" + match.group(5)
+        return match.group(0)
+    text = re.sub(r'(<setting\b[^>]*\bid="([^"]+)"([^>]*)>)([^<]*)(</setting>)', hide, text)
+    return skin_id, LONG_SECRET_RE.sub("[REDACTED]", text)
+
+
 def read_addon_settings(addon_id, setting_ids):
     values = {}
     addon = get_addon(addon_id)
@@ -813,6 +903,13 @@ def collect_extra_files(addon, target_details):
             text = read_text_file(settings_xml, 512)
             if text:
                 extras.append(("fenlight/settings.redacted.xml", redact_text(text)))
+    fen_settings = read_fen_settings_db(target_details)
+    if fen_settings and is_family_paired(fen_settings):
+        extras.append(("fenlight/settings_db.redacted.json",
+                       json.dumps(redacted_fen_settings(fen_settings), indent=2, sort_keys=True)))
+        skin_id, skin_text = current_skin_settings()
+        if skin_text:
+            extras.append(("skin/%s.settings.redacted.xml" % skin_id, skin_text))
     return extras
 
 
