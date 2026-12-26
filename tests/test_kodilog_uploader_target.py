@@ -19,6 +19,47 @@ def target(configured, enabled):
         return uploader.target_addon_id(None)
 
 
+def route(query):
+    """Run plugin.py's router for a plugin:// query; return the (reason, interactive) uploads."""
+    import importlib
+    calls = []
+    with mock.patch.object(uploader, "run_upload", lambda reason="manual", interactive=False: calls.append((reason, interactive))):
+        sys.modules.setdefault("resources", type(sys)("resources"))
+        lib = type(sys)("resources.lib")
+        lib.uploader = uploader
+        sys.modules["resources.lib"] = lib
+        sys.modules["resources.lib.uploader"] = uploader
+        sys.path.insert(0, os.path.join(ROOT, "service.kodilog.uploader"))
+        try:
+            plugin = importlib.import_module("plugin")
+            importlib.reload(plugin)
+            with mock.patch.object(sys, "argv", ["plugin://service.kodilog.uploader/", "1", query]):
+                plugin.run()
+        finally:
+            sys.path.pop(0)
+    return calls
+
+
+class SilentRemoteUploadTest(unittest.TestCase):
+    def test_remote_log_command_is_silent(self):
+        # Bas Light's family "log" command calls the plain URL.
+        self.assertEqual(route("?action=upload_now"), [("remote", False)])
+
+    def test_settings_button_shows_result(self):
+        self.assertEqual(route("?action=upload_now&show=1"), [("manual", True)])
+
+    def test_settings_button_asks_for_result(self):
+        path = os.path.join(ROOT, "service.kodilog.uploader", "resources", "settings.xml")
+        with open(path, encoding="utf-8") as handle:
+            text = handle.read()
+        self.assertIn("?action=upload_now&amp;show=1)", text)
+
+    def test_bas_light_calls_plain_url(self):
+        path = os.path.join(ROOT, "plugin.video.fenlight.patched", "resources", "lib", "apis", "family_api.py")
+        with open(path, encoding="utf-8") as handle:
+            self.assertIn("RunPlugin(plugin://service.kodilog.uploader/?action=upload_now)", handle.read())
+
+
 class TargetAddonTest(unittest.TestCase):
     def test_old_english_default_on_bas_light_box_finds_bas_light(self):
         # Jeroen's box: the stored setting is still the KodiEnglish default.

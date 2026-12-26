@@ -5,7 +5,7 @@ try:
 except ImportError:  # pragma: no cover - Kodi 18 compatibility if backported.
     from urlparse import parse_qsl
 
-from resources.lib.uploader import log, manual_upload_entrypoint
+from resources.lib.uploader import log, manual_upload_entrypoint, remote_upload_entrypoint
 
 
 def _query_params():
@@ -16,10 +16,16 @@ def _query_params():
 
 
 def run():
-    action = _query_params().get("action", "")
+    params = _query_params()
+    action = params.get("action", "")
     log("Plugin route invoked: %s" % (action or "<none>"))
     if action == "upload_now":
-        manual_upload_entrypoint()
+        # The settings button asks for the result with show=1. Without it the call
+        # comes from another add-on (a remote "log" command), so nothing is shown.
+        if params.get("show") == "1":
+            manual_upload_entrypoint()
+        else:
+            remote_upload_entrypoint()
         return
     log("Unknown plugin action: %s" % (action or "<none>"), level="warning")
 

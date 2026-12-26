@@ -950,6 +950,11 @@ def manual_upload_entrypoint():
     run_upload("manual", interactive=True)
 
 
+def remote_upload_entrypoint():
+    """An upload asked for by another add-on: no dialog or notification."""
+    run_upload("remote", interactive=False)
+
+
 def recent_error_signature(addon):
     log_dir = translate_path("special://logpath/")
     path = os.path.join(log_dir, "kodi.log")

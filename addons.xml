@@ -1820,7 +1820,7 @@ v0.2.3
 - Add a Kodi settings action button to start Google Drive pairing directly from the add-on UI</news>
         </extension>
     </addon>
-    <addon id="service.kodilog.uploader" name="Kodi Log Uploader" version="0.1.16" provider-name="DutchTech">
+    <addon id="service.kodilog.uploader" name="Kodi Log Uploader" version="0.1.17" provider-name="DutchTech">
         <requires>
             <import addon="xbmc.python" version="3.0.0" />
         </requires>
@@ -1838,7 +1838,10 @@ v0.2.3
                 <icon>resources/icon.png</icon>
                 <fanart>resources/fanart.jpg</fanart>
             </assets>
-            <news>v0.1.16
+            <news>v0.1.17
+- Uploads asked for by another add-on (a remote log request) run silently: no "Logs uploaded" box to click away. The "Upload logs now" button still shows the result.
+
+v0.1.16
 - Find the installed Fen Light by itself: on Bas Light boxes the logs now include its settings again. The old setting pointed at Fen Light English, which those boxes do not have.
 
 v0.1.15
