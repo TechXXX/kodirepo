@@ -16,7 +16,7 @@
     <setting id="defaults.tv_safe_v1" type="bool" label="TV-safe defaults applied" default="false" visible="false"/>
   </category>
   <category label="Diagnostic Content">
-    <setting id="target_addon_id" type="text" label="Fen Light add-on ID" default="plugin.video.fenlight.kodienglish"/>
+    <setting id="target_addon_id" type="text" label="Fen Light add-on ID (empty: find it automatically)" default=""/>
     <setting id="include_fenlight_settings" type="bool" label="Include redacted Fen Light settings.xml" default="true"/>
     <setting id="max_log_kb" type="number" label="Maximum KB per log file" default="4096"/>
   </category>

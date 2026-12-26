@@ -35,6 +35,13 @@ except ImportError:  # pragma: no cover - Python 2 fallback.
 
 ADDON_ID = "service.kodilog.uploader"
 DEFAULT_TARGET_ADDON_ID = "plugin.video.fenlight.kodienglish"
+# The Fen Light variants a box may have, in the order they are picked when the
+# configured one is not installed: Bas Light (DutchTech), then the KodiEnglish build.
+TARGET_ADDON_CANDIDATES = (
+    "plugin.video.fenlight.patched",
+    "plugin.video.fenlight.kodienglish",
+    "plugin.video.fenlight",
+)
 DEFAULT_SERVER_URL = "https://logs.basaio.duckdns.org/upload"
 DEFAULT_AUTH_TOKEN = "27c45ed5c5c31c47c1f22f230c350604ce0c6a77418ced1d158543d87bb82548"
 DEFAULT_MAX_LOG_KB = 4096
@@ -393,8 +400,26 @@ def safe_device_name(addon):
 
 
 def target_addon_id(addon):
-    value = get_setting(addon, "target_addon_id", DEFAULT_TARGET_ADDON_ID)
-    return value.strip() or DEFAULT_TARGET_ADDON_ID
+    """The Fen Light add-on to collect settings from.
+
+    The configured ID wins when that add-on is installed and enabled. Otherwise (empty,
+    or the old KodiEnglish default on a DutchTech box) the first installed variant from
+    TARGET_ADDON_CANDIDATES is used, so Bas Light boxes need no setting change.
+    """
+    configured = get_setting(addon, "target_addon_id", "").strip()
+    enabled = enabled_addon_ids()
+    if enabled is None:
+        def is_enabled(addon_id):
+            return get_addon(addon_id) is not None
+    else:
+        def is_enabled(addon_id):
+            return addon_id in enabled
+    if configured and is_enabled(configured):
+        return configured
+    for candidate in TARGET_ADDON_CANDIDATES:
+        if candidate != configured and is_enabled(candidate):
+            return candidate
+    return configured or DEFAULT_TARGET_ADDON_ID
 
 
 def redact_text(text):
